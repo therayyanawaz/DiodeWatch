@@ -5,16 +5,16 @@
     "chunk": 250000,
     "ml_rows": 200000,
     "jobs": 4,
-    "elapsed_s": 757.1,
-    "model_dir": "C:\\Users\\tariqul\\Documents\\copy\\models",
+    "elapsed_s": 732.3,
+    "model_dir": "models",
     "models": {
       "flowctx_lgbm.joblib": {
-        "bytes": 2322045,
-        "sha256": "fcc1e635a4fe2befd5dde363b095b76e13cda7a7a3727b5afc93ece514e1936d"
+        "bytes": 2326265,
+        "sha256": "01c72bbe06ed42ae5650147248333f0073dcff208a82db5a7d2ca935d2670a75"
       },
       "tls_novelty.joblib": {
         "bytes": 97163,
-        "sha256": "78e8d8f2335d8d28933baced6df2c17b3074a2b8f90b696fa957a150d451a4df"
+        "sha256": "1ce23b359e446d16d6bfaaedffe2416dd54942d2269c2be78364df67a3598828"
       },
       "beacon_lgbm.joblib": {
         "bytes": 694654,
@@ -42,7 +42,7 @@
     {
       "gate": "benign FPR <= 0.02",
       "corpus": "cic-ids2017",
-      "value": 0.00235757,
+      "value": 0.00239892,
       "passes": true
     },
     {
@@ -68,16 +68,16 @@
         "ddos": 41,
         "scan": 13,
         "exfil": 2,
-        "slowdos": 19
+        "slowdos": 29
       },
       "excluded_unmapped_flows": 2002,
       "blank_rows": 288602,
       "rules": {
         "per_class": {
           "benign": {
-            "precision": 0.98659,
-            "recall": 0.997642,
-            "f1": 0.992085,
+            "precision": 0.988537,
+            "recall": 0.997601,
+            "f1": 0.993048,
             "support": 2273108
           },
           "ddos": {
@@ -99,32 +99,32 @@
             "support": 174945
           },
           "slowdos": {
-            "precision": 0.95924,
-            "recall": 0.397964,
-            "f1": 0.562543,
+            "precision": 0.969384,
+            "recall": 0.798938,
+            "f1": 0.875946,
             "support": 11295
           }
         },
-        "macro_f1": 0.871499,
-        "micro_f1": 0.966676,
+        "macro_f1": 0.950091,
+        "micro_f1": 0.970885,
         "fpr": {
           "benign_flows": 2273108,
-          "false_positives": 5359,
-          "fpr": 0.00235757,
+          "false_positives": 5453,
+          "fpr": 0.00239892,
           "passes_gate": true
         },
         "n": 2828741,
         "files": 8,
         "alert_metrics": {
-          "alerts": 75,
-          "scored": 75,
+          "alerts": 85,
+          "scored": 85,
           "unlabeled": 0,
           "unattributed": 0,
-          "exact_tp": 70,
+          "exact_tp": 80,
           "exact_fp": 5,
-          "precision_exact": 0.933333,
-          "any_attack_tp": 70,
-          "precision_any_attack": 0.933333,
+          "precision_exact": 0.941176,
+          "any_attack_tp": 80,
+          "precision_any_attack": 0.941176,
           "benign_alerts": 5,
           "by_class": {
             "ddos": {
@@ -155,13 +155,13 @@
               "precision_any_attack": 0.846154
             },
             "slowdos": {
-              "alerts": 19,
-              "scored": 19,
+              "alerts": 29,
+              "scored": 29,
               "unlabeled": 0,
-              "exact_tp": 18,
+              "exact_tp": 28,
               "exact_fp": 1,
-              "precision_exact": 0.947368,
-              "precision_any_attack": 0.947368
+              "precision_exact": 0.965517,
+              "precision_any_attack": 0.965517
             }
           },
           "unit_recall": {
@@ -171,9 +171,9 @@
               "recall": 0.803922
             },
             "slowdos": {
-              "covered": 18,
+              "covered": 28,
               "total": 46,
-              "recall": 0.391304
+              "recall": 0.608696
             },
             "scan": {
               "covered": 11,
@@ -233,7 +233,7 @@
     "cic-ddos2019": {
       "n_flows": 70427637,
       "files": 18,
-      "note": "all 18 CSVs of the 01-12 and 03-11 collection days; ML out-of-sample: the shipped artifact predates the Phase 2 retraining and no published training claim covers this corpus",
+      "note": "all 18 CSVs of the 01-12 and 03-11 collection days; ML out-of-sample: the shipped artifact trained on CIC-IDS2017 only and no published training claim covers this corpus",
       "unmapped_labels": {},
       "rule_alerts": {
         "ddos": 1175,
@@ -495,7 +495,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 1966,
       "blank_rows": 0,
-      "elapsed_s": 53.2,
+      "elapsed_s": 56.1,
       "rules": {
         "per_class": {
           "benign": {
@@ -648,7 +648,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 55.6,
+      "elapsed_s": 58.6,
       "rules": {
         "per_class": {
           "benign": {
@@ -849,7 +849,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 55.6,
+      "elapsed_s": 59.1,
       "rules": {
         "per_class": {
           "benign": {
@@ -952,20 +952,20 @@
       },
       "rule_counts": {
         "tp": {
-          "scan": 158553,
-          "benign": 127536
+          "benign": 127536,
+          "scan": 158553
         },
         "fp": {
-          "scan": 1,
-          "benign": 377
+          "benign": 377,
+          "scan": 1
         },
         "fn": {
-          "scan": 377,
-          "benign": 1
+          "benign": 1,
+          "scan": 377
         },
         "support": {
-          "scan": 158930,
-          "benign": 127537
+          "benign": 127537,
+          "scan": 158930
         },
         "n": 286467
       },
@@ -977,20 +977,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "scan": 0,
-            "benign": 90652
+            "benign": 90652,
+            "scan": 0
           },
           "fp": {
-            "scan": 0,
-            "benign": 109348
+            "benign": 109348,
+            "scan": 0
           },
           "fn": {
-            "scan": 109348,
-            "benign": 0
+            "benign": 0,
+            "scan": 109348
           },
           "support": {
-            "scan": 109348,
-            "benign": 90652
+            "benign": 90652,
+            "scan": 109348
           },
           "n": 200000
         },
@@ -1189,7 +1189,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 0,
       "blank_rows": 288602,
-      "elapsed_s": 18.0,
+      "elapsed_s": 20.9,
       "rules": {
         "per_class": {
           "benign": {
@@ -1364,7 +1364,7 @@
       },
       "excluded_unmapped_flows": 36,
       "blank_rows": 0,
-      "elapsed_s": 24.3,
+      "elapsed_s": 26.1,
       "rules": {
         "per_class": {
           "benign": {
@@ -1511,28 +1511,28 @@
       },
       "rule_counts": {
         "tp": {
-          "slowdos": 0,
-          "benign": 285282,
           "exfil": 0,
-          "scan": 0
+          "scan": 0,
+          "slowdos": 0,
+          "benign": 285282
         },
         "fp": {
-          "slowdos": 40,
-          "benign": 0,
           "exfil": 235,
-          "scan": 3009
+          "scan": 3009,
+          "slowdos": 40,
+          "benign": 0
         },
         "fn": {
-          "slowdos": 0,
-          "benign": 3284,
           "exfil": 0,
-          "scan": 0
+          "scan": 0,
+          "slowdos": 0,
+          "benign": 3284
         },
         "support": {
-          "slowdos": 0,
-          "benign": 288566,
           "exfil": 0,
-          "scan": 0
+          "scan": 0,
+          "slowdos": 0,
+          "benign": 288566
         },
         "n": 288566
       },
@@ -1597,7 +1597,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 28.4,
+      "elapsed_s": 33.7,
       "rules": {
         "per_class": {
           "benign": {
@@ -1706,23 +1706,23 @@
       },
       "rule_counts": {
         "tp": {
-          "scan": 0,
           "benign": 430547,
+          "scan": 0,
           "exfil": 0
         },
         "fp": {
-          "scan": 0,
           "benign": 13835,
+          "scan": 0,
           "exfil": 1527
         },
         "fn": {
-          "scan": 13835,
           "benign": 1527,
+          "scan": 13835,
           "exfil": 0
         },
         "support": {
-          "scan": 13835,
           "benign": 432074,
+          "scan": 13835,
           "exfil": 0
         },
         "n": 445909
@@ -1735,20 +1735,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "scan": 115,
-            "benign": 189891
+            "benign": 189891,
+            "scan": 115
           },
           "fp": {
-            "scan": 0,
-            "benign": 9994
+            "benign": 9994,
+            "scan": 0
           },
           "fn": {
-            "scan": 9994,
-            "benign": 0
+            "benign": 0,
+            "scan": 9994
           },
           "support": {
-            "scan": 10109,
-            "benign": 189891
+            "benign": 189891,
+            "scan": 10109
           },
           "n": 200000
         },
@@ -1794,18 +1794,18 @@
       "n_flows": 692703,
       "unmapped_labels": {},
       "rule_alerts": {
-        "slowdos": 18,
+        "slowdos": 28,
         "ddos": 22
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 55.8,
+      "elapsed_s": 59.2,
       "rules": {
         "per_class": {
           "benign": {
-            "precision": 0.976367,
-            "recall": 0.99923,
-            "f1": 0.987666,
+            "precision": 0.986283,
+            "recall": 0.999016,
+            "f1": 0.992609,
             "support": 440042
           },
           "ddos": {
@@ -1815,30 +1815,30 @@
             "support": 241366
           },
           "slowdos": {
-            "precision": 0.967499,
-            "recall": 0.397964,
-            "f1": 0.563955,
+            "precision": 0.973568,
+            "recall": 0.798938,
+            "f1": 0.87765,
             "support": 11295
           }
         },
-        "macro_f1": 0.847736,
-        "micro_f1": 0.977815,
+        "macro_f1": 0.953948,
+        "micro_f1": 0.986897,
         "fpr": {
           "benign_flows": 440042,
-          "false_positives": 339,
-          "fpr": 0.00077038,
+          "false_positives": 433,
+          "fpr": 0.000984,
           "passes_gate": true
         },
         "n": 692703,
         "alert_metrics": {
-          "alerts": 40,
-          "scored": 40,
+          "alerts": 50,
+          "scored": 50,
           "unlabeled": 0,
           "unattributed": 0,
-          "exact_tp": 40,
+          "exact_tp": 50,
           "exact_fp": 0,
           "precision_exact": 1.0,
-          "any_attack_tp": 40,
+          "any_attack_tp": 50,
           "precision_any_attack": 1.0,
           "benign_alerts": 0,
           "by_class": {
@@ -1852,10 +1852,10 @@
               "precision_any_attack": 1.0
             },
             "slowdos": {
-              "alerts": 18,
-              "scored": 18,
+              "alerts": 28,
+              "scored": 28,
               "unlabeled": 0,
-              "exact_tp": 18,
+              "exact_tp": 28,
               "exact_fp": 0,
               "precision_exact": 1.0,
               "precision_any_attack": 1.0
@@ -1868,9 +1868,9 @@
               "recall": 0.758621
             },
             "slowdos": {
-              "covered": 18,
+              "covered": 28,
               "total": 46,
-              "recall": 0.391304
+              "recall": 0.608696
             },
             "scan": {
               "covered": 0,
@@ -1886,19 +1886,19 @@
         }
       },
       "alert_counts": {
-        "alerts": 40,
-        "scored": 40,
+        "alerts": 50,
+        "scored": 50,
         "unlabeled": 0,
         "unattributed": 0,
-        "exact_tp": 40,
-        "any_attack_tp": 40,
+        "exact_tp": 50,
+        "any_attack_tp": 50,
         "benign_alerts": 0,
         "by_class": {
           "slowdos": {
-            "alerts": 18,
-            "scored": 18,
-            "exact_tp": 18,
-            "any_attack_tp": 18,
+            "alerts": 28,
+            "scored": 28,
+            "exact_tp": 28,
+            "any_attack_tp": 28,
             "unlabeled": 0
           },
           "ddos": {
@@ -1917,30 +1917,30 @@
         },
         "covered_units": {
           "ddos": 22,
-          "slowdos": 18,
+          "slowdos": 28,
           "scan": 0,
           "exfil": 0
         }
       },
       "rule_counts": {
         "tp": {
-          "slowdos": 4495,
-          "benign": 439703,
+          "benign": 439609,
+          "slowdos": 9024,
           "ddos": 237523
         },
         "fp": {
-          "slowdos": 151,
-          "benign": 10643,
+          "benign": 6114,
+          "slowdos": 245,
           "ddos": 188
         },
         "fn": {
-          "slowdos": 6800,
-          "benign": 339,
+          "benign": 433,
+          "slowdos": 2271,
           "ddos": 3843
         },
         "support": {
-          "slowdos": 11295,
           "benign": 440042,
+          "slowdos": 11295,
           "ddos": 241366
         },
         "n": 692703
@@ -1953,27 +1953,27 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "slowdos": 0,
-            "benign": 70027,
             "scan": 0,
+            "benign": 70027,
+            "slowdos": 0,
             "ddos": 0
           },
           "fp": {
-            "slowdos": 0,
-            "benign": 3429,
             "scan": 126544,
+            "benign": 3429,
+            "slowdos": 0,
             "ddos": 0
           },
           "fn": {
-            "slowdos": 11295,
-            "benign": 2,
             "scan": 0,
+            "benign": 2,
+            "slowdos": 11295,
             "ddos": 118676
           },
           "support": {
-            "slowdos": 11295,
-            "benign": 70029,
             "scan": 0,
+            "benign": 70029,
+            "slowdos": 11295,
             "ddos": 118676
           },
           "n": 200000
@@ -2036,7 +2036,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 80.0,
+      "elapsed_s": 67.2,
       "rules": {
         "per_class": {
           "benign": {
@@ -2139,20 +2139,20 @@
       },
       "rule_counts": {
         "tp": {
-          "benign": 1610,
-          "ddos": 2179203
+          "ddos": 2179203,
+          "benign": 1610
         },
         "fp": {
-          "benign": 727,
-          "ddos": 2
+          "ddos": 2,
+          "benign": 727
         },
         "fn": {
-          "benign": 2,
-          "ddos": 727
+          "ddos": 727,
+          "benign": 2
         },
         "support": {
-          "benign": 1612,
-          "ddos": 2179930
+          "ddos": 2179930,
+          "benign": 1612
         },
         "n": 2181542
       },
@@ -2164,20 +2164,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 43,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 43
           },
           "fp": {
-            "benign": 199957,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 199957
           },
           "fn": {
-            "benign": 0,
-            "ddos": 199957
+            "ddos": 199957,
+            "benign": 0
           },
           "support": {
-            "benign": 43,
-            "ddos": 199957
+            "ddos": 199957,
+            "benign": 43
           },
           "n": 200000
         },
@@ -2227,7 +2227,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 49.7,
+      "elapsed_s": 36.4,
       "rules": {
         "per_class": {
           "benign": {
@@ -2330,20 +2330,20 @@
       },
       "rule_counts": {
         "tp": {
-          "benign": 14345,
-          "ddos": 1187895
+          "ddos": 1187895,
+          "benign": 14345
         },
         "fp": {
-          "benign": 14747,
-          "ddos": 20
+          "ddos": 20,
+          "benign": 14747
         },
         "fn": {
-          "benign": 20,
-          "ddos": 14747
+          "ddos": 14747,
+          "benign": 20
         },
         "support": {
-          "benign": 14365,
-          "ddos": 1202642
+          "ddos": 1202642,
+          "benign": 14365
         },
         "n": 1217007
       },
@@ -2355,20 +2355,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 12675,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 12675
           },
           "fp": {
-            "benign": 187325,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 187325
           },
           "fn": {
-            "benign": 0,
-            "ddos": 187325
+            "ddos": 187325,
+            "benign": 0
           },
           "support": {
-            "benign": 12675,
-            "ddos": 187325
+            "ddos": 187325,
+            "benign": 12675
           },
           "n": 200000
         },
@@ -2409,197 +2409,6 @@
         "duration_us": 3.732437
       }
     },
-    "ddos2019/01-12/DrDoS_MSSQL.csv|cic-ddos2019": {
-      "family": "cic-ddos2019",
-      "n_flows": 4524498,
-      "unmapped_labels": {},
-      "rule_alerts": {
-        "ddos": 79
-      },
-      "excluded_unmapped_flows": 0,
-      "blank_rows": 0,
-      "elapsed_s": 143.6,
-      "rules": {
-        "per_class": {
-          "benign": {
-            "precision": 0.579815,
-            "recall": 0.999501,
-            "f1": 0.733895,
-            "support": 2006
-          },
-          "ddos": {
-            "precision": 1.0,
-            "recall": 0.999679,
-            "f1": 0.999839,
-            "support": 4522492
-          }
-        },
-        "macro_f1": 0.866867,
-        "micro_f1": 0.999839,
-        "fpr": {
-          "benign_flows": 2006,
-          "false_positives": 1,
-          "fpr": 0.0004985,
-          "passes_gate": true
-        },
-        "n": 4524498,
-        "alert_metrics": {
-          "alerts": 79,
-          "scored": 79,
-          "unlabeled": 0,
-          "unattributed": 0,
-          "exact_tp": 79,
-          "exact_fp": 0,
-          "precision_exact": 1.0,
-          "any_attack_tp": 79,
-          "precision_any_attack": 1.0,
-          "benign_alerts": 0,
-          "by_class": {
-            "ddos": {
-              "alerts": 79,
-              "scored": 79,
-              "unlabeled": 0,
-              "exact_tp": 79,
-              "exact_fp": 0,
-              "precision_exact": 1.0,
-              "precision_any_attack": 1.0
-            }
-          },
-          "unit_recall": {
-            "ddos": {
-              "covered": 79,
-              "total": 206,
-              "recall": 0.383495
-            },
-            "slowdos": {
-              "covered": 0,
-              "total": 0,
-              "recall": null
-            },
-            "scan": {
-              "covered": 0,
-              "total": 0,
-              "recall": null
-            },
-            "exfil": {
-              "covered": 0,
-              "total": 0,
-              "recall": null
-            }
-          }
-        }
-      },
-      "alert_counts": {
-        "alerts": 79,
-        "scored": 79,
-        "unlabeled": 0,
-        "unattributed": 0,
-        "exact_tp": 79,
-        "any_attack_tp": 79,
-        "benign_alerts": 0,
-        "by_class": {
-          "ddos": {
-            "alerts": 79,
-            "scored": 79,
-            "exact_tp": 79,
-            "any_attack_tp": 79,
-            "unlabeled": 0
-          }
-        },
-        "truth_units": {
-          "ddos": 206,
-          "slowdos": 0,
-          "scan": 0,
-          "exfil": 0
-        },
-        "covered_units": {
-          "ddos": 79,
-          "slowdos": 0,
-          "scan": 0,
-          "exfil": 0
-        }
-      },
-      "rule_counts": {
-        "tp": {
-          "benign": 2005,
-          "ddos": 4521039
-        },
-        "fp": {
-          "benign": 1453,
-          "ddos": 1
-        },
-        "fn": {
-          "benign": 1,
-          "ddos": 1453
-        },
-        "support": {
-          "benign": 2006,
-          "ddos": 4522492
-        },
-        "n": 4524498
-      },
-      "ts_dropped": 0,
-      "ml": {
-        "channel": "ml.flowctx (flow + window context)",
-        "n": 200000,
-        "prefix_flows": 200000,
-        "dropped_no_clock": 0,
-        "counts": {
-          "tp": {
-            "benign": 653,
-            "ddos": 0
-          },
-          "fp": {
-            "benign": 199347,
-            "ddos": 0
-          },
-          "fn": {
-            "benign": 0,
-            "ddos": 199347
-          },
-          "support": {
-            "benign": 653,
-            "ddos": 199347
-          },
-          "n": 200000
-        },
-        "features_not_computed": [
-          "active_idle_*",
-          "dns_domain_length",
-          "dns_domain_entropy",
-          "dns_nxdomain_rate",
-          "tls_ja3",
-          "tls_ja3s"
-        ],
-        "per_class": {
-          "benign": {
-            "precision": 0.003265,
-            "recall": 1.0,
-            "f1": 0.006509,
-            "support": 653
-          },
-          "ddos": {
-            "precision": null,
-            "recall": 0.0,
-            "f1": 0.0,
-            "support": 199347
-          }
-        },
-        "macro_f1": 0.003255,
-        "micro_f1": 0.0,
-        "fpr": {
-          "benign_flows": 653,
-          "false_positives": 0,
-          "fpr": 0.0,
-          "passes_gate": true
-        }
-      },
-      "psi": {
-        "fwd_pkts": 4.721435,
-        "fwd_bytes": 8.805177,
-        "duration_us": 8.505048
-      }
-    },
     "ddos2019/01-12/DrDoS_DNS.csv|cic-ddos2019": {
       "family": "cic-ddos2019",
       "n_flows": 5074413,
@@ -2609,7 +2418,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 156.0,
+      "elapsed_s": 122.0,
       "rules": {
         "per_class": {
           "benign": {
@@ -2791,6 +2600,197 @@
         "duration_us": 6.222892
       }
     },
+    "ddos2019/01-12/DrDoS_MSSQL.csv|cic-ddos2019": {
+      "family": "cic-ddos2019",
+      "n_flows": 4524498,
+      "unmapped_labels": {},
+      "rule_alerts": {
+        "ddos": 79
+      },
+      "excluded_unmapped_flows": 0,
+      "blank_rows": 0,
+      "elapsed_s": 112.7,
+      "rules": {
+        "per_class": {
+          "benign": {
+            "precision": 0.579815,
+            "recall": 0.999501,
+            "f1": 0.733895,
+            "support": 2006
+          },
+          "ddos": {
+            "precision": 1.0,
+            "recall": 0.999679,
+            "f1": 0.999839,
+            "support": 4522492
+          }
+        },
+        "macro_f1": 0.866867,
+        "micro_f1": 0.999839,
+        "fpr": {
+          "benign_flows": 2006,
+          "false_positives": 1,
+          "fpr": 0.0004985,
+          "passes_gate": true
+        },
+        "n": 4524498,
+        "alert_metrics": {
+          "alerts": 79,
+          "scored": 79,
+          "unlabeled": 0,
+          "unattributed": 0,
+          "exact_tp": 79,
+          "exact_fp": 0,
+          "precision_exact": 1.0,
+          "any_attack_tp": 79,
+          "precision_any_attack": 1.0,
+          "benign_alerts": 0,
+          "by_class": {
+            "ddos": {
+              "alerts": 79,
+              "scored": 79,
+              "unlabeled": 0,
+              "exact_tp": 79,
+              "exact_fp": 0,
+              "precision_exact": 1.0,
+              "precision_any_attack": 1.0
+            }
+          },
+          "unit_recall": {
+            "ddos": {
+              "covered": 79,
+              "total": 206,
+              "recall": 0.383495
+            },
+            "slowdos": {
+              "covered": 0,
+              "total": 0,
+              "recall": null
+            },
+            "scan": {
+              "covered": 0,
+              "total": 0,
+              "recall": null
+            },
+            "exfil": {
+              "covered": 0,
+              "total": 0,
+              "recall": null
+            }
+          }
+        }
+      },
+      "alert_counts": {
+        "alerts": 79,
+        "scored": 79,
+        "unlabeled": 0,
+        "unattributed": 0,
+        "exact_tp": 79,
+        "any_attack_tp": 79,
+        "benign_alerts": 0,
+        "by_class": {
+          "ddos": {
+            "alerts": 79,
+            "scored": 79,
+            "exact_tp": 79,
+            "any_attack_tp": 79,
+            "unlabeled": 0
+          }
+        },
+        "truth_units": {
+          "ddos": 206,
+          "slowdos": 0,
+          "scan": 0,
+          "exfil": 0
+        },
+        "covered_units": {
+          "ddos": 79,
+          "slowdos": 0,
+          "scan": 0,
+          "exfil": 0
+        }
+      },
+      "rule_counts": {
+        "tp": {
+          "ddos": 4521039,
+          "benign": 2005
+        },
+        "fp": {
+          "ddos": 1,
+          "benign": 1453
+        },
+        "fn": {
+          "ddos": 1453,
+          "benign": 1
+        },
+        "support": {
+          "ddos": 4522492,
+          "benign": 2006
+        },
+        "n": 4524498
+      },
+      "ts_dropped": 0,
+      "ml": {
+        "channel": "ml.flowctx (flow + window context)",
+        "n": 200000,
+        "prefix_flows": 200000,
+        "dropped_no_clock": 0,
+        "counts": {
+          "tp": {
+            "ddos": 0,
+            "benign": 653
+          },
+          "fp": {
+            "ddos": 0,
+            "benign": 199347
+          },
+          "fn": {
+            "ddos": 199347,
+            "benign": 0
+          },
+          "support": {
+            "ddos": 199347,
+            "benign": 653
+          },
+          "n": 200000
+        },
+        "features_not_computed": [
+          "active_idle_*",
+          "dns_domain_length",
+          "dns_domain_entropy",
+          "dns_nxdomain_rate",
+          "tls_ja3",
+          "tls_ja3s"
+        ],
+        "per_class": {
+          "benign": {
+            "precision": 0.003265,
+            "recall": 1.0,
+            "f1": 0.006509,
+            "support": 653
+          },
+          "ddos": {
+            "precision": null,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 199347
+          }
+        },
+        "macro_f1": 0.003255,
+        "micro_f1": 0.0,
+        "fpr": {
+          "benign_flows": 653,
+          "false_positives": 0,
+          "fpr": 0.0,
+          "passes_gate": true
+        }
+      },
+      "psi": {
+        "fwd_pkts": 4.721435,
+        "fwd_bytes": 8.805177,
+        "duration_us": 8.505048
+      }
+    },
     "ddos2019/01-12/DrDoS_NetBIOS.csv|cic-ddos2019": {
       "family": "cic-ddos2019",
       "n_flows": 4094986,
@@ -2800,7 +2800,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 133.3,
+      "elapsed_s": 99.8,
       "rules": {
         "per_class": {
           "benign": {
@@ -2991,7 +2991,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 57.3,
+      "elapsed_s": 43.2,
       "rules": {
         "per_class": {
           "benign": {
@@ -3182,7 +3182,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 94.5,
+      "elapsed_s": 74.0,
       "rules": {
         "per_class": {
           "benign": {
@@ -3285,20 +3285,20 @@
       },
       "rule_counts": {
         "tp": {
-          "benign": 757,
-          "ddos": 2601691
+          "ddos": 2601691,
+          "benign": 757
         },
         "fp": {
-          "benign": 8920,
-          "ddos": 6
+          "ddos": 6,
+          "benign": 8920
         },
         "fn": {
-          "benign": 6,
-          "ddos": 8920
+          "ddos": 8920,
+          "benign": 6
         },
         "support": {
-          "benign": 763,
-          "ddos": 2610611
+          "ddos": 2610611,
+          "benign": 763
         },
         "n": 2611374
       },
@@ -3310,20 +3310,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 116,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 116
           },
           "fp": {
-            "benign": 199884,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 199884
           },
           "fn": {
-            "benign": 0,
-            "ddos": 199884
+            "ddos": 199884,
+            "benign": 0
           },
           "support": {
-            "benign": 116,
-            "ddos": 199884
+            "ddos": 199884,
+            "benign": 116
           },
           "n": 200000
         },
@@ -3373,7 +3373,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 108.8,
+      "elapsed_s": 90.3,
       "rules": {
         "per_class": {
           "benign": {
@@ -3565,7 +3565,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 29.3,
+      "elapsed_s": 26.2,
       "rules": {
         "per_class": {
           "benign": {
@@ -3696,27 +3696,27 @@
       },
       "rule_counts": {
         "tp": {
+          "ddos": 22,
           "slowdos": 0,
           "benign": 3705,
-          "ddos": 22,
           "scan": 0
         },
         "fp": {
+          "ddos": 352302,
           "slowdos": 0,
           "benign": 9487,
-          "ddos": 352302,
           "scan": 5089
         },
         "fn": {
+          "ddos": 417,
           "slowdos": 366461,
           "benign": 0,
-          "ddos": 417,
           "scan": 0
         },
         "support": {
+          "ddos": 439,
           "slowdos": 366461,
           "benign": 3705,
-          "ddos": 439,
           "scan": 0
         },
         "n": 370605
@@ -3729,24 +3729,24 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
+            "ddos": 0,
             "slowdos": 0,
-            "benign": 3693,
-            "ddos": 0
+            "benign": 3693
           },
           "fp": {
+            "ddos": 0,
             "slowdos": 0,
-            "benign": 196307,
-            "ddos": 0
+            "benign": 196307
           },
           "fn": {
+            "ddos": 421,
             "slowdos": 195886,
-            "benign": 0,
-            "ddos": 421
+            "benign": 0
           },
           "support": {
+            "ddos": 421,
             "slowdos": 195886,
-            "benign": 3693,
-            "ddos": 421
+            "benign": 3693
           },
           "n": 200000
         },
@@ -3802,7 +3802,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 161.3,
+      "elapsed_s": 133.9,
       "rules": {
         "per_class": {
           "benign": {
@@ -3905,20 +3905,20 @@
       },
       "rule_counts": {
         "tp": {
-          "benign": 1507,
-          "ddos": 5156796
+          "ddos": 5156796,
+          "benign": 1507
         },
         "fp": {
-          "benign": 3074,
-          "ddos": 0
+          "ddos": 0,
+          "benign": 3074
         },
         "fn": {
-          "benign": 0,
-          "ddos": 3074
+          "ddos": 3074,
+          "benign": 0
         },
         "support": {
-          "benign": 1507,
-          "ddos": 5159870
+          "ddos": 5159870,
+          "benign": 1507
         },
         "n": 5161377
       },
@@ -3930,20 +3930,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 58,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 58
           },
           "fp": {
-            "benign": 199942,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 199942
           },
           "fn": {
-            "benign": 0,
-            "ddos": 199942
+            "ddos": 199942,
+            "benign": 0
           },
           "support": {
-            "benign": 58,
-            "ddos": 199942
+            "ddos": 199942,
+            "benign": 58
           },
           "n": 200000
         },
@@ -3993,7 +3993,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 75.7,
+      "elapsed_s": 61.5,
       "rules": {
         "per_class": {
           "benign": {
@@ -4185,7 +4185,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 21.8,
+      "elapsed_s": 18.4,
       "rules": {
         "per_class": {
           "benign": {
@@ -4311,23 +4311,23 @@
       "rule_counts": {
         "tp": {
           "ddos": 185582,
-          "scan": 0,
-          "benign": 4734
+          "benign": 4734,
+          "scan": 0
         },
         "fp": {
           "ddos": 0,
-          "scan": 227,
-          "benign": 1151
+          "benign": 1151,
+          "scan": 227
         },
         "fn": {
           "ddos": 1378,
-          "scan": 0,
-          "benign": 0
+          "benign": 0,
+          "scan": 0
         },
         "support": {
           "ddos": 186960,
-          "scan": 0,
-          "benign": 4734
+          "benign": 4734,
+          "scan": 0
         },
         "n": 191694
       },
@@ -4402,7 +4402,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 105.7,
+      "elapsed_s": 89.2,
       "rules": {
         "per_class": {
           "benign": {
@@ -4505,20 +4505,20 @@
       },
       "rule_counts": {
         "tp": {
-          "benign": 1320,
-          "ddos": 3445250
+          "ddos": 3445250,
+          "benign": 1320
         },
         "fp": {
-          "benign": 9328,
-          "ddos": 1
+          "ddos": 1,
+          "benign": 9328
         },
         "fn": {
-          "benign": 1,
-          "ddos": 9328
+          "ddos": 9328,
+          "benign": 1
         },
         "support": {
-          "benign": 1321,
-          "ddos": 3454578
+          "ddos": 3454578,
+          "benign": 1321
         },
         "n": 3455899
       },
@@ -4530,20 +4530,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 23,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 23
           },
           "fp": {
-            "benign": 199977,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 199977
           },
           "fn": {
-            "benign": 0,
-            "ddos": 199977
+            "ddos": 199977,
+            "benign": 0
           },
           "support": {
-            "benign": 23,
-            "ddos": 199977
+            "ddos": 199977,
+            "benign": 23
           },
           "n": 200000
         },
@@ -4593,7 +4593,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 167.8,
+      "elapsed_s": 143.2,
       "rules": {
         "per_class": {
           "benign": {
@@ -4696,20 +4696,20 @@
       },
       "rule_counts": {
         "tp": {
-          "benign": 2794,
-          "ddos": 5771067
+          "ddos": 5771067,
+          "benign": 2794
         },
         "fp": {
-          "benign": 1925,
-          "ddos": 0
+          "ddos": 0,
+          "benign": 1925
         },
         "fn": {
-          "benign": 0,
-          "ddos": 1925
+          "ddos": 1925,
+          "benign": 0
         },
         "support": {
-          "benign": 2794,
-          "ddos": 5772992
+          "ddos": 5772992,
+          "benign": 2794
         },
         "n": 5775786
       },
@@ -4721,20 +4721,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 411,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 411
           },
           "fp": {
-            "benign": 199589,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 199589
           },
           "fn": {
-            "benign": 0,
-            "ddos": 199589
+            "ddos": 199589,
+            "benign": 0
           },
           "support": {
-            "benign": 411,
-            "ddos": 199589
+            "ddos": 199589,
+            "benign": 411
           },
           "n": 200000
         },
@@ -4785,7 +4785,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 34.0,
+      "elapsed_s": 25.6,
       "rules": {
         "per_class": {
           "benign": {
@@ -4916,27 +4916,27 @@
       },
       "rule_counts": {
         "tp": {
+          "ddos": 710836,
           "slowdos": 0,
           "benign": 4067,
-          "ddos": 710836,
           "scan": 0
         },
         "fp": {
+          "ddos": 1,
           "slowdos": 0,
           "benign": 9120,
-          "ddos": 1,
           "scan": 1141
         },
         "fn": {
+          "ddos": 8388,
           "slowdos": 1873,
           "benign": 1,
-          "ddos": 8388,
           "scan": 0
         },
         "support": {
+          "ddos": 719224,
           "slowdos": 1873,
           "benign": 4068,
-          "ddos": 719224,
           "scan": 0
         },
         "n": 725165
@@ -4949,24 +4949,24 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
+            "ddos": 0,
             "slowdos": 0,
-            "benign": 3889,
-            "ddos": 0
+            "benign": 3889
           },
           "fp": {
+            "ddos": 0,
             "slowdos": 0,
-            "benign": 196111,
-            "ddos": 0
+            "benign": 196111
           },
           "fn": {
+            "ddos": 194238,
             "slowdos": 1873,
-            "benign": 0,
-            "ddos": 194238
+            "benign": 0
           },
           "support": {
+            "ddos": 194238,
             "slowdos": 1873,
-            "benign": 3889,
-            "ddos": 194238
+            "benign": 3889
           },
           "n": 200000
         },
@@ -5023,7 +5023,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 134.3,
+      "elapsed_s": 109.9,
       "rules": {
         "per_class": {
           "benign": {
@@ -5149,23 +5149,23 @@
       "rule_counts": {
         "tp": {
           "ddos": 4264697,
-          "scan": 0,
-          "benign": 35788
+          "benign": 35788,
+          "scan": 0
         },
         "fp": {
           "ddos": 2,
-          "scan": 10745,
-          "benign": 9309
+          "benign": 9309,
+          "scan": 10745
         },
         "fn": {
           "ddos": 20054,
-          "scan": 0,
-          "benign": 2
+          "benign": 2,
+          "scan": 0
         },
         "support": {
           "ddos": 4284751,
-          "scan": 0,
-          "benign": 35790
+          "benign": 35790,
+          "scan": 0
         },
         "n": 4320541
       },
@@ -5231,6 +5231,68 @@
         "duration_us": 7.019676
       }
     },
+    "ids2018/Friday-02-03-2018_TrafficForML_CICFlowMeter.csv|cic-ids2018": {
+      "family": "cic-ids2018",
+      "n_flows": 1048575,
+      "unmapped_labels": {},
+      "rule_alerts": {},
+      "excluded_unmapped_flows": 200786,
+      "blank_rows": 0,
+      "elapsed_s": 30.9,
+      "rules": {
+        "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
+      },
+      "ml": {
+        "channel": "ml.flowctx (flow + window context)",
+        "n": 37094,
+        "prefix_flows": 200000,
+        "dropped_no_clock": 0,
+        "counts": {
+          "tp": {
+            "benign": 37094
+          },
+          "fp": {
+            "benign": 0
+          },
+          "fn": {
+            "benign": 0
+          },
+          "support": {
+            "benign": 37094
+          },
+          "n": 37094
+        },
+        "features_not_computed": [
+          "active_idle_*",
+          "dns_domain_length",
+          "dns_domain_entropy",
+          "dns_nxdomain_rate",
+          "tls_ja3",
+          "tls_ja3s"
+        ],
+        "per_class": {
+          "benign": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 37094
+          }
+        },
+        "macro_f1": 1.0,
+        "micro_f1": null,
+        "fpr": {
+          "benign_flows": 37094,
+          "false_positives": 0,
+          "fpr": 0.0,
+          "passes_gate": true
+        }
+      },
+      "psi": {
+        "fwd_pkts": 1.872397,
+        "fwd_bytes": 2.611164,
+        "duration_us": 4.236786
+      }
+    },
     "ddos2019/03-11/UDP.csv|cic-ddos2019": {
       "family": "cic-ddos2019",
       "n_flows": 3782206,
@@ -5240,7 +5302,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 118.7,
+      "elapsed_s": 101.1,
       "rules": {
         "per_class": {
           "benign": {
@@ -5343,20 +5405,20 @@
       },
       "rule_counts": {
         "tp": {
-          "benign": 3134,
-          "ddos": 3765846
+          "ddos": 3765846,
+          "benign": 3134
         },
         "fp": {
-          "benign": 13226,
-          "ddos": 0
+          "ddos": 0,
+          "benign": 13226
         },
         "fn": {
-          "benign": 0,
-          "ddos": 13226
+          "ddos": 13226,
+          "benign": 0
         },
         "support": {
-          "benign": 3134,
-          "ddos": 3779072
+          "ddos": 3779072,
+          "benign": 3134
         },
         "n": 3782206
       },
@@ -5368,20 +5430,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 1721,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 1721
           },
           "fp": {
-            "benign": 198279,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 198279
           },
           "fn": {
-            "benign": 0,
-            "ddos": 198279
+            "ddos": 198279,
+            "benign": 0
           },
           "support": {
-            "benign": 1721,
-            "ddos": 198279
+            "ddos": 198279,
+            "benign": 1721
           },
           "n": 200000
         },
@@ -5422,68 +5484,6 @@
         "duration_us": 5.259222
       }
     },
-    "ids2018/Friday-02-03-2018_TrafficForML_CICFlowMeter.csv|cic-ids2018": {
-      "family": "cic-ids2018",
-      "n_flows": 1048575,
-      "unmapped_labels": {},
-      "rule_alerts": {},
-      "excluded_unmapped_flows": 200786,
-      "blank_rows": 0,
-      "elapsed_s": 41.6,
-      "rules": {
-        "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
-      },
-      "ml": {
-        "channel": "ml.flowctx (flow + window context)",
-        "n": 37094,
-        "prefix_flows": 200000,
-        "dropped_no_clock": 0,
-        "counts": {
-          "tp": {
-            "benign": 37094
-          },
-          "fp": {
-            "benign": 0
-          },
-          "fn": {
-            "benign": 0
-          },
-          "support": {
-            "benign": 37094
-          },
-          "n": 37094
-        },
-        "features_not_computed": [
-          "active_idle_*",
-          "dns_domain_length",
-          "dns_domain_entropy",
-          "dns_nxdomain_rate",
-          "tls_ja3",
-          "tls_ja3s"
-        ],
-        "per_class": {
-          "benign": {
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0,
-            "support": 37094
-          }
-        },
-        "macro_f1": 1.0,
-        "micro_f1": null,
-        "fpr": {
-          "benign_flows": 37094,
-          "false_positives": 0,
-          "fpr": 0.0,
-          "passes_gate": true
-        }
-      },
-      "psi": {
-        "fwd_pkts": 1.872397,
-        "fwd_bytes": 2.611164,
-        "duration_us": 4.236786
-      }
-    },
     "ids2018/Friday-16-02-2018_TrafficForML_CICFlowMeter.csv|cic-ids2018": {
       "family": "cic-ids2018",
       "n_flows": 1048575,
@@ -5491,7 +5491,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 25.0,
+      "elapsed_s": 23.9,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -5573,7 +5573,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 15.0,
+      "elapsed_s": 15.8,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -5585,23 +5585,23 @@
         "counts": {
           "tp": {
             "scan": 0,
-            "benign": 77,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 77
           },
           "fp": {
             "scan": 199894,
-            "benign": 0,
-            "ddos": 29
+            "ddos": 29,
+            "benign": 0
           },
           "fn": {
             "scan": 0,
-            "benign": 29,
-            "ddos": 199894
+            "ddos": 199894,
+            "benign": 29
           },
           "support": {
             "scan": 0,
-            "benign": 106,
-            "ddos": 199894
+            "ddos": 199894,
+            "benign": 106
           },
           "n": 200000
         },
@@ -5655,7 +5655,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 31.3,
+      "elapsed_s": 42.4,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -5666,24 +5666,24 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 199432,
+            "ddos": 0,
             "scan": 0,
-            "ddos": 0
+            "benign": 199432
           },
           "fp": {
-            "benign": 566,
+            "ddos": 2,
             "scan": 0,
-            "ddos": 2
+            "benign": 566
           },
           "fn": {
-            "benign": 2,
+            "ddos": 0,
             "scan": 566,
-            "ddos": 0
+            "benign": 2
           },
           "support": {
-            "benign": 199434,
+            "ddos": 0,
             "scan": 566,
-            "ddos": 0
+            "benign": 199434
           },
           "n": 200000
         },
@@ -5737,7 +5737,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 28.2,
+      "elapsed_s": 40.7,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -5749,23 +5749,23 @@
         "counts": {
           "tp": {
             "slowdos": 0,
-            "benign": 147502,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 147502
           },
           "fp": {
             "slowdos": 0,
-            "benign": 52498,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 52498
           },
           "fn": {
             "slowdos": 10990,
-            "benign": 0,
-            "ddos": 41508
+            "ddos": 41508,
+            "benign": 0
           },
           "support": {
             "slowdos": 10990,
-            "benign": 147502,
-            "ddos": 41508
+            "ddos": 41508,
+            "benign": 147502
           },
           "n": 200000
         },
@@ -5819,7 +5819,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 29.8,
+      "elapsed_s": 43.9,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -5830,24 +5830,24 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 199637,
+            "ddos": 0,
             "scan": 0,
-            "ddos": 0
+            "benign": 199637
           },
           "fp": {
-            "benign": 362,
+            "ddos": 1,
             "scan": 0,
-            "ddos": 1
+            "benign": 362
           },
           "fn": {
-            "benign": 1,
+            "ddos": 0,
             "scan": 362,
-            "ddos": 0
+            "benign": 1
           },
           "support": {
-            "benign": 199638,
+            "ddos": 0,
             "scan": 362,
-            "ddos": 0
+            "benign": 199638
           },
           "n": 200000
         },
@@ -5901,7 +5901,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 20.5,
+      "elapsed_s": 32.0,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -5973,7 +5973,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 18.1,
+      "elapsed_s": 22.7,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -5984,20 +5984,20 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
-            "benign": 2215,
-            "ddos": 1719
+            "ddos": 1719,
+            "benign": 2215
           },
           "fp": {
-            "benign": 196066,
-            "ddos": 0
+            "ddos": 0,
+            "benign": 196066
           },
           "fn": {
-            "benign": 0,
-            "ddos": 196066
+            "ddos": 196066,
+            "benign": 0
           },
           "support": {
-            "benign": 2215,
-            "ddos": 197785
+            "ddos": 197785,
+            "benign": 2215
           },
           "n": 200000
         },
@@ -6045,7 +6045,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 96586,
       "blank_rows": 0,
-      "elapsed_s": 13.9,
+      "elapsed_s": 20.6,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -6056,24 +6056,24 @@
         "dropped_no_clock": 0,
         "counts": {
           "tp": {
+            "ddos": 16,
             "scan": 0,
-            "benign": 56000,
-            "ddos": 16
+            "benign": 56000
           },
           "fp": {
+            "ddos": 0,
             "scan": 0,
-            "benign": 22739,
-            "ddos": 0
+            "benign": 22739
           },
           "fn": {
+            "ddos": 12248,
             "scan": 10491,
-            "benign": 0,
-            "ddos": 12248
+            "benign": 0
           },
           "support": {
+            "ddos": 12264,
             "scan": 10491,
-            "benign": 56000,
-            "ddos": 12264
+            "benign": 56000
           },
           "n": 78755
         },
@@ -6325,7 +6325,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 68904,
       "blank_rows": 0,
-      "elapsed_s": 35.4,
+      "elapsed_s": 48.0,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -6389,7 +6389,7 @@
       "rule_alerts": {},
       "excluded_unmapped_flows": 93088,
       "blank_rows": 0,
-      "elapsed_s": 121.4,
+      "elapsed_s": 149.9,
       "rules": {
         "error": "identity columns absent in export, entity-scoped rules not evaluable (reported, never faked)"
       },
@@ -6453,7 +6453,7 @@
       },
       "excluded_unmapped_flows": 0,
       "blank_rows": 0,
-      "elapsed_s": 444.4,
+      "elapsed_s": 463.4,
       "rules": {
         "per_class": {
           "benign": {
