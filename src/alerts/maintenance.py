@@ -1,28 +1,7 @@
-"""Backup, vacuum and retention for the evidence stores.
+"""Backup, vacuum, and retention for evidence databases.
 
-Three jobs the evidence path never had:
-
-* `backup_db` takes a consistent online snapshot through SQLite's backup API
-  (readers and writers keep running), copies the append-only ledger beside it,
-  and then RE-VERIFIES the copy: a backup that does not itself verify is not a
-  backup, it is a corrupted second copy of the evidence, and it is reported as
-  failed rather than shelved. The ledger is copied BEFORE the db is snapshotted
-  because `verify_chain` treats a ledger that runs ahead of the chain as a
-  deleted tail; a ledger that lags it is a tolerated crash state.
-* `vacuum_db` reclaims the space deleted rows leave behind (WAL churn on a
-  long-lived session db grows the file even when the row count does not).
-* `prune_families` is the retention half: a "family" is one stamped db plus the
-  ledger and journal files that belong to it, matching how `LiveEvidenceStore.
-  _archive` and `backup_db` name their pairs. Families are pruned whole, never
-  file by file, so a stamped db is never left without its anchor.
-
-Deleting alert rows is deliberately absent: the chain hashes every row in
-append order, so row-level retention would break verification permanently and
-turn the store into a self-consistent forgery. Space is reclaimed by
-archiving/rotating whole dbs (already the reset behaviour) and pruning the
-rotations, which keeps every surviving db verifiable.
-
-    python -m src.alerts.maintenance --db data/alerts/live_session.db
+Backups are re-verified after copying, and retention works on whole database
+families. Rows are never deleted: removing one would break the hash chain.
 """
 from __future__ import annotations
 
@@ -125,12 +104,8 @@ def vacuum_db(db_path: str | Path) -> dict[str, Any]:
 def prune_families(directory: str | Path, stem: str, keep: int = 8) -> dict[str, Any]:
     """Delete whole backups beyond the newest `keep`, never live files.
 
-    The unit is one backup db: `{stem}.{stamp}` or `{stem}.{stamp}-{n}.db`,
-    with its ledger (`{...}.chain-ledger.ndjson`) and journal files riding
-    along. Counting dbs rather than stamps is what makes retention honest when
-    several backups land in the same second (the `-n` suffixes share one
-    stamp): `keep=8` really retains 8 dbs, not 8 stamps holding unbounded
-    duplicates. The live db and ledger carry no stamp and can never match.
+    A backup unit is one db plus its ledger and journal. Counting dbs rather
+    than stamps keeps `keep` honest when several land in the same second.
     """
     directory = Path(directory)
     keep = max(1, int(keep))

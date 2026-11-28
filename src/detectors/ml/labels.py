@@ -1,30 +1,13 @@
-"""Single owner of label truth: corpus label strings -> threat classes.
+"""Corpus labels mapped to threat classes.
 
-Two axes live here, deliberately in one module:
-
-* PRODUCTION taxonomy, ``CLASSES`` (model class-id order), ``CLASS_LABELS``
-  (consolidated label substrings) and ``class_of`` (what the detectors emit).
-  Substring-based and ORDER-SENSITIVE: ``webattack`` is checked before
-  ``bruteforce`` so ``'Web Attack - Brute Force'`` stays webattack.
-* EVALUATION axis, ``CANONICAL_CLASSES``, ``LABEL_MAPS`` and
-  ``resolve_label_map``: what ``scripts/benchmarks/bench_transfer.py`` scores against.
-  Exact per-corpus maps; a label absent from its corpus map is reported as
-  unmapped (counted, never merged).
-
-The axes agree by design but are NOT identical: the evaluation axis folds
-bruteforce/webattack into ``scan``, keeps slow attacks separate (``slowdos``)
-and designates FPR-pressure corpora whose labels map to benign. The permitted
-(class_of, canonical) pairs are enumerated in ``RELATIONSHIP``, editing
-either surface without updating that table fails ``tests/detectors/test_labels.py``,
-which is the structural guard against the two surfaces drifting apart.
-"""
+`class_of` is the production taxonomy, checked in order. `resolve_label_map`
+is the evaluation axis: it folds some classes and reports unmapped labels
+instead of guessing."""
 from __future__ import annotations
 
 import numpy as np
 
-# --------------------------------------------------------------------------
 # production taxonomy (consumed by the detectors; class id == index)
-# --------------------------------------------------------------------------
 # threat class -> consolidated label substrings (matched after normalizing:
 # label strings vary by corpus and mirror, e.g. 'Web Attack <dash> XSS',
 # CSE-CIC-IDS2018 title case, CIC-DDoS2019 'Syn').
@@ -63,9 +46,7 @@ def class_of(label: str | float | None) -> str | None:
     return None
 
 
-# --------------------------------------------------------------------------
 # evaluation axis (consumed by scripts/benchmarks/bench_transfer.py)
-# --------------------------------------------------------------------------
 CANONICAL_CLASSES = ("ddos", "slowdos", "scan", "exfil", "benign")
 
 # Explicit harmonization: target label -> canonical class. A label absent

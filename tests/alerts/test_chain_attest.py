@@ -33,9 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tests.alerts.test_alerts import make_alert
 
 
-# --------------------------------------------------------------------------- #
 # C1, chain writes
-# --------------------------------------------------------------------------- #
 def test_chain_links_append_and_head_advances(tmp_path):
     db = tmp_path / "a.db"
     with AlertStore(db) as store:
@@ -71,9 +69,7 @@ def test_verify_passes_on_intact_store(tmp_path):
     assert r["links"] == 50 and r["head"]["link_no"] == 50
 
 
-# --------------------------------------------------------------------------- #
 # custody gaps: unchained rows, truncated tails, rewritten history
-# --------------------------------------------------------------------------- #
 def test_ledger_mirrors_the_chain_and_marks_the_store_anchored(tmp_path):
     db = tmp_path / "a.db"
     with AlertStore(db) as store:
@@ -246,9 +242,7 @@ def test_stats_includes_chain(tmp_path):
         assert s["chain"]["head"]["link_no"] == 3
 
 
-# --------------------------------------------------------------------------- #
 # C5, attestation bundle
-# --------------------------------------------------------------------------- #
 @pytest.fixture()
 def attest_mod():
     import importlib.util

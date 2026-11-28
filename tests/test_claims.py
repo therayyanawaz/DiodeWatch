@@ -50,9 +50,7 @@ def kinds(doc: dict) -> set[tuple[str, str]]:
     return {(f["kind"], f["file"]) for f in doc["findings"]}
 
 
-# --------------------------------------------------------------------------- #
 # the repo as it stands
-# --------------------------------------------------------------------------- #
 def test_guardrail_clean_on_current_tree():
     doc = cc.scan(REPO)
     assert doc["files_scanned"] > 20, doc["files_scanned"]
@@ -87,9 +85,7 @@ def test_metrics_fall_back_to_the_pinned_copies(tmp_path):
     assert doc["findings"] == [], doc["findings"]
 
 
-# --------------------------------------------------------------------------- #
 # contract 1, phrasings
-# --------------------------------------------------------------------------- #
 def test_guardrail_catches_banned_phrase(tmp_path):
     root = tree(tmp_path, {"README.md": "uses SHAP attribution everywhere\n"})
     doc = cc.scan(root)
@@ -122,9 +118,7 @@ def test_absolute_fp_claim_needs_a_denominator(tmp_path):
     assert cc.scan(ok)["findings"] == []
 
 
-# --------------------------------------------------------------------------- #
 # contract 2, numbers must equal the artifact
-# --------------------------------------------------------------------------- #
 def test_metric_cell_matching_its_artifact_passes(tmp_path):
     root = tree(tmp_path, {"README.md": ROW.format("0.918")},
                 {"beacon": BEACON})
@@ -161,9 +155,7 @@ def test_claim_without_an_artifact_is_loud(tmp_path):
     assert [f["kind"] for f in findings] == ["missing-artifact"]
 
 
-# --------------------------------------------------------------------------- #
 # contract 3, a benign denominator must be scoped
-# --------------------------------------------------------------------------- #
 def test_bare_fp_slogan_is_rejected(tmp_path):
     root = tree(tmp_path, {"README.md": SLOGAN_FP})
     kinds_seen = kinds(cc.scan(root))
@@ -176,9 +168,7 @@ def test_scoped_fp_claim_is_accepted(tmp_path):
     assert cc.scan(root)["findings"] == []
 
 
-# --------------------------------------------------------------------------- #
 # contract 4, documented test counts are re-derived, not remembered
-# --------------------------------------------------------------------------- #
 def test_documented_count_matching_collection_passes(tmp_path):
     root = tree(tmp_path, {"README.md":
                            "| Test suite | **320 collected, 320 passed** |\n"})
@@ -227,9 +217,7 @@ def test_exempt_reference_docs_still_answer_for_counts(tmp_path):
     assert {f["kind"] for f in doc["findings"]} == {"test-count-drift"}
 
 
-# --------------------------------------------------------------------------- #
 # contract 5, documented commands must resolve
-# --------------------------------------------------------------------------- #
 def test_broken_documented_command_is_flagged(tmp_path):
     root = tree(tmp_path, {"CONTRIBUTING.md":
                            "Run `python -m scripts.check_claims` first.\n"})
@@ -300,9 +288,7 @@ def test_a_deep_url_is_not_a_local_pointer(tmp_path):
     assert cc.scan(root)["findings"] == []
 
 
-# --------------------------------------------------------------------------- #
 # 6, repository contract
-# --------------------------------------------------------------------------- #
 def test_stale_repo_url_is_flagged():
     """Renaming the remote left README telling judges to clone the stub that
     inherited the old name. Every number in the repo was true, and the first
@@ -335,9 +321,7 @@ def test_origin_slug_reads_the_live_checkout():
         [("README.md", f"https://github.com/{slug}\n")], slug) == []
 
 
-# --------------------------------------------------------------------------- #
 # CLI
-# --------------------------------------------------------------------------- #
 def test_main_exit_codes(tmp_path):
     clean = tree(tmp_path, {"README.md": HONEST_FP}, {"beacon": BEACON})
     dirty = tree(tmp_path / "d", {"README.md":

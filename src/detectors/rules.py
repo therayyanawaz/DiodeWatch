@@ -1,12 +1,7 @@
-"""Rule engine: registry + batch evaluation over canonical flow records.
+"""Rule engine: registry and batch evaluation over canonical flows.
 
-    python -m src.detectors.rules --input data/slices/flows.ndjson \
-                                  --out alerts/rules_alerts.ndjson
-
-`run_rules(flows)` is the one-call API the streaming/alert pipeline will use:
-canonical records in, fully-populated Alert objects out (each with timestamp,
-flow_id, threat_class, confidence, and value-vs-threshold evidence).
-"""
+`run_rules(flows)` returns fully populated alerts. `arbitrate_alerts` drops a
+scan claim when a DDoS alert already owns the same victim and window."""
 from __future__ import annotations
 
 import argparse
@@ -45,20 +40,10 @@ def _alert_window_index(alert, window_s: int) -> int | None:
 
 def arbitrate_alerts(flows: pd.DataFrame, alerts: list[Alert],
                      window_s: int = 10) -> list[Alert]:
-    """Drop scan claims that are a side effect of a DDoS flood.
+    """Drop a scan claim when a DDoS alert already owns the same victim and window.
 
-    A SYN flood and a port sweep share the same observable shape: one source
-    sends many tiny unanswered flows to many ports on the victim. The scan rule
-    cannot tell those apart in a single window, so when the same source also
-    sends to a destination that already has a DDoS alert in that window, the
-    victim alert owns the traffic and the scan claim is suppressed. This is a
-    class-precedence rule over the same window, not a threshold change: it
-    removes double-counting without hiding the flood.
-
-    A scan that does not touch a DDoS victim in the same window is untouched,
-    and an empty alert list returns immediately. A `slowdos` claim that
-    duplicates a `ddos` alert on the same `(window, key)` is also dropped:
-    the fast-volume class owns that incident.
+    A SYN flood and a port sweep look alike in one window. The volume class
+    takes precedence, and a slow-DoS duplicate of a DDoS alert is dropped too.
     """
     if not alerts:
         return alerts
@@ -130,14 +115,10 @@ def arbitrate_alerts(flows: pd.DataFrame, alerts: list[Alert],
 
 
 def _strong_slow_window(alert: Alert) -> bool:
-    """True when one window alone carries the starvation-scale pressure.
+    """True when one window alone carries the strong starvation shape.
 
-    The rule has already proved the tiny, one-sided packet shape. At 100
-    flows and 100 connections still open past the window, the remaining
-    benign explanation is a backup or poller with long-lived connections,
-    which would not keep a forward/reverse packet ratio above 2 with
-    header-sized requests. This threshold is used only to keep a strong
-    first window that corroboration would otherwise discard.
+    Used to keep the first window of a run that corroboration would otherwise
+    discard.
     """
     observed: dict[str, object] = {}
     for item in getattr(alert, "evidence", ()) or ():
@@ -156,16 +137,9 @@ def _corroborate_slowdos(alerts: list[Alert], flows: pd.DataFrame,
                          window_s: int) -> list[Alert]:
     """Keep a slow-DoS claim only when it is sustained or rate-corroborated.
 
-    A single window of held, tiny connections is also what a benign backup or
-    polling client looks like. A slow-DoS incident lasts, so keep the claim
-    when the same destination has the shape in a prior window within 60 s,
-    when a volumetric DDoS alert already owns that window, or when one window
-    alone shows at least 100 flows and 100 held connections. The last case
-    preserves the first window of a strong run; the first window of a weaker
-    run is still dropped, and every later window is kept.
-
-    A batch that spans fewer than two windows cannot show persistence, so its
-    claims are left alone rather than judged on missing context.
+    A single window of held connections also looks like a backup or poller.
+    Keep the claim if the same destination fired recently, a DDoS alert owns
+    the window, or the window is strong enough on its own.
     """
     slow = [(i, a) for i, a in enumerate(alerts)
             if getattr(a, "detector", None) == "slowdos"

@@ -1,23 +1,7 @@
-"""Feature preparation for the ML detectors.
+"""Feature matrix preparation for the ML detectors.
 
-One place turns a features-parquet (or canonical-flow-derived frame) into
-model-ready matrices:
-
-  * MODEL_FEATURES, the exact numeric feature list the models are trained on.
-    Identity columns (IP addresses, ports, flow ids, timestamps, label) are
-    deliberately EXCLUDED: a model keyed on IPs memorizes corpus topology and
-    transfers nothing to a new network. Drawn from the basic / rates / ratio /
-    protocol / tcpflags / dns / context families of src.features.specs, read
-    the length off MODEL_FEATURES, never off this docstring.
-  * The label mapping (CLASSES / class_of) lives in
-    src.detectors.ml.labels, the single owner of label truth, shared with
-    the transfer-evaluation axis, and is re-exported here unchanged.
-  * `prepare` applies the learned imputation (median from TRAIN data only,
-    passed in by the caller), no leakage, deterministic inference everywhere.
-
-Every saved model records MODEL_FEATURES (with an md5 fingerprint) so drift
-between feature registry and model is detected at load time.
-"""
+`MODEL_FEATURES` is the frozen numeric list. Identity columns are excluded so
+models cannot memorize addresses; imputation uses training medians only."""
 from __future__ import annotations
 
 import hashlib

@@ -60,9 +60,7 @@ st.set_page_config(page_title="DiodeWatch, Flow Threat Detection",
 require_auth(st, surface="Analyst dashboard")
 
 
-# --------------------------------------------------------------------------- #
 # session state
-# --------------------------------------------------------------------------- #
 def _reset_session() -> None:
     tw = st.session_state.get("triage_worker")
     if tw is not None:
@@ -82,9 +80,7 @@ if "store" not in st.session_state:
     _reset_session()
 
 
-# --------------------------------------------------------------------------- #
 # replay engine glue
-# --------------------------------------------------------------------------- #
 def _ensure_demo_pcap() -> Path:
     from scripts.generators.make_demo_pcap import DEFAULT_OUT
     from scripts.generators.make_demo_pcap import main as gen_main
@@ -155,9 +151,7 @@ def _triage_tick(session_alerts: list) -> None:
     tw: TriageWorker | None = st.session_state.get("triage_worker")
     if tw is not None:
         tick(session_alerts, tw, db_path())
-# --------------------------------------------------------------------------- #
 # sidebar
-# --------------------------------------------------------------------------- #
 with st.sidebar:
     st.title("🛡️ DiodeWatch")
     st.caption("AI threat detection on unidirectional IP traffic · "
@@ -232,9 +226,7 @@ with st.sidebar:
         st.rerun()
 
 
-# --------------------------------------------------------------------------- #
 # LIVE tab
-# --------------------------------------------------------------------------- #
 tab_live, tab_ev, tab_metrics, tab_diode = st.tabs(
     ["🔴 Live", "🔎 Evidence", "📈 Metrics", "🔒 Diode Proof"])
 
@@ -400,9 +392,7 @@ with tab_live:
         _reset_session()
         st.rerun()
 
-# --------------------------------------------------------------------------- #
 # EVIDENCE tab
-# --------------------------------------------------------------------------- #
 with tab_ev:
     alerts = st.session_state.store.alerts
     if not alerts:
@@ -506,9 +496,7 @@ with tab_ev:
             st.json(sel.to_dict())
 
 
-# --------------------------------------------------------------------------- #
 # METRICS tab
-# --------------------------------------------------------------------------- #
 with tab_metrics:
     st.subheader("Detection quality, held-out evaluation (results/ml)")
     ml = load_ml_metrics(REPO_ROOT)
@@ -650,9 +638,7 @@ with tab_metrics:
     except Exception as e:  # noqa: BLE001, never break Metrics on db issues
         st.caption(f"Evidence chain unavailable: {e}")
 
-# --------------------------------------------------------------------------- #
 # DIODE PROOF tab (fragment: re-polls the monitor JSON every 2 s)
-# --------------------------------------------------------------------------- #
 with tab_diode:
     @st.fragment(run_every=2)
     def _diode_card() -> None:

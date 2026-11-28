@@ -1,13 +1,7 @@
-"""Stream CICFlowMeter-style flow tables (CSV or parquet) as canonical records.
+"""Stream CICFlowMeter CSV and parquet tables as canonical records.
 
-One source row is one flow, so this is a row-wise standardization pass:
-
-    raw table  ->  canonical record dict (see src.ingest.schema.FLOW_FIELDS)
-
-Reads in bounded batches (never the whole corpus in memory) so it holds up at
-IDS scale, and resolves header dialects through schema.COLUMN_ALIASES so any
-CIC mirror (official names, dropped spaces, decimal IPs) standardizes the same.
-"""
+Reads in bounded batches and resolves header dialects through
+schema.COLUMN_ALIASES."""
 from __future__ import annotations
 
 from pathlib import Path

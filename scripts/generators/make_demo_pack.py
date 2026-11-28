@@ -41,7 +41,6 @@ PACK_DIR = REPO / "data" / "pcaps" / "pack"
 BASE_TS = 1_750_000_000.0
 WEB_SERVERS = [f"93.184.0.{10 + i}" for i in range(4)]
 
-# ---------------------------------------------------------------------------
 # Realistic benign background (seeded, deterministic).
 #
 # The old background was metronomic (1 identical exchange/s to 4 servers).
@@ -54,7 +53,6 @@ WEB_SERVERS = [f"93.184.0.{10 + i}" for i in range(4)]
 # (slowloris needs >= 30 flows held past the window). Victim subnets and
 # ports are never touched, so attack aggregates are bit-for-bit unaffected
 # in shape, only interleaved with background, the way real captures look.
-# ---------------------------------------------------------------------------
 BG_SERVERS = ([f"93.184.0.{10 + i}" for i in range(4)]
               + [f"93.184.1.{20 + i}" for i in range(4)])
 BG_CLIENTS = [f"10.0.0.{11 + i * 7}" for i in range(12)]
@@ -146,7 +144,6 @@ def benign_dns(i: int, ts: float) -> Iterator:
                    else f"host{i % 40}.example.com", ts)
 
 
-# ------------------------------------------------------------------ scenarios
 def ddos_packets() -> list:
     """0-8 s realistic background, 8-17 s SYN flood from 90 hosts to one
     target over a live background, 17-25 s calm."""
@@ -344,7 +341,6 @@ def ratio_exfil_packets() -> list:
     return pkts
 
 
-# ------------------------------------------------------------- sidecar export
 def beacon_netflow_csv(pcap: Path, out_csv: Path, bot_events: list[dict]) -> int:
     """Derive the CTU-style NetFlow sidecar from the pcap via the REAL ingest.
 
@@ -384,7 +380,6 @@ def beacon_netflow_csv(pcap: Path, out_csv: Path, bot_events: list[dict]) -> int
     return len(rows)
 
 
-# --------------------------------------------------------------------- main
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, default=PACK_DIR)

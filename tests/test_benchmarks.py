@@ -24,7 +24,6 @@ def _load_script(name: str):
     return mod
 
 
-# ---------------------------------------------------------------- demo pack
 def test_stream_bench_retimes_at_the_offered_rate():
     bench = _load_script("bench_stream")
     rows = list(bench.dense_stream([{"flow_id": "x", "ts_epoch": 0.0}],
@@ -119,7 +118,6 @@ def test_pack_dga_sidecar_fires_model():
     assert bool((dm.score_domains(benign) < dm.threshold).all())
 
 
-# ------------------------------------------------------------ throughput bench
 def test_bench_dense_window_shape():
     """_dense_window retimes corpus rows into ONE window at the offered rate."""
     bench = _load_script("bench_throughput")
@@ -149,7 +147,6 @@ def test_bench_percentile_helper():
     assert bench._percentile([], 0.99) == 0.0
 
 
-# --------------------------------------------------------------- window rollup
 def test_window_label_rollup_matches_original_semantics():
     """Attack label wins over BENIGN; unlabeled windows keep label=None."""
     from src.detectors.window import build_windows
@@ -201,7 +198,6 @@ def test_unlabeled_rule_path_end_to_end():
     assert scan.src_ip == "10.5.0.7" and scan.dst_ip is None
 
 
-# --------------------------------------------------------------- accuracy bench
 def test_accuracy_gate_check_reads_real_metrics():
     """gate_check passes on the repo's real results/ml artifacts."""
     bench = _load_script("bench_accuracy")

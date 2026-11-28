@@ -1,49 +1,7 @@
-"""DDoS rule detector: volumetric floods, distributed fan-in, SYN floods.
+"""Volumetric, fan-in, and SYN-flood rules over destination windows.
 
-Windows are 10 s by default; signals are per-destination.
-
-Calibration re-derived 2026-08-30 from the pinned CIC-IDS2017 Wednesday
-table (692,703 flows / 440,031 BENIGN / 57,134 benign dst windows). Reproduce
-every number quoted below with:
-
-    python scripts/checks/check_thresholds.py
-
-HONEST STATE ON THIS CORPUS, read before re-tuning. The raw 50 flows/s rate is
-NOT clean: benign traffic reaches 210.9 flows/s and 77 benign windows cross
-that line, 74 of them against 192.168.10.3 (median 66.9 flows/s). Fan-in
-separates better: 73 benign windows reach 50 distinct sources; 19 are also
-concentrated (src_conc <= 0.3), but all fan in over 102-1,025 ports, so the
-branch requires a service shape too. The volume branch adds four guards before
-it claims a flood: an online rate baseline, persistence, a minimum byte rate
-below 250 flows/s, and a destination-port cardinality check. Those guards cut
-the full rule-layer benign FPR from 0.0111 to 0.00236; the branch now
-contributes no benign-only CIC-IDS2017 alert, so do not quote the raw
-threshold as a detector on its own.
-
-Three interpretable signatures (any combination fires; each contributes an
-evidence item):
-
-  volumetric   flows_per_sec >= 50 with all of:
-                 - rate at or above max(50, 3x its online baseline) once 10 windows
-                   have been seen
-                 - persistence: >= 250 flows/s needs one window; 200-250 needs
-                   two; 50-200 needs three. Every volume claim below 250
-                   flows/s must also carry 20 KB/s; only 250+ is self-credible
-                 - a multi-port burst needs 500 KB/s plus either 3 sources,
-                   500 flows/s, or at most one reply per flow; a >= 5000-port
-                   burst at >= 500 flows/s is also a flood: 46k ports at 8k
-                   flows/s is a random-port SYN flood, not a sweep (the scan
-                   rule caps at 5000 ports)
-               OR fwd_bytes_per_sec >= 2 MB/s when n_src >= 3 (bandwidth flood)
-  fan_in       n_src >= 50 AND src_conc <= 0.3 AND the destination looks
-               like a service: <= 16 ports, or a high-rate random-port burst.
-               19 benign CIC-IDS2017 windows fan in over 102-1,025 ports, so
-               a distributed port sweep is not a DDoS claim
-  syn_flood    syn_share >= 0.8 AND half_open >= 50 (fwd pkts ≫ bwd, unacked SYNs)
-
-Slow-rate asymmetric DoS (slowloris-style: many small held connections) is
-deliberately NOT folded in here, it is a distinct signature with different
-thresholds and its own detector (`slowdos`).
+A rate spike alone is not a flood: the volume branch also requires
+persistence and a byte floor. Slow-rate DoS has its own detector.
 """
 from __future__ import annotations
 

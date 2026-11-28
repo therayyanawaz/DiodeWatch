@@ -1,56 +1,7 @@
-"""Canonical flow-record schema shared by every ingest source.
+"""Canonical flow record shared by every ingest source.
 
-All readers (CICFlowMeter-style tables, pcap aggregation) emit records with
-exactly these keys, so downstream consumers (features, detectors, alerts, UI)
-never see source-specific naming.
-
-Canonical record shape (JSON object, one per flow):
-
-    flow_id      str   "192.168.10.14-209.48.71.168-49459-80-6" (CIC style; synthesized when absent)
-    src_ip       str   dotted-quad IPv4 (or raw IPv6 string)          | null
-    src_port     int                                                 | null (e.g. ICMP)
-    dst_ip       str                                                 | null
-    dst_port     int                                                 | null
-    protocol     int   IANA protocol number (6 = TCP, 17 = UDP)       | null
-    proto        str   lowercase name ("tcp"/"udp"/...)               | null if unknown
-    timestamp    str   ISO-8601 "2017-07-05T11:42:00"                 | null if unparseable
-    ts_epoch     float seconds since epoch (naive, source clock)      | null
-    duration_us  int   flow duration in microseconds                  | null
-    fwd_pkts     int   packets travelling in the first-packet direction
-    bwd_pkts     int
-    fwd_bytes    int   payload/wire bytes, same directions
-    bwd_bytes    int
-    fin_flags    int   TCP flag-packet counts (null for non-TCP)
-    syn_flags    int
-    rst_flags    int
-    psh_flags    int
-    ack_flags    int
-    urg_flags    int
-    label        str   "BENIGN" / "DoS Hulk" / ...                     | null when unknown
-
-Per-packet timing and size, collapsed to one row per flow. CIC tables carry
-these columns already (they are aliased straight through); the pcap reader
-computes the same statistics from the packets it streams. Units follow the
-CIC convention: inter-arrival times in microseconds, lengths in bytes.
-
-    iat_us_*     float  inter-arrival between consecutive packets of the whole
-                        flow: mean/std/max/min
-    fwd/bwd_iat_us_*
-               float  the same over one direction only, plus `total` (first to
-                        last packet of that direction)
-    len_*        float  packet length over the whole flow: min/max/mean/std
-    fwd/bwd_len_*
-               float  the same over one direction only
-
-Encoding rules, held identical across both sources:
-  * std is the SAMPLE deviation (divided by n-1). CIC's own columns are sample
-    std: on the pinned 200k slice, 3-packet flows (two deltas, so the spread
-    fixes both formulas) match sample in 96.05% of rows and population in
-    14.64%.
-  * a statistic with no population to speak of (0 packets in a direction, or
-    fewer than two members for std) is 0.0, which is how CIC encodes it too.
-  * nothing here is ever Inf; an unparseable cell is null.
-"""
+FLOW_FIELDS lists the keys. Timing and length statistics follow CIC units and
+sample standard deviation; unparseable values are null, never Inf."""
 from __future__ import annotations
 
 import ipaddress
@@ -98,12 +49,10 @@ STAT_FIELDS: tuple[str, ...] = (
 
 FLOW_FIELDS: tuple[str, ...] = CORE_FIELDS + STAT_FIELDS
 
-# --------------------------------------------------------------------------- #
 # Column-name normalization: CICFlowMeter CSVs exist in many dialects
 # (" Destination Port", "Total Fwd Packets" vs "Total Fwd Packet", decimal IPs,
 # renamed variants). We normalize a raw header cell to lowercase alnum and look
 # it up in COLUMN_ALIASES; unmatched columns are simply ignored.
-# --------------------------------------------------------------------------- #
 _ALNUM = re.compile(r"[^a-z0-9]")
 
 

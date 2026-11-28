@@ -1,26 +1,8 @@
-"""DiodeWatch mission-control web server: FastAPI backend + offline analyst wall.
+"""Mission-control FastAPI server and analyst wall.
 
-    python -m apps.mission_control.server [--port 8530]
-    (or) .venv\\Scripts\\python.exe -m uvicorn apps.mission_control.server:app --port 8530
-
-Serves `apps/mission_control/static/`: `/` is the home page and the analyst
-wall in one, `/status` its service board, both rendered by the React client in
-`frontend/` and committed as its built bundle, so the host needs no Node, no
-registry and no CDN and nothing on either page is fetched. The stylesheet and
-the formatter module the bundle is built against are hand-written and sit
-beside it. It streams the REAL rule-engine replay through a WebSocket, using
-the same building blocks as the Streamlit dashboard (`src.alerts.watch`,
-`src.alerts.pack`):
-
-* one shared replay session (a "mission-control wall"): POST /api/session
-  starts it on a chosen source; every connected browser receives each closed
-  window's alerts + running performance counters live;
-* REST: sources list, alert evidence envelopes, STIX 2.1 / OCSF 1.10 /
-  incident-report export, held-out ML quality metrics, diode egress status.
-
-The replay advances one tumbling window per tick (default 1 s) in a worker
-thread so pandas work never blocks the event loop.
-"""
+Serves the committed React bundle, streams rule-engine replay over a
+WebSocket, and exposes REST endpoints for alerts, exports, metrics, and diode
+status."""
 from __future__ import annotations
 
 import argparse
@@ -98,11 +80,9 @@ async def _warm_pack_once() -> None:
         print(f"[web] demo pack warm-up skipped: {e}", flush=True)
 
 
-# --------------------------------------------------------------------------- #
 # Scheduled maintenance is not implemented in this build. These values feed
 # /api/health and a future scheduler; src/alerts/maintenance.py is a one-shot
 # CLI that an external timer owns.
-# --------------------------------------------------------------------------- #
 # Interval 0 (DIODE_MAINTENANCE_INTERVAL_S=0) makes the absent loop explicit;
 # the CLI still does a one-shot run. A future scheduler should run only between
 # replays: a VACUUM or backup taken mid-window is safe (SQLite serialises it)
@@ -152,9 +132,7 @@ async def _revalidate_ui_assets(request, call_next):
     return response
 
 
-# --------------------------------------------------------------------------- #
 # replay session (one shared "wall"; every viewer sees the same feed)
-# --------------------------------------------------------------------------- #
 class ReplaySession:
     """Singleton live-replay session driving the WebSocket broadcast."""
 
@@ -176,7 +154,6 @@ class ReplaySession:
         self._pause_evt.set()
         self._epoch = 0            # bumped per session; stale loops bail out
 
-    # -- session lifecycle -------------------------------------------------- #
     async def start(self, params: dict) -> None:
         # Hold the lock for the whole lifecycle: two overlapping starts must
         # never both reach "running" (two tasks iterating one generator →
@@ -374,7 +351,6 @@ class ReplaySession:
         self._task = None
         self._pause_evt.set()
 
-    # -- payloads ----------------------------------------------------------- #
     async def _broadcast(self, msg: dict) -> None:
         await _broadcast(msg)
 
@@ -433,9 +409,7 @@ class ReplaySession:
 SESSION = ReplaySession()
 
 
-# --------------------------------------------------------------------------- #
 # websocket clients
-# --------------------------------------------------------------------------- #
 CLIENTS: set[WebSocket] = set()
 
 
@@ -451,9 +425,7 @@ async def _broadcast(msg: dict) -> None:
         CLIENTS.discard(ws)
 
 
-# --------------------------------------------------------------------------- #
 # REST API
-# --------------------------------------------------------------------------- #
 def _sources_list() -> list[dict]:
     out = [{"key": "demo", "label": "Demo capture, mixed threats",
             "story": "benign mix → DDoS flood → slow-DoS → port sweep → bulk exfil",
@@ -522,15 +494,11 @@ def _live_alert(alert_id: str) -> Alert:
 
 
 def _alert_for_reader(alert_id: str) -> Alert:
-    """The session alert plus the advisory verdict recorded for that id.
+    """Return a copy of the session alert with its stored triage verdict.
 
-    Laya triage runs on the Streamlit surface and in the batch CLI, and both
-    write the verdict to the side table beside the chain. Without the join the
-    same `alert_id` answered two different ways: the report route had no verdict
-    to print, so the ADVISORY line was simply missing, and the JSON evidence
-    endpoint said `triage: null` while the page beside it named a disposition.
-    Every route that answers "tell me about this alert" goes through here, on a
-    copy, so nothing a judge reads can change the alert the wall broadcasts.
+    Every route that describes one alert goes through this join so the drawer,
+    JSON endpoint, and report cannot disagree. The broadcast object is
+    unchanged.
     """
     return join_verdicts([_live_alert(alert_id)], SESSION.store.path)[0]
 
@@ -622,14 +590,11 @@ _DIODE = ProofReader()
 
 @app.get("/api/diode")
 async def api_diode() -> dict:
-    """Egress status plus the server's verdict, the only proof a client may show.
+    """Return diode status together with the server's proof verdict.
 
-    `data/diode_status.json` is written by the very host whose innocence it
-    attests, so its fields are allegations. `proof` is computed here from
-    heartbeat freshness, counter monotonicity and whether byte accounting
-    actually ran; clients render it instead of re-deriving a verdict from
-    whatever the file happened to say. The reader is the one every surface
-    shares, so a monitor cannot be STALE on the wall and FRESH on a tab.
+    The status fields are self-reported. `proof` is derived here from heartbeat
+    age, counter monotonicity, and whether byte accounting ran, so every
+    surface shows the same verdict.
     """
     return _DIODE.read()
 
@@ -642,15 +607,11 @@ async def api_chain() -> dict:
 
 @app.get("/api/chain/verify")
 async def api_chain_verify() -> dict:
-    """Re-hash every alert row and re-walk the chain, the proof `/api/chain`
-    cannot give.
+    """Recompute every chain hash and cross-check the ledger.
 
-    `chain()` describes what the session appended (link count, head, ledger
-    present), so a row edited underneath an intact-looking chain still reads
-    INTACT. This route recomputes every hash and cross-checks the append-only
-    ledger, which is the only thing that catches the edit. It walks the whole
-    session, so it runs on demand off the status board rather than on the
-    board's 5 s poll, and on a thread so a long chain cannot stall the wall.
+    `/api/chain` describes the session; this route is the on-demand proof that
+    its rows were not edited. It runs off the polling path and on a worker
+    thread.
     """
     store = SESSION.store
     verdict = await asyncio.to_thread(store.verify)
@@ -658,9 +619,7 @@ async def api_chain_verify() -> dict:
             **verdict}
 
 
-# --------------------------------------------------------------------------- #
 # websocket
-# --------------------------------------------------------------------------- #
 @app.websocket("/ws/live")
 async def ws_live(ws: WebSocket) -> None:
     # Middleware never runs for a handshake, so the token is checked here. Close
@@ -810,9 +769,7 @@ async def api_demo_script() -> FileResponse:
                         filename="demo_script.md")
 
 
-# --------------------------------------------------------------------------- #
 # static SPA (mounted last so API routes win)
-# --------------------------------------------------------------------------- #
 _FAVICON_SVG = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
                 "<text y='.9em' font-size='90'>\U0001F6E1\uFE0F</text></svg>")
 

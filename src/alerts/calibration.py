@@ -1,21 +1,9 @@
 """Per-channel confidence calibration and split-conformal abstention.
 
-Detector scores are not probabilities. This module applies a monotone isotonic
-map fitted on labelled, out-of-sample scores, then drops an alert when its raw
-score is atypical of the channel's benign calibration sample (a split-conformal
-p-value) or when the calibrated confidence is below the channel's risk floor.
-
-Artifact: `models/calibration.json`, schema 1. Each channel stores one or more
-`threat_class` maps plus an optional `"*"` fallback. A map carries the isotonic
-knots, the sorted benign raw scores used for the p-value, the conformal alpha,
-and the minimum calibrated confidence. Arrays are plain JSON so the live store
-and the offline engine can load the same file without sklearn.
-
-Conformal validity needs exchangeability between calibration and live traffic.
-The artifact records whether its sample was out-of-sample, a family/scenario
-holdout, or resubstitution; the README and evaluation notes report both the
-exchangeable random split and a scenario-held-out stress test, because the
-latter is where the guarantee stops holding.
+Artifact: `models/calibration.json`. Each channel stores isotonic knots, a
+benign raw-score sample, alpha, and a confidence floor. Conformal validity
+assumes exchangeability; the artifact records when a family or scenario
+holdout broke that assumption.
 """
 from __future__ import annotations
 

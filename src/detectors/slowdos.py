@@ -1,42 +1,8 @@
-"""Slow-rate asymmetric DoS detector (slowloris / slowhttptest / slow read).
+"""Slow-rate asymmetric DoS rules (slowloris, slowhttptest, slow read).
 
-Distinct from the volumetric signature: the attacker holds MANY connections
-open with tiny requests, starving server worker slots. Calibrated on the CIC
-slice: benign windows with the same small-packet shape (scheduled pollers,
-CDN beacons) have mean flow duration < 0.5 s and zero connections held longer
-than the window, while slowloris windows hold 100-400 connections open across
-consecutive windows.
-
-Fires per (window, dst_ip) when the shape matches AND connections are held:
-
-  flows >= 30            (coordinated pressure, not one chatty client)
-  mean_fwd_pkt >= 10 B   (a real request has a header; 3 B ACK-only windows
-                          are noise, not slowloris)
-  mean_fwd_pkt <= 300 B  (small requests: headers-only / partial-header dribble)
-
-and one of two held-connection profiles:
-
-  base                   pkts_ratio >= 2 and held_conns >= 5
-  held-dominant          pkts_ratio >= 1.6 and held_conns >= 15
-
-The held-dominant profile exists because a mixed window can carry ordinary
-web traffic that dilutes the all-flow packet ratio while the victim still has
-15+ starved connections open. Held connections are direct evidence of the
-starvation mechanism, so a larger count earns a lower ratio floor. It does not
-widen the 300 B cap: a normal 400 B HTTP body with 100+ held connections must
-stay outside the slow-request band.
-
-The 300 B cap covers both CIC-IDS2017 slow families, not the 80 B used by
-the synthetic demo. Slowloris sits at 49-160 B; Slowhttptest requests reach
-169-296 B on the Wednesday file, so a 160 B cap missed most of that family.
-The 300 B ceiling still separates a header-only slow request from a normal
-HTTP body; the latter also fails the held-connection gate. At 80 B only 5
-slow-labelled destination windows pass the rate, ratio, and size gates; 160 B
-reaches the slowloris half and 300 B reaches both. The 10 B floor rejects 14
-Thursday benign windows of about 2,000 flows each whose mean forward packet
-is 2.7-3.5 B; those are ACK-only bursts, not requests. CIC slowloris is
-49-160 B and the demo is 15 B, so both clear the floor.
-"""
+Fires per destination when small requests are held open across the window.
+The held-dominant profile tolerates a lower packet ratio when at least 15
+connections survive."""
 from __future__ import annotations
 
 from src.alerts.schema import Alert

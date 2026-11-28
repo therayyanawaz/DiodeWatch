@@ -106,8 +106,6 @@ BUILTIN_CORPUS = [
 ]
 
 
-# ---------------------------------------------------------------- corpus --
-
 class CorpusError(ValueError):
     pass
 
@@ -235,8 +233,6 @@ def generate_builtin(path: str) -> int:
     return len(BUILTIN_CORPUS)
 
 
-# ---------------------------------------------------------------- replay --
-
 def send_one(base_url: str, rec: dict, timeout: float) -> dict:
     url = rec.get("url")
     if not url:
@@ -342,8 +338,6 @@ def print_table(records: list[dict], results: list[dict]) -> None:
               f"{verdict}")
 
 
-# -------------------------------------------------------------- stub server
-
 class _Permissive(BaseHTTPRequestHandler):
     """Never blocks: everything answers 200. Self-test baseline."""
 
@@ -363,8 +357,6 @@ class _Permissive(BaseHTTPRequestHandler):
     def log_message(self, *a):  # silence request logging
         pass
 
-
-# -------------------------------------------------------------------- CLI --
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])

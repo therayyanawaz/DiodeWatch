@@ -1,33 +1,8 @@
-"""Laya System-1 decision runtime (ONNX), Python port of the reference
-implementation (checkpoint `rl_common.py` / `rl_agent_api.py`, TS port
-`receptron/laya`).
+"""Laya ONNX runtime: one forward pass answers typed questions.
 
-Laya is a ModernBERT encoder + decision head exported to one ONNX graph
-(`export_onnx.py` in receptron/laya). It does not generate text: you hand it
-a state (any JSON-able object) and typed questions, and one forward pass
-answers every question with calibrated probabilities:
-
-  * choice, pick one option, with a probability per option;
-  * score, an expected level on an ordered rubric, with the distribution;
-  * noul, a calibrated P(true) for a yes/no statement.
-
-Everything here runs offline inside the analytics enclave: the bundle is read
-from disk (models/laya-onnx/), the session is CPU ONNX Runtime, and no
-network call is ever made at inference time (huggingface_hub is a fetch-time
-dependency only, see scripts/fetch/fetch_laya.py).
-
-Sequence contract (must stay byte-faithful to the reference, or the
-calibrated temperatures stop meaning anything):
-
-    [CLS] <type> question: instructions [SEP] [MASK] opt0 [MASK] opt1 ...
-    [SEP] state [SEP]
-
-with the head capped at head_max_len tokens (options shrink evenly when they
-overflow), the state capped into the remaining room, and right-padding to the
-batch max. Answers come from temperature-scaled softmax over each question's
-option logits (per-type/per-cardinality calibration from laya_config.json)
-plus the act head's P(answer-honest), exposed as `act_probability`.
-"""
+Choice, score, and noul questions share a ModernBERT encoder. The prompt layout
+must match the reference implementation or the calibrated temperatures lose
+meaning. Inference is local CPU only."""
 from __future__ import annotations
 
 import json
@@ -88,9 +63,7 @@ class LayaUnavailable(RuntimeError):
     """Laya runtime or bundle is missing, callers must degrade, not crash."""
 
 
-# --------------------------------------------------------------------------- #
 # questions
-# --------------------------------------------------------------------------- #
 @dataclass
 class Question:
     """One typed question about a state (Jev system_one shape)."""
@@ -149,9 +122,7 @@ class SystemOneResult:
         }
 
 
-# --------------------------------------------------------------------------- #
 # pure rendering helpers (unit-tested without the bundle)
-# --------------------------------------------------------------------------- #
 def py_json_dumps(v: Any) -> str:
     """Python's json.dumps(obj, ensure_ascii=False): ", " / ": " separators,
     insertion key order, the state serialization the model was trained on."""
@@ -268,9 +239,7 @@ def build_sequence(encode, ids_map: dict[str, int], state: Any, q: Question,
     return seq[:max_len], [m for m in markers if m < max_len]
 
 
-# --------------------------------------------------------------------------- #
 # tokenizer (HF fast tokenizer json, add_special_tokens=False everywhere)
-# --------------------------------------------------------------------------- #
 class BundleTokenizer:
     """Thin wrapper over tokenizers.Tokenizer with the special-token ids the
     sequence builder needs."""
@@ -301,9 +270,7 @@ class BundleTokenizer:
         return self._tok.encode(text, add_special_tokens=False).ids
 
 
-# --------------------------------------------------------------------------- #
 # session
-# --------------------------------------------------------------------------- #
 @dataclass
 class _Item:
     q: Question
@@ -384,7 +351,6 @@ class Laya:
         d = Path(model_dir)
         return ort is not None and all((d / f).exists() for f in BUNDLE_FILES)
 
-    # ------------------------------------------------------------------ core
     def system_one(self, state: Any,
                    questions: dict[str, Question]) -> SystemOneResult:
         """Answer every question about one state in a single forward pass."""

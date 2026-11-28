@@ -57,9 +57,7 @@ def _window(i: int, n: int = 3) -> WindowResult:
                         capture_end=i * 10.0 + 10.0)
 
 
-# --------------------------------------------------------------------------- #
 # drift latch gates the channel before calibration
-# --------------------------------------------------------------------------- #
 def test_drift_alarm_withholds_that_channels_alerts(tmp_path):
     live = LiveEvidenceStore(path=tmp_path / "drift.db", calibration=None,
                              drift=_beacon_drift_policy())
@@ -105,9 +103,7 @@ def test_too_few_rows_is_not_a_drift_alarm(tmp_path):
     live.close()
 
 
-# --------------------------------------------------------------------------- #
 # chain tracks inserts in real time
-# --------------------------------------------------------------------------- #
 def test_chain_climbs_with_each_window(tmp_path):
     db = tmp_path / "live.db"
     live = LiveEvidenceStore(path=db)
@@ -146,9 +142,7 @@ def test_verify_passes_on_live_written_db(tmp_path):
     live.close()
 
 
-# --------------------------------------------------------------------------- #
 # chain-level idempotency
-# --------------------------------------------------------------------------- #
 def test_reabsorbing_same_alerts_adds_no_links(tmp_path):
     live = LiveEvidenceStore(path=tmp_path / "live.db")
     live.absorb(_window(0, n=5))
@@ -183,9 +177,7 @@ def test_mixed_batch_chains_only_fresh_rows(tmp_path):
         assert r["ok"] is True and r["links"] == 6
 
 
-# --------------------------------------------------------------------------- #
 # roll-over survival + fresh sessions
-# --------------------------------------------------------------------------- #
 def test_chain_survives_ring_buffer_rollover(tmp_path):
     live = LiveEvidenceStore(path=tmp_path / "live.db", max_alerts=10)
     for i in range(8):
@@ -262,9 +254,7 @@ def test_reset_archives_db_and_ledger_together(tmp_path, monkeypatch):
     assert ledger_path(db).read_text(encoding="utf-8") != before
 
 
-# --------------------------------------------------------------------------- #
 # broadcast == chain (the wall may only show what the chain recorded)
-# --------------------------------------------------------------------------- #
 def test_absorb_returns_exactly_what_the_chain_recorded(tmp_path):
     db = tmp_path / "live.db"
     live = LiveEvidenceStore(path=db)
@@ -320,9 +310,7 @@ def test_evidence_reports_whether_the_feed_is_chained(tmp_path):
         degraded.close()
 
 
-# --------------------------------------------------------------------------- #
 # degrade-to-ring-buffer
-# --------------------------------------------------------------------------- #
 def test_degrades_to_ring_buffer_on_bad_path(tmp_path, monkeypatch):
     # a path whose parent is a FILE poisons the open (mkdir fails)
     blocker = tmp_path / "blocker"
@@ -369,13 +357,10 @@ def test_session_split_matches_old_absorb_behavior(tmp_path):
 
 
 def test_threat_headline_outlives_the_feed_it_is_rendered_from():
-    """`max_severity` is a property of the session, not of the visible feed.
+    """The headline severity belongs to the session, not the visible feed.
 
-    The wall ranked severities over the cards it could render, so as soon as
-    the feed passed max_alerts (or the wire's FEED_CAP on a reload) a critical
-    that had been trimmed away let the headline drop back to CALM. Absorb and
-    metrics() are the one funnel both paths share, so the level is raised
-    there and the trim cannot take it away.
+    A trimmed critical used to drop the headline back to CALM. The level is
+    raised when an alert is absorbed, so trimming cannot lower it.
     """
     store = SessionStore(max_alerts=2)
     store.absorb_alerts([make_alert(0, "scan", severity="medium")])
@@ -406,20 +391,11 @@ def test_a_redetected_threat_raises_the_headline_without_joining_the_feed():
 
 
 def test_timeline_buckets_are_utc_seconds_not_host_local():
-    """`timeline` is keyed by epoch second, so the histogram has to mean the
-    same instant on every host.
+    """Timeline buckets are UTC seconds, not host-local time.
 
-    Every timestamp the pipeline writes is naive UTC (`iso_at` emits
-    "YYYY-MM-DDTHH:MM:SS" with no zone), and parsing one with
-    `datetime.timestamp()` reads it as HOST-LOCAL: on this IST box every
-    bucket landed 5h30m early, and hours away from the `window_start` bucket
-    an alert with no timestamp of its own falls back to, which is also what
-    killed the zero-filled quiet baseline the renderer builds between them.
-    The store and the diode monitor already force naive -> UTC; the timeline
-    now shares that one parser instead of a third private copy.
-
-    Honest limit: the offset is zero on a UTC runner, so this can only fail
-    on a machine like the one it was found on."""
+    Naive timestamps must land in the same bucket on every host, including the
+    window_start fallback.
+    """
     store = SessionStore()
     store.absorb_alerts([make_alert(1, "scan")])   # naive 2026-09-04T00:01:00
     assert store.timeline == {1_788_480_060: 1}
@@ -438,15 +414,10 @@ def test_timeline_buckets_are_utc_seconds_not_host_local():
 
 
 def test_per_class_stats_are_the_session_not_the_rendered_feed():
-    """The tiles and the radar count the session, so a capped wire cannot make
-    the wall contradict its own headline.
+    """Class tiles count the session, not the capped feed.
 
-    Both surfaces used to accumulate from the cards the browser had rendered.
-    A reload ships only the newest FEED_CAP alerts and the feed ring trims to
-    `max_alerts`, so a long capture re-rendered its class tiles from a slice of
-    itself: the hero said 612 while the tiles summed to 400. The store owns the
-    per-class numbers now, still only what joined the feed, because a
-    re-detection is one alert, not two.
+    A reload ships only the newest alerts, so deriving tiles from rendered
+    cards made the wall contradict its own headline.
     """
     store = SessionStore(max_alerts=2)
     store.absorb_alerts([make_alert(0, "scan", severity="medium"),
@@ -466,9 +437,7 @@ def test_per_class_stats_are_the_session_not_the_rendered_feed():
     assert store.class_stats["scan"]["count"] == 2
 
 
-# --------------------------------------------------------------------------- #
 # default path (shared DB_PATH contract)
-# --------------------------------------------------------------------------- #
 def test_db_path_env_override(monkeypatch, tmp_path):
     from src.alerts.live_store import db_path
 

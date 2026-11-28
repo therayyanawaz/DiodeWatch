@@ -1,20 +1,7 @@
-"""Laya System-1 triage channel for DiodeWatch alerts.
+"""Map an alert envelope to Laya questions and read back triage guidance.
 
-Detection decides THAT something is suspicious; triage decides WHAT TO DO
-about it. This module maps a fully-populated `alerts.schema.Alert` envelope
-into Laya's state + typed questions and turns the calibrated answers back
-into analyst-facing fields:
-
-  * disposition (choice), escalate / investigate / monitor / false-positive
-  * urgency    (score), 0..3 on a rubric; expected level, not a hard bucket
-  * corroborate (noul), calibrated P(true) that the evidence genuinely
-                             supports the assigned threat class
-
-The state passed to Laya is the alert's own JSON dict, the same
-observed-vs-threshold evidence a SOC analyst reads, so the model's decision
-surface is exactly the envelope that later lands in the store and exports.
-Nothing here talks to the network; the only input is the alert itself.
-"""
+The state is the alert's own JSON, so the model sees the same evidence an
+analyst does. Disposition, urgency, and corroboration are advisory."""
 from __future__ import annotations
 
 from typing import Any

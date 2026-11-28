@@ -23,9 +23,7 @@ FLOWS_NDJSON = REPO / "data" / "slices" / "flows.ndjson"
 BASE_TS = 1_499_268_000.0  # 2017-07-05T12:20:00Z; arbitrary fixed epoch
 
 
-# --------------------------------------------------------------------------- #
 # canonical record helper
-# --------------------------------------------------------------------------- #
 
 def rec(i=0, *, src="10.0.0.1", dst="10.0.0.99", sport=None, dport=80,
         proto=6, ts=None, dur=1.0, fwd_pkts=4, bwd_pkts=4, fwd_bytes=800,
@@ -49,9 +47,7 @@ def rec(i=0, *, src="10.0.0.1", dst="10.0.0.99", sport=None, dport=80,
     return base
 
 
-# --------------------------------------------------------------------------- #
 # alert envelope
-# --------------------------------------------------------------------------- #
 
 def test_alert_envelope_roundtrip_and_validation():
     a = Alert(timestamp="2026-09-04T00:00:00", threat_class="ddos",
@@ -80,9 +76,7 @@ def test_validate_alert_flags_problems():
     assert any("evidence" in p for p in problems)
 
 
-# --------------------------------------------------------------------------- #
 # window engine
-# --------------------------------------------------------------------------- #
 
 def test_build_windows_groups_and_rates():
     flows = pd.DataFrame([
@@ -127,9 +121,7 @@ def test_sentinel_duration_excluded_from_held_conns():
     assert wf.dst["held_conns"].sum() == 1.0
 
 
-# --------------------------------------------------------------------------- #
 # synthetic threat scenarios (ground truth known by construction)
-# --------------------------------------------------------------------------- #
 
 def benign_mix(n=40) -> list[dict]:
     """Unremarkable web traffic spread over clients, servers and 40 s."""
@@ -604,9 +596,7 @@ def test_every_alert_is_valid_and_serializable():
         assert a.window_start and a.window_end
 
 
-# --------------------------------------------------------------------------- #
 # slice regression (real data when downloaded)
-# --------------------------------------------------------------------------- #
 
 @pytest.mark.skipif(not FLOWS_NDJSON.exists(),
                     reason="flows.ndjson not downloaded (run unify first)")
@@ -628,9 +618,7 @@ def test_slice_ddos_fires_and_benign_stays_quiet():
     assert all(a.label != "BENIGN" for a in scans)
 
 
-# --------------------------------------------------------------------------- #
 # rules CLI
-# --------------------------------------------------------------------------- #
 
 def test_rules_cli_writes_ndjson(tmp_path):
     from src.detectors.rules import main as rules_main

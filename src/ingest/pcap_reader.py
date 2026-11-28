@@ -1,17 +1,8 @@
-"""Aggregate raw pcap/pcapng captures into canonical flow records.
+"""Aggregate pcap and pcapng packets into canonical flows.
 
-Streams packets (never loads the capture into memory), folds both directions of
-a conversation into one flow keyed on the endpoint pair, and closes a flow when
-it has been idle longer than `flow_timeout` seconds (CICFlowMeter semantics:
-idle timeout 120 s). A new flow on the same 5-tuple after an idle gap is emitted
-as a separate record.
-
-Emitted records share the exact schema of the table reader
-(see src.ingest.schema.FLOW_FIELDS); labels are null, ground truth only exists
-in the labeled CIC tables. The per-packet timing and size statistics are measured
-here from the packets themselves, with the same encodings CIC uses, so a
-pcap-derived row and a table-derived row mean the same thing.
-"""
+Packets stream through a bidirectional table and a flow closes after 120 s
+idle, matching CICFlowMeter. Per-packet timing and size stats are measured
+from the packets; labels stay null."""
 from __future__ import annotations
 
 import math

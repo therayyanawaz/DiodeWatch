@@ -41,7 +41,6 @@ CTU = "https://mcfp.felk.cvut.cz/publicDatasets"
 
 # (group, relpath, url)
 FILES: list[tuple[str, str, str]] = [
-    # --- CIC-IDS2017 days (parquet, full official schema + Label) ---------
     ("cic2017", "cic2017/Monday-WorkingHours.pcap_ISCX.csv.parquet",
      f"{CIC}/Monday-WorkingHours.pcap_ISCX.csv.parquet"),
     ("cic2017", "cic2017/Tuesday-WorkingHours.pcap_ISCX.csv.parquet",
@@ -58,7 +57,6 @@ FILES: list[tuple[str, str, str]] = [
      f"{CIC}/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.parquet"),
     ("cic2017", "cic2017/Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.parquet",
      f"{CIC}/Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.parquet"),
-    # --- CTU-13 botnet captures (detailed-bidirectional labeled NetFlow) --
     ("ctu13", "ctu13/CTU-42-capture20110810.binetflow",
      (f"{CTU}/CTU-Malware-Capture-Botnet-42/detailed-bidirectional-flow-labels/"
       "capture20110810.binetflow")),
@@ -74,7 +72,6 @@ FILES: list[tuple[str, str, str]] = [
     ("ctu13", "ctu13/CTU-53-capture20110819.binetflow",
      (f"{CTU}/CTU-Malware-Capture-Botnet-53/detailed-bidirectional-flow-labels/"
       "capture20110819.binetflow")),
-    # --- DGA + benign domains --------------------------------------------
     ("dga", "dga/argencon.csv.gz",
      "https://huggingface.co/datasets/harpomaxx/dga-detection/resolve/main/argencon.csv.gz"),
     ("dga", "dns/top-1m.csv.zip",

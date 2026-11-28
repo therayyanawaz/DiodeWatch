@@ -1,29 +1,7 @@
-"""DGA / DNS-tunnel domain classifier.
+"""Lexical DGA and DNS-tunnel classifier for domain names.
 
-Lexical/statistical detection on the domain NAME itself (no payload needed -
-fits the passive data-diode constraint). Features are classic and
-interpretable: length, Shannon entropy, digit/vowel ratios, consonant-run
-flags, TLD shape, a bigram plausibility score learned from TRAIN benign
-domains only (the anti-overfit shield: the model learns what *benign* names
-look like, not a memorized list of malicious ones), and a parallel SLD
-(second-level domain) view, benign CDN/tech infra hides random-looking
-sub-labels under word-like SLDs, while DGA kits own the random SLD itself.
-
-Corpora (see scripts/fetch/download_ml_corpora.py):
-  * argencon.csv.gz (HF harpomaxx/dga-detection, CC-BY-2.0): 1.0M benign
-    (Alexa 1M + Bambenek suspicious-normal) + 1.9M DGA domains from 51
-    malware families;
-  * Umbrella top-1m: an INDEPENDENT benign list used only for holdout -
-    "does the model misfire on a million domains it has never seen?"
-
-DNS-tunnel coverage: synthetic tunnel queries (benign base + random base32
-subdomains of length 15-55) are trained alongside the DGA families.
-
-Evaluation is FAMILY-holdout CV: the 51 families + tunnels are split into two
-deterministic halves; each fold trains on one half (plus half the benign
-domains, split by hash) and tests on the other. Pooled metrics therefore
-answer "does this generalize to a NEW DGA family", the question that matters.
-"""
+Scores length, entropy, character mix, TLD shape, and bigrams learned from
+benign names only. Family-holdout CV keeps the reported numbers honest."""
 from __future__ import annotations
 
 import hashlib
@@ -68,7 +46,6 @@ BENIGN_TLD_PRIOR = frozenset(
 _BIGRAM_SLICES = 8  # bigram_score evaluated over the first 2*_BIGRAM_SLICES chars
 
 
-# --------------------------------------------------------------------- features
 def base_domain(domain: str) -> str:
     """Lower-cased eTLD+1-ish base (strips www. and any subdomain labels)."""
     d = str(domain).strip().lower().rstrip(".")
@@ -175,7 +152,6 @@ def fit_bigrams(benign_domains: pd.Series) -> dict[str, float]:
     return logp
 
 
-# --------------------------------------------------------------------- corpora
 def load_argencon(path: Path = ARGENCON, max_rows: int | None = None) -> pd.DataFrame:
     """argencon.csv.gz -> DataFrame(domain, family, is_dga)."""
     df = pd.read_csv(path, usecols=["domain", "label"], nrows=max_rows or None)
@@ -215,14 +191,10 @@ def make_tunnels(benign_domains: pd.Series, n: int = 200_000,
 
 def make_benign_subdomains(benign_domains: pd.Series, n: int = 300_000,
                            seed: int = 43) -> pd.DataFrame:
-    """Synthetic benign FQDNs: infra-style sub-labels under real SLDs.
+    """Generate benign infra-style subdomains under real registrable domains.
 
-    Benign train corpora (Alexa) are bare registrable domains, but live DNS
-    traffic is full hostnames with deep sub-label chains (CDNs, CDNs behind
-    CDNs, cloud endpoints). Without this augmentation the model flags exactly
-    that shape as DGA, the dominant Umbrella holdout FPR. Labels stay SHORT
-    (<= 12 chars, mixed alpha/digit, service prefixes), which also sharpens
-    the boundary against long uniform base32 tunnel payloads.
+    Training on bare domains alone makes deep CDN and cloud hostnames look like
+    DGA output. Labels stay short and mixed to keep that boundary.
     """
     rng = random.Random(seed)
     bases = benign_domains.sample(n=min(n, len(benign_domains)),
@@ -257,7 +229,6 @@ def _domain_fold(domain: str) -> int:
     return int(hashlib.md5(str(domain).encode()).hexdigest(), 16) % 2
 
 
-# --------------------------------------------------------------------- training
 def _matrix(feats: pd.DataFrame, medians: dict[str, float] | None = None
             ) -> tuple[np.ndarray, dict[str, float]]:
     X = feats.reindex(columns=DGA_FEATURES).apply(pd.to_numeric, errors="coerce")
@@ -440,7 +411,6 @@ def train_dga(model_dir: str | Path = "models",
         "holdout_benign": "Umbrella top-1m (independent corpus, never trained on)",
     })
 
-    # ---- final model on ALL argencon + tunnels (umbrella stays holdout) ----
     bigrams = fit_bigrams(benign["domain"])
     Xall = np.vstack([
         feats_by_part["argencon"].assign(

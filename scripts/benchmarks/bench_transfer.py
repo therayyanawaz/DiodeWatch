@@ -1,48 +1,10 @@
 #!/usr/bin/env python3
-"""Cross-corpus transfer evaluation: zero-shot quality on corpora the models
-never trained on.
+"""Evaluate zero-shot transfer on corpora the models never trained on.
 
-Answers the #1 judge question, "you trained and tested on the same
-CIC-IDS2017 Wednesday slice; does it generalize?", with numbers instead of
-promises. Zero-shot protocol:
-
-  1. load the pre-trained artifacts from models/ (flow-context ensemble,
-     reference supervised model, beacon LOSO, DGA), NO target labels are
-     ever used for training or threshold tuning;
-  2. run the REAL feature engine (src.features.engine) over canonical records
-     rebuilt from the target tables, registry-declared families the engine
-     does not compute (dns_*/tls_ja3*/active_idle_*) are REPORTED as absent,
-     never faked with imputed values;
-  3. score with (a) the rule layer alone (the portable core) and (b) the ML
-     ensemble (gated, fail-closed);
-  4. per corpus x detector cell: macro/micro F1, per-class P/R/F1,
-     benign FPR, plus a PSI drift indicator that explains *why* a class
-     degraded (feature-distribution shift vs the source slice);
-  5. write results/transfer/<corpus>.json + results/transfer/summary.md and
-     re-assert the pre-committed acceptance gates (never tuned post-hoc).
-
-Label harmonization is EXPLICIT, every target declares how its labels map
-to the canonical classes (ddos / slowdos / scan / exfil / benign) and which
-evaluations are binary-only (attack-vs-benign) because no canonical mapping
-exists (e.g. IDS2018 Infiltration). Unmapped labels are reported, never
-silently merged.
-
- corpora status -----------------------------------------------------------
- The full public corpora (CSE-CIC-IDS2018 NF-v2, CIC-DDoS2019, CTU-13,
- UNSW-NB15) are ~1 GB each and are NEVER committed (data/ is git-ignored).
- This harness ships with `--selftest`: a deterministic synthetic corpus in
- the exact table shape of CIC-DDoS2019's *_DDoS_CSVs, which exercises every
- code path (label map, imputation, PSI, gates, summary) without a download.
- Point --targets at real files once the pinned downloaders have run -
- nothing else changes.
-
-Usage:
-    python -m scripts.benchmarks.bench_transfer --selftest
-    python -m scripts.benchmarks.bench_transfer \\
-        --targets cic-ddos2019=data/raw/cic-ddos2019.csv \\
-                  unsw-benign=data/raw/unsw_nb15_benign.csv \\
-        --label-map data/transfer_label_maps.json
-"""
+Loads the shipped artifacts, rebuilds target records through the real feature
+engine, and reports per-cell quality plus PSI drift. Unmapped labels and
+absent feature families are reported, never imputed. `--selftest` runs the
+whole path without a download."""
 from __future__ import annotations
 
 import argparse
@@ -61,12 +23,10 @@ from src.detectors.rules import run_rules
 
 RESULTS = REPO / "results" / "transfer"
 
-# ------------------------------------------------------------- label truth --
 # The canonical class axis and every label map live in
 # src.detectors.ml.labels (shared with the production taxonomy, guarded by
 # tests/detectors/test_labels.py). This module imports them and keeps no copy.
 
-# ------------------------------------------------------ acceptance gates ---
 # Pre-committed (sprint guide §2): NOT tuned after seeing results.
 GATES = {
     "rule_ddos_f1_min": 0.95,          # every DDoS-bearing corpus
@@ -76,9 +36,7 @@ GATES = {
 }
 
 
-# --------------------------------------------------------------------------
 # header normalization
-# --------------------------------------------------------------------------
 def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Best-effort rename of common CIC-style headers to canonical registry
     names (case/spacing tolerant, matching src.ingest.schema semantics)."""
@@ -111,9 +69,7 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df.rename(columns=cols)
 
 
-# --------------------------------------------------------------------------
 # metrics
-# --------------------------------------------------------------------------
 def confusion_metrics(y_true: list[str], y_pred: list[str]) -> dict:
     """Per-class P/R/F1/support + macro/micro F1 over observed classes.
 
@@ -176,9 +132,7 @@ def psi(expected: np.ndarray, actual: np.ndarray, bins: int = 20) -> float:
     return float(round(np.sum((a - e) * np.log(a / e)), 6))
 
 
-# --------------------------------------------------------------------------
 # scoring
-# --------------------------------------------------------------------------
 #: Which side of the flow a rule aggregates on. A DDoS alert names the
 #: victim; a scan/exfil alert names the actor. Attribution must use the same
 #: side the detector used, not both, or an alert paints half the capture.
@@ -485,9 +439,7 @@ def ml_predictions(features: pd.DataFrame, model_dir: Path) -> dict:
     return out
 
 
-# --------------------------------------------------------------------------
 # selftest corpus (CIC-DDoS2019 *_DDoS_CSVs table shape, deterministic)
-# --------------------------------------------------------------------------
 def synth_ddos2019(n_benign: int = 1200, n_attack: int = 1500,
                    seed: int = 42) -> pd.DataFrame:
     """Synthetic corpus in the exact CIC-DDoS2019 CSV shape: benign web mix
@@ -574,9 +526,7 @@ def synth_ddos2019(n_benign: int = 1200, n_attack: int = 1500,
     return pd.DataFrame(rows)
 
 
-# --------------------------------------------------------------------------
 # per-corpus driver
-# --------------------------------------------------------------------------
 def _drop_header_remnants(df: pd.DataFrame) -> pd.DataFrame:
     """CICFlowMeter exports sometimes embed repeated header rows mid-file
     (observed in CSE-CIC-IDS2018 Thursday). Drop rows whose label cell is a
@@ -601,7 +551,6 @@ def evaluate_corpus(name: str, df: pd.DataFrame, *, model_dir: Path,
     df = normalize_columns(df)
     df = _drop_header_remnants(df)
 
-    # ---- harmonize labels (explicit; unmapped reported, never merged) ----
     y_true, unmapped = [], {}
     for raw in df.get("label", pd.Series([None] * len(df))).fillna("?"):
         mapped = label_map.get(str(raw))
@@ -611,7 +560,6 @@ def evaluate_corpus(name: str, df: pd.DataFrame, *, model_dir: Path,
         else:
             y_true.append(mapped)
 
-    # ---- build canonical flow records for the rule layer ------------------
     flows = pd.DataFrame({
         "flow_id": [f"{name}-{i}" for i in range(len(df))],
         "src_ip": df.get("src_ip", pd.Series([f"10.200.{(i // 254) % 254}.{i % 254 + 1}"
@@ -654,11 +602,10 @@ def evaluate_corpus(name: str, df: pd.DataFrame, *, model_dir: Path,
         "label": df.get("label", pd.Series([None] * len(df))),
     })
 
-    # ---- rule layer -------------------------------------------------------
     # Rules are entity-scoped (window x src/dst IP). Corpora whose export
     # stripped identity columns (CSE-CIC-IDS2018 CICFlowMeter) cannot support
     # entity attribution: synthetic stand-ins would fabricate fan-in and fire
-    # false DDoS windows. Honest handling: mark rules NOT EVALUABLE rather
+    # false DDoS windows. Handling: mark rules NOT EVALUABLE rather
     # than report a number that measures the stand-in, not the detector.
     has_identity = ("src_ip" in df.columns and "dst_ip" in df.columns
                     and df["src_ip"].notna().any())
@@ -687,14 +634,12 @@ def evaluate_corpus(name: str, df: pd.DataFrame, *, model_dir: Path,
         "unmapped_labels": unmapped,
     }
 
-    # ---- PSI drift vs the source slice (flow-rate features) ---------------
     src = _source_reference()
     cell["psi"] = {col: psi(src[col].to_numpy(),
                             flows[col].to_numpy(dtype=float))
                    for col in ("fwd_pkts", "fwd_bytes", "duration_us")
                    if col in src and col in flows}
 
-    # ---- ML ensemble (gated; optional) ------------------------------------
     # The REAL feature engine runs on the canonical records, same path as a
     # deployment. Registry-declared families the engine does not emit
     # (dns_*/tls_ja3*/active_idle_*) are REPORTED as absent, never faked.
@@ -768,9 +713,7 @@ def _source_reference() -> pd.DataFrame:
     return _SOURCE_CACHE
 
 
-# --------------------------------------------------------------------------
 # gates + summary
-# --------------------------------------------------------------------------
 def gate_check(results: dict[str, dict]) -> list[dict]:
     """Pre-committed acceptance gates; returns check records (never tuned)."""
     checks = []
@@ -847,9 +790,7 @@ def render_summary(results: dict[str, dict], checks: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-# --------------------------------------------------------------------------
 # main
-# --------------------------------------------------------------------------
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="python -m scripts.benchmarks.bench_transfer",

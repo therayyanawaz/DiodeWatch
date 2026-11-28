@@ -43,7 +43,6 @@ from src.diode.monitor import (
 
 LOCAL = {"127.0.0.1", "::1", "10.0.0.5", "fe80::1"}
 
-# --- /proc/net/tcp fixtures (real column layout) ---------------------------
 TCP_EXT_ESTAB = ("  0: 0100007F:1F90 5D8C0A8C:01BB 01 00000000:00000000 "
                  "00:00000000 00000000  1000        0 12345 1 "
                  "0000000000000000 100 0 0 10 0")          # 127.0.0.1:8080 -> 140.10.140.93:443
@@ -77,9 +76,7 @@ UDP_IDLE = ("  1: 0100007F:0035 00000000:0000 07 00000000:00000000 "
             "0000000000000000 0")                           # bound, no peer
 
 
-# --------------------------------------------------------------------------- #
 # address decoding
-# --------------------------------------------------------------------------- #
 
 def test_decode_ip_v4_little_endian():
     assert decode_ip("0100007F") == "127.0.0.1"
@@ -110,9 +107,7 @@ def test_parse_proc_line_states_and_udp():
     assert parse_proc_line("sl local_address ...", "tcp") is None
 
 
-# --------------------------------------------------------------------------- #
 # classification
-# --------------------------------------------------------------------------- #
 
 def test_is_external_classification():
     cases = [
@@ -137,9 +132,7 @@ def test_host_own_address_is_not_external():
     assert is_external(e, LOCAL) is False
 
 
-# --------------------------------------------------------------------------- #
 # ss byte counters
-# --------------------------------------------------------------------------- #
 
 SS_FIXTURE = """State Recv-Q Send-Q Local Address:Port  Peer Address:Port Process
 ESTAB 0      0          127.0.0.1:8080      140.10.140.93:443 ino:9018 sk:4 cgroup:/init.scope <->
@@ -169,10 +162,7 @@ def test_parse_ss_entries_with_bytes():
     assert by_peer["140.10.140.93:443"].proto == "tcp"
 
 
-
-# --------------------------------------------------------------------------- #
 # poll() end-to-end with fake /proc + fake ss
-# --------------------------------------------------------------------------- #
 
 def _write_proc_dir(tmp_path: Path) -> Path:
     d = tmp_path / "procnet"
@@ -277,9 +267,7 @@ def test_poll_status_json_roundtrip(tmp_path):
         assert key in dct
 
 
-# --------------------------------------------------------------------------- #
 # status file I/O
-# --------------------------------------------------------------------------- #
 
 def test_write_json_atomic_and_read_status(tmp_path):
     p = tmp_path / "status.json"
@@ -288,9 +276,7 @@ def test_write_json_atomic_and_read_status(tmp_path):
     assert read_status(tmp_path / "missing.json") is None
 
 
-# --------------------------------------------------------------------------- #
 # assess(): the status file is an allegation, the verdict is the gate
-# --------------------------------------------------------------------------- #
 
 def _live(**over) -> dict:
     """A status JSON exactly as a healthy enforced monitor would write it."""
@@ -435,9 +421,7 @@ def test_monitor_run_writes_monotonic_heartbeat(tmp_path):
     assert read_status(p)["seq"] == 3
 
 
-# --------------------------------------------------------------------------- #
 # violation diff
-# --------------------------------------------------------------------------- #
 
 def test_diff_outbound():
     k1 = ("tcp", "127.0.0.1", 50000, "8.8.8.8", 443)
@@ -447,9 +431,7 @@ def test_diff_outbound():
     assert diff_outbound({k1}, {k1, k2}) == [k2]
 
 
-# --------------------------------------------------------------------------- #
 # Monitor loop
-# --------------------------------------------------------------------------- #
 
 class FakeEnforcer:
     backend = "nftables"
@@ -556,9 +538,7 @@ def test_monitor_second_violation_appends(tmp_path):
     assert len(st["violations"]) == 2
 
 
-# --------------------------------------------------------------------------- #
 # enforcer (no privileges needed: rendering + detection are pure)
-# --------------------------------------------------------------------------- #
 
 def test_render_nft_ruleset():
     rs = render_nft_ruleset(1000)
@@ -649,9 +629,7 @@ def test_enforcer_verify_nft_fails_when_rules_missing(monkeypatch):
     assert v.ok is False and "missing" in v.reason
 
 
-# --------------------------------------------------------------------------- #
 # CLI
-# --------------------------------------------------------------------------- #
 
 def test_cli_status_writes_json(tmp_path):
     from src.diode.cli import main as cli_main
@@ -687,9 +665,7 @@ def test_now_iso_utc():
     assert ts.endswith("+00:00") or "+00:00" in ts
 
 
-# --------------------------------------------------------------------------- #
 # UI panel (Streamlit AppTest, renders without exceptions)
-# --------------------------------------------------------------------------- #
 
 # The headline each verdict must print, in the widget that carries its severity.
 # Kept next to the test rather than read off the panel so a wording change in

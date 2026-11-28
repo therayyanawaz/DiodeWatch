@@ -1,28 +1,8 @@
-"""Feature-drift alarm that can make a model channel abstain.
+"""PSI drift checks that latch a model channel off.
 
-The transfer evaluation publishes PSI as an explanation after a channel has
-already failed. This module gives that number a consequence: a pinned
-reference distribution per channel and monitored feature, a PSI evaluation
-for a live frame, and a latch that makes callers withhold every alert from a
-channel whose input no longer looks like the population it was validated on.
-
-Design choices, stated so they can be challenged:
-
-* PSI is computed against **training-side reference bins**, never against the
-  live batch itself; quantile bins come from the reference and are stored, so
-  two runs with the same artifact agree exactly.
-* The reference is the model training distribution, attacks included. Drift
-  therefore means "this is not the traffic mix the model learned", not "this
-  batch contains attacks".
-* A channel latches on the first evaluation whose maximum feature PSI exceeds
-  the pinned threshold, with at least `min_samples` finite rows. There is no
-  auto-clear: after drift a human decides when the model is trustworthy again,
-  because an alarm that clears itself is a chart again.
-* `ml.tls` is identity by construction (watchlist lookup), so it has no
-  probabilistic baseline and never gates.
-
-Reference bins are built by `FeatureBaseline.from_values`; the artifact stores
-only edges and proportions, not raw traffic.
+Bins come from the stored training reference, never the live batch. A channel
+that crosses its threshold stays off until an operator resets it. The TLS
+channel is a watchlist lookup, so it has no baseline and never gates.
 """
 from __future__ import annotations
 

@@ -33,7 +33,6 @@ bc = _load("bench_corpora", REPO / "scripts" / "benchmarks" / "bench_corpora.py"
 from src.detectors.ml.labels import LABEL_MAPS
 
 
-# --------------------------------------------------- corpus column mapping
 def test_official_cic_headers_map_to_real_counters():
     """The 85-column official schema must not fall back to fabricated defaults."""
     df = pd.DataFrame({
@@ -75,7 +74,6 @@ def test_missing_clock_becomes_flagged_synthetic_clock():
     assert parsed.timestamp() == pytest.approx(1_499_268_000.0)
 
 
-# --------------------------------------------------- truth handling
 def test_unsw_truth_uses_attack_cat_and_keeps_unmapped_off_benign():
     df = pd.DataFrame({"attack_cat": ["Normal", "DoS", "Reconnaissance", "Worms"],
                        "label": [0, 1, 1, 1]})
@@ -94,7 +92,6 @@ def test_mapped_unmapped_vs_absent_label_are_different_events():
     assert unmapped == {"Mystery": 1}
 
 
-# --------------------------------------------------- metrics math
 def test_benign_fpr_counts_benign_flows_called_attack():
     c = bc.Counts()
     y = np.array(["benign"] * 10 + ["ddos"] * 10, dtype=object)
@@ -115,7 +112,6 @@ def test_counts_round_trip_through_json():
     assert back.metrics() == c.metrics()
 
 
-# --------------------------------------------------- driver == transfer bench
 def _job(path: Path, family: str = "cic-ddos2019-selftest") -> dict:
     return {"name": path.stem, "family": family, "map_key": "cic-ddos2019-selftest",
             "path": str(path), "rules": True, "ml": False, "chunk": 100_000,
@@ -180,7 +176,6 @@ def test_from_json_preserves_archived_artifact_provenance(tmp_path):
     assert "`keep.joblib` aaaaaaaaaaaa" in summary
 
 
-# --------------------------------------------------- structural padding rows
 def test_blank_mask_flags_only_all_null_rows():
     df = pd.DataFrame({
         "label": pd.Series(["BENIGN", None, "DDoS", None], dtype=str),

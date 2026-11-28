@@ -1,28 +1,9 @@
-"""Egress enforcer: kernel-level outbound denial for the analytics identity.
+"""Kernel-level egress denial for the analytics identity.
 
-The diode guarantee is a firewall property, not a code convention. This module
-installs a host firewall profile that drops EVERY outbound packet of the
-protected user (the uid the analytics pipeline runs as) except traffic on the
-loopback interface, so the analytics stack can talk to local services
-(Streamlit UI, local API, local resolver on 127.0.0.53) but is physically
-unable to reach the monitored network or the internet.
-
-Backends, in preference order:
-
-1. **nftables** (primary; the Implementation Plan's choice), one `inet`
-   table ``diode`` with an OUTPUT chain: ``meta skuid <uid> oif "lo" accept``
-   then ``meta skuid <uid> counter drop``. The rule carries a counter so the
-   kernel itself reports how many packets were dropped (live proof, read by
-   the monitor).
-2. **iptables** fallback for hosts without nftables, the same two rules via
-   the ``owner`` match module, inserted at the top of OUTPUT with a
-   ``diode-guard-<uid>`` comment marker.
-
-Degradation contract (the nodal-centre rule): if root is unavailable, no
-nftables/iptables binary exists, or rule installation fails, the enforcer
-reports ``backend="none"`` with a human reason and the caller MUST fall back
-to monitor-only mode, enforcement is never silently assumed.
-"""
+Installs an nftables (or iptables) OUTPUT rule that accepts loopback and drops
+everything else from the protected uid. If the rules cannot be installed the
+result says so and callers fall back to monitor-only; enforcement is never
+assumed."""
 from __future__ import annotations
 
 import os
@@ -107,7 +88,6 @@ class Enforcer:
     def __init__(self, backend: str | None = None) -> None:
         self.backend, self.reason = detect_backend() if backend is None else (backend, "")
 
-    # ---- apply -------------------------------------------------------------
     def apply(self, uid: int) -> EnforceResult:
         if self.backend == "nftables":
             return self._apply_nft(uid)
@@ -142,7 +122,6 @@ class Enforcer:
                                  f"rules installed but verification failed: {v.reason}")
         return EnforceResult(True, "iptables", rules=render_iptables_rules(uid))
 
-    # ---- verify ------------------------------------------------------------
     def verify(self, uid: int) -> EnforceResult:
         if self.backend == "nftables":
             return self._verify_nft(uid)
@@ -180,7 +159,6 @@ class Enforcer:
                 return EnforceResult(False, "iptables", f"rule missing: {spec}")
         return EnforceResult(True, "iptables")
 
-    # ---- remove ------------------------------------------------------------
     def remove(self, uid: int) -> None:
         """Best-effort removal of the diode profile (idempotent, never raises)."""
         if self.backend == "nftables":

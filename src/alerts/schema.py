@@ -1,27 +1,7 @@
-"""Alert envelope shared by every detector and stored/exported as evidence.
+"""Alert envelope shared by detectors, stores, and exports.
 
-Design goals:
-  * every alert is self-contained evidence: each `EvidenceItem` states the
-    condition that fired, the observed value, the threshold, and both sides'
-    units, so an analyst (or a judge) can audit the decision without rerunning
-    the detector;
-  * every alert carries its MITRE ATT&CK technique + tactic so exports and the
-    UI can map straight onto the matrix;
-  * `to_dict()` produces JSON-safe plain types (iso timestamp, no numpy), so
-    the same objects later feed SQLite rows, STIX observables and the UI feed.
-
-SOC-ready schema extensions:
-  * `severity`, deterministic ladder from threat class + confidence
-    (`SEVERITY_BY_CLASS`, `severity_for`), never hand-set by detectors;
-  * `alert_id`, stable uuid5 over the alert payload so re-ingesting the same
-    detection is idempotent in the SQLite store;
-  * flow 5-tuple (`src_ip`/`dst_ip`/`src_port`/`dst_port`/`proto`), populated
-    by detectors that see flow records (best-effort, optional otherwise);
-  * `to_dict()` also exposes `att&ck_techniques` (list form) for exports.
-
-Alert objects are plain dataclasses, not pydantic, zero-dependency and
-trivially hashable/serializable; validation lives in `validate_alert` for use
-by export/UI code and tests.
+Every alert carries its evidence, ATT&CK mapping, severity, and a stable
+uuid5 so re-ingesting the same detection is idempotent.
 """
 from __future__ import annotations
 
@@ -322,7 +302,6 @@ def alert_from_dict(d: dict[str, Any]) -> Alert:
         alert_id=d.get("alert_id"),
         triage=d.get("triage") if isinstance(d.get("triage"), dict) else None,
     )
-
 
 
 def validate_alert(a: Alert) -> list[str]:

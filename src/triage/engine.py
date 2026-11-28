@@ -1,29 +1,8 @@
-"""Laya triage engine: alert envelope -> calibrated analyst guidance.
+"""Advisory triage over the Laya ONNX runtime.
 
-One wrapper class (`LayaTriage`) around the ONNX runtime port. Engine rules
-of the road (mirroring the repo's degradation contract):
-
-  * the channel is **advisory**, it never rewrites confidence, severity or
-    any field a rule/ML detector produced; it appends analyst guidance;
-  * missing runtime or bundle => `available()` False and `status()` says why;
-    `triage()` raises `LayaUnavailable` so callers decide their own fallback,
-    while `triage_quiet` returns the reason instead of raising;
-  * every triage verdict lands in the alert envelope as an extra `EvidenceItem`
-    (condition="triage.disposition") so the store, UI, STIX bundle and HTML
-    report pick it up with zero schema churn;
-  * the model runs fully offline (CPU ONNX Runtime); no external call exists.
-
-Throughput honesty (measured, not promised): triage is a *post-detection*
-advisory layer over a 424M-parameter encoder, it is never in the 5,000
-flows/s window loop. Latency is hardware-bound: seconds per alert on a
-typical laptop CPU (measured ~7 s/alert on the dev box's 8-core x86), so
-budget accordingly and treat `status().avg_ms` as the local truth. The
-operating pattern is bounded triage, newest-first over the current alert
-set (see --limit), not blanket scoring of every alert.
-
-    python -m src.triage.engine --input data/slices/ml_alerts.jsonl \
-                                --out data/slices/triaged.jsonl --limit 200
-"""
+Verdicts append guidance and never change detector confidence or severity.
+Missing runtime returns unavailable with a reason. Scoring is bounded and
+post-detection; it is not part of the window loop."""
 from __future__ import annotations
 
 import argparse
@@ -108,7 +87,6 @@ class LayaTriage:
         self.tokens = 0
         self.ms_total = 0.0
 
-    # ---------------------------------------------------------------- status
     def available(self) -> bool:
         if self._laya is not None:
             return True
@@ -119,7 +97,7 @@ class LayaTriage:
             return False
 
     def status(self) -> dict[str, Any]:
-        """Honest channel status for dashboards and rehearsal checks."""
+        """Channel status for dashboards and rehearsal checks."""
         if self._laya is not None:
             return {"available": True, "model_dir": str(self.model_dir),
                     "calls": self.calls,
@@ -137,7 +115,6 @@ class LayaTriage:
                                    intra_op_threads=self.intra_op_threads)
         return self._laya
 
-    # ---------------------------------------------------------------- triage
     def triage(self, a: Alert) -> dict[str, Any]:
         """Triage one alert; returns the analyst-facing summary dict.
 

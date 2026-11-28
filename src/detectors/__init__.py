@@ -1,15 +1,8 @@
-"""Rule-based threat detectors, fast, interpretable, auditable.
+"""Rule-based threat detectors.
 
-Each module is one interpretable detector over time-window aggregates:
-
-  ddos, volumetric flood / distributed fan-in / SYN flood (per dst window)
-  slowdos, slow-rate asymmetric DoS, slowloris family (per dst window)
-  scan, port sweeps from one source (per src window)
-  exfil, bulk outbound transfer / asymmetric uploads (per src window)
-
-`rules.run_rules` evaluates the default set and returns evidence-rich Alert
-objects (src.alerts.schema). Thresholds are calibrated on the CIC-IDS2017
-Wednesday slice; see docs/rules.md and scripts/checks/check_rules.py.
+Each module evaluates one window shape: DDoS, slow-rate DoS, scan, or exfil.
+`rules.run_rules` returns evidence-rich `Alert` objects. Thresholds live in
+docs/rules.md.
 """
 from .base import Rule
 from .ddos import DDoSRule

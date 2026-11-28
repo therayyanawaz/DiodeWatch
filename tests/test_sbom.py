@@ -65,7 +65,7 @@ def test_the_sbom_covers_the_runtime_dependencies(tmp_path):
 
 
 def test_two_runs_over_one_environment_are_identical(tmp_path):
-    """Determinism is the point: a nightly diff has to be readable."""
+    """Determinism keeps a nightly diff readable."""
     first, second = tmp_path / "a.json", tmp_path / "b.json"
     for target in (first, second):
         subprocess.run([sys.executable, str(SCRIPT), "--out", str(target),

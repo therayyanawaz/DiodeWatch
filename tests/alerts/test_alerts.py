@@ -61,9 +61,7 @@ def make_alert(i: int, cls: str = "ddos", *, conf: float | None = None,
         detector=f"ml.{cls}", label=None, **kw)
 
 
-# --------------------------------------------------------------------------- #
 # schema extensions
-# --------------------------------------------------------------------------- #
 def test_severity_ladder_is_deterministic():
     assert severity_for("ddos", 0.5) == "high"       # base stays
     assert severity_for("ddos", 0.95) == "critical"  # confident escalates
@@ -157,9 +155,7 @@ def test_alert_from_dict_accepts_legacy_records():
     assert rebuilt.to_dict() == a2.to_dict()
 
 
-# --------------------------------------------------------------------------- #
 # SQLite store
-# --------------------------------------------------------------------------- #
 def test_store_inserts_thousands_and_is_idempotent(tmp_path):
     alerts = [make_alert(i, cls=("ddos", "scan", "exfil")[i % 3])
               for i in range(5000)]
@@ -224,9 +220,7 @@ def test_store_stats_and_epoch_parsing():
     assert iso_to_epoch(None) == 0.0
 
 
-# --------------------------------------------------------------------------- #
 # JSONL round-trip
-# --------------------------------------------------------------------------- #
 def test_jsonl_roundtrip_into_store(tmp_path):
     alerts = [make_alert(i, cls=("ddos", "scan", "exfil")[i % 3])
               for i in range(300)]
@@ -254,9 +248,7 @@ def test_iter_jsonl_accepts_single_json_array(tmp_path):
     assert len(got) == 5 and got[0]["threat_class"] == "ddos"
 
 
-# --------------------------------------------------------------------------- #
 # STIX 2.1 export
-# --------------------------------------------------------------------------- #
 def test_stix_bundle_for_ip_and_domain_alerts(tmp_path):
     ddos = make_alert(0, "ddos", conf=0.95, key=None,
                       src_ip="10.1.0.3", dst_ip="203.0.113.9",
@@ -348,13 +340,10 @@ def test_indicator_types_answer_in_the_vocabulary_consumers_filter_on():
 
 
 def test_validate_bundle_rejects_the_shape_this_exporter_used_to_emit():
-    """Every defect the first version shipped, asserted one by one.
+    """Reintroducing any defect from the first exporter must fail validation.
 
-    Before this fix the exporter emitted bare-UUID ids, a `spec_version` on the
-    Bundle, indicator `labels` + `kill_chain_phases` with no `pattern_type`, and
-    observations carrying a 2.0 `objects` map, JSON that no TAXII server, SIEM
-    or stix2 parser accepts, and `validate_bundle()` returned no problems for
-    all of it. Mutating real output back into that shape has to fail loudly.
+    Covers bare UUIDs, Bundle spec_version, missing pattern_type, and the old
+    observation shape.
     """
     real = stix_bundle([make_alert(0, "ddos", src_ip="10.1.0.3",
                                    dst_ip="203.0.113.9")])
@@ -406,9 +395,7 @@ def test_observable_of_prefers_endpoints_then_key():
     assert not [o for o in b["objects"] if o["type"] == "observed-data"]
 
 
-# --------------------------------------------------------------------------- #
 # incident report
-# --------------------------------------------------------------------------- #
 def test_incident_report_renders_evidence_fields(tmp_path):
     alerts = [make_alert(i, cls=("ddos", "scan", "exfil")[i % 3])
               for i in range(12)]

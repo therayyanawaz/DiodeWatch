@@ -49,7 +49,6 @@ def main() -> int:
         print(f"  [{'PASS' if cond else 'FAIL'}] {name}" + (f", {detail}" if detail else ""))
         ok = ok and cond
 
-    # ---- 1. pack -----------------------------------------------------------
     print("[1/7] demo pack")
     man_path = PACK / "pack_manifest.json"
     if not man_path.exists():
@@ -71,7 +70,6 @@ def main() -> int:
         p = PACK / item["pcap"]
         check(f"{item['pcap']} exists", p.exists(), f"{p.stat().st_size / 1e6:.2f} MB")
 
-    # ---- 2. rule scenarios fire -------------------------------------------
     print("[2/7] replay every scenario pcap through ingest + rules")
     from src.detectors.rules import run_rules
     from src.ingest.pcap_reader import stream_flows
@@ -92,7 +90,6 @@ def main() -> int:
         check(f"{item['pcap']} zero benign false alarms", not benign_hits,
               f"{len(benign_hits)} on benign windows" if benign_hits else "clean")
 
-    # ---- 3. beacon channel --------------------------------------------------
     print("[3/7] C2 beacon channel (NetFlow sidecar -> trained model)")
     from src.detectors.ml import beacon as beacon_mod
 
@@ -110,7 +107,6 @@ def main() -> int:
           bool((b_scores < bm.threshold).all()),
           f"max benign score {float(b_scores.max()):.3f}")
 
-    # ---- 4. DGA channel -----------------------------------------------------
     print("[4/7] DGA / DNS-tunnel channel (domains sidecar -> trained model)")
     from src.detectors.ml.dga import DgaModel
 
@@ -130,7 +126,6 @@ def main() -> int:
           bool((sb < dm.threshold).all()),
           f"max benign score {float(sb.max()):.3f}")
 
-    # ---- 5. alert schema ------------------------------------------------------
     print("[5/7] SOC-ready alert schema on every session alert")
     from src.alerts.schema import validate_alert
 
@@ -147,7 +142,6 @@ def main() -> int:
           f"{sample.threat_class}/{sample.severity} "
           f"{sample.src_ip or '-'}->{sample.dst_ip or '-'}")
 
-    # ---- 6. evidence store ---------------------------------------------------
     print("[6/7] evidence store ingest + query")
     from src.alerts.schema import alert_from_dict
     from src.alerts.store import AlertStore, iter_jsonl, write_jsonl
@@ -169,7 +163,6 @@ def main() -> int:
         check("recent(20) query", len(recent) > 0 and q_ms < 250,
               f"{len(recent)} rows in {q_ms:.1f} ms")
 
-    # ---- 7. exports + diode ---------------------------------------------------
     print("[7/7] STIX + incident report + diode monitor")
     from src.alerts.export_stix import write_stix
     from src.alerts.report import write_report

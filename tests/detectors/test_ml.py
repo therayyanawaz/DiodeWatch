@@ -31,7 +31,6 @@ REPO = Path(__file__).resolve().parents[2]
 CTU_DIR = REPO / "data" / "raw" / "ctu13"
 
 
-# ===================================================================== features
 def test_class_of_mapping():
     assert class_of("BENIGN") == "benign"
     assert class_of("DoS Hulk") == "ddos"
@@ -72,7 +71,6 @@ def test_with_epoch_parses_iso():
     assert np.isnan(out["ts_epoch"].iloc[1])
 
 
-# =================================================================== supervised
 def _synthetic_features(n=400, seed=7) -> pd.DataFrame:
     """Benign-ish vs attack-ish flows, interleaved in time and separable on
     packet size + rate (chronological splits keep both classes in train/test)."""
@@ -135,7 +133,6 @@ def test_num_helper():
     assert _num(np.inf) == 0.0
 
 
-# ======================================================================= beacon
 def _synth_beacon_flows(n_pairs=6, per_pair=40, seed=3) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     rows = []
@@ -193,7 +190,6 @@ def test_beacon_alerts_shape():
         assert "->" in (a.key or "")
 
 
-# ========================================================================== dga
 def test_domain_features_shape():
     f = dg.domain_features(pd.Series(["www.google.com", "q7z2nbavb5ylchq3zj2.com"]))
     assert {"len", "entropy", "digit_ratio", "bigram_score"} <= set(f.columns)
@@ -266,7 +262,6 @@ def test_dga_metrics_and_model(tmp_path, monkeypatch):
     assert len(s) == 2 and np.all((s >= 0) & (s <= 1))
 
 
-# ========================================================================== tls
 def _ssl_frame(n_clients=12, per=6, seed=11) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     rows = []
@@ -446,8 +441,6 @@ def test_tls_model_roundtrip_and_legacy_blob(tmp_path):
     assert legacy.score_clients(df)["novelty"].isna().all()
 
 
-# =================================================================== ml_engine
-# =================================================== supervised_windows
 def test_tune_threshold_requires_precision_gate():
     """No operating point reaches precision>=0.5 -> threshold is None (channel
     disabled), never a silent max-F1 fallback (the P=0.0103 bot bug)."""
@@ -616,11 +609,10 @@ def test_ml_engine_validates_alerts(tmp_path, monkeypatch):
     assert len(json.loads((tmp_path / "out.jsonl").read_text())["evidence"]) == 1
 
 
-# ===================================================== slice regression (real)
 @pytest.mark.skipif(not CTU_DIR.exists() or not any(CTU_DIR.iterdir()),
                     reason="CTU-13 corpora not downloaded")
 def test_beacon_on_real_ctu():
-    """Honest regression on real CTU-13: pair framework + labels behave.
+    """Regression on real CTU-13: pair framework and labels behave.
 
     Documented reality (docs/ml.md): CTU-13 bidirectional NetFlow bot traffic
     is mostly bursty C2/spam rather than classic periodic beacons, so the
@@ -637,7 +629,6 @@ def test_beacon_on_real_ctu():
     assert 0.5 < span_h < 24
 
 
-# ============================================= pinned-model column contract
 # The training order is pinned in the tree, not only inside the shipped pickle.
 # A `.joblib` under a git-ignored `models/` is absent for anyone who has not
 # restored it, so on its own it could never gate the two channels whose

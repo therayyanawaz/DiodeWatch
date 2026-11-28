@@ -36,9 +36,7 @@ RULE_RE = re.compile(
     r'"(?P<actions>(?:[^"\\]|\\.)*)"\s*$'
 )
 
-# ---------------------------------------------------------------------------
 # Ruleset parsing
-# ---------------------------------------------------------------------------
 
 
 def load_rules_text() -> str:
@@ -86,9 +84,7 @@ def rule_id(actions: str) -> int:
     return int(m.group(1))
 
 
-# ---------------------------------------------------------------------------
 # Structural audit (report §5.1)
-# ---------------------------------------------------------------------------
 
 
 def test_ruleset_has_16_rules():
@@ -131,9 +127,7 @@ def test_engine_directives_present():
     assert "SecRemoteRules" not in live, "ruleset must be standalone (no SecRemoteRules)"
 
 
-# ---------------------------------------------------------------------------
 # Python shadow validation (report §5.3 analogue)
-# ---------------------------------------------------------------------------
 
 
 def load_corpus() -> list[dict]:

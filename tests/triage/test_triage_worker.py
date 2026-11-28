@@ -65,9 +65,7 @@ class FakeEngine:
                 "p_false_positive": 0.05, "corroborates_class": 0.9}
 
 
-# --------------------------------------------------------------------------- #
 # worker semantics
-# --------------------------------------------------------------------------- #
 def test_worker_prioritizes_critical_over_low():
     eng = FakeEngine(delay=0.15)
     w = TriageWorker(engine=eng)
@@ -136,9 +134,7 @@ def test_alert_epoch_tolerates_bad_timestamps():
     assert _alert_epoch(a) == 0.0
 
 
-# --------------------------------------------------------------------------- #
 # attach + aggregation
-# --------------------------------------------------------------------------- #
 def test_attach_verdicts_is_advisory_and_idempotent():
     a = make_alert(0)
     before = (a.confidence, a.severity, a.alert_id)

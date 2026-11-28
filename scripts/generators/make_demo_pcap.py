@@ -174,12 +174,10 @@ def build_packets() -> list:
     pkts: list = []
     t = BASE_TS
 
-    # ---- 0-40 s: realistic benign background only --------------------------
     bg, seq = bg_traffic(201, t, 40.0, rate_per_s=2.5)
     pkts.extend(bg)
     t += 50
 
-    # ---- 50-62 s: DDoS flood + concurrent recon sweep ----------------------
     for i in range(1200):
         pkts.append(ddos_flood(i, t + i * 0.008))
     for i in range(60):
@@ -188,7 +186,6 @@ def build_packets() -> list:
     pkts.extend(overlay)
     t += 30
 
-    # ---- 80-93 s: slow-rate DoS + concurrent bulk exfil --------------------
     pkts.extend(slowdos_packets(t))
     for i in range(40):
         pkts.extend(exfil_burst(i, t + 6 + i * 0.05))

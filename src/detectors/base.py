@@ -1,11 +1,7 @@
-"""Shared plumbing for rule-based detectors.
+"""Shared plumbing for rule detectors.
 
-One `Rule` subclass = one interpretable condition family. Rules evaluate
-vectorized window frames (from `detectors.window`) and emit fully-populated
-`alerts.schema.Alert` objects. Confidence is the unweighted fraction of the
-rule's evidence conditions that fired, deliberately not a probability, and
-readable: 3 of 4 conditions firing means 0.75 and the evidence list names the
-one that did not.
+Confidence is the fraction of evidence conditions that fired, not a
+probability. The evidence list records which conditions passed or failed.
 """
 from __future__ import annotations
 
@@ -37,7 +33,6 @@ class Rule(ABC):
     def evaluate(self, wf: WindowFrames) -> list[Alert]:
         """Return alerts for every window-group where the rule fires."""
 
-    # ---- helpers ------------------------------------------------------------
     def decide(self, conditions: list[tuple[bool, EvidenceItem]],
                ) -> list[EvidenceItem] | None:
         """Apply the rule's firing semantics; None when the rule stays silent."""

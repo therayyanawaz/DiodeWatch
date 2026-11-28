@@ -1,24 +1,7 @@
-"""Live replay engine: flows in, alerts + performance counters out.
+"""Replay flows through tumbling windows and collect alerts and timings.
 
-The dashboard's Live tab needs the same contract a deployment would have:
-canonical flow records stream through tumbling windows, closed windows are
-evaluated by the detectors, and the wall-clock cost of each evaluation gives
-the latency numbers we report. This module is that loop, decoupled from any
-UI so it stays unit-testable headless:
-
-    for win in replay_flows(flow_iter, window_s=10):
-        win.alerts         # list[Alert] fired by this window
-        win.flows_per_sec  win.eval_ms  win.n_flows
-
-* Rule detectors run on every window (fast, interpretable, the demo path).
-* `ReplayStats` accumulates the judge metrics with honest definitions:
-  - `replay_fps`: capture flows per second of *replayed traffic* (what the
-    demo is feeding through);
-  - `sustained_fps`: per-window n_flows / eval_seconds, the rate the machine
-    could sustain if fed continuously (eval must beat window_s to keep up);
-  - `p50/p95 window eval ms` and `p95 per-flow ms` (eval_ms / n_flows).
-
-Pure stdlib + pandas; no streamlit import here (the UI stays thin).
+Rule detectors run on every window. The stats distinguish replay rate from
+sustainable evaluation rate, so the demo does not confuse the two.
 """
 from __future__ import annotations
 

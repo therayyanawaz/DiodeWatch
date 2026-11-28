@@ -24,7 +24,6 @@ bt = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(bt)
 
 
-# ------------------------------------------------------------ selftest corpus
 def test_selftest_corpus_shape_and_balance():
     df = bt.synth_ddos2019(n_benign=300, n_attack=400, seed=7)
     assert list(df.columns)[:5] == ["src_ip", "dst_ip", "src_port", "dst_port",
@@ -39,7 +38,6 @@ def test_selftest_corpus_shape_and_balance():
         df[df.label == "DDoS"].flow_duration.mean() * 10
 
 
-# ------------------------------------------------------------ label handling
 def test_label_map_prefix_resolution():
     assert bt.resolve_label_map("cic-ddos2019-selftest", None)["DDoS"] == "ddos"
     assert bt.resolve_label_map("cic-ddos2019", None)["BENIGN"] == "benign"
@@ -128,7 +126,6 @@ def test_alert_metrics_merge_counts_not_rounded_rates():
     assert m["precision_exact"] == 1.0
 
 
-# ------------------------------------------------------------ metrics math
 def test_confusion_metrics_perfect_and_mixed():
     m = bt.confusion_metrics(["ddos"] * 4 + ["benign"] * 6,
                              ["ddos"] * 4 + ["benign"] * 6)
@@ -159,7 +156,6 @@ def test_psi_identical_and_shifted():
     assert bt.psi(a, a) == 0.0
 
 
-# ------------------------------------------------------------ end-to-end cell
 def test_evaluate_corpus_rules_cell_and_gates():
     df = bt.synth_ddos2019()
     cell = bt.evaluate_corpus("cic-ddos2019-selftest", df,
@@ -193,7 +189,6 @@ def test_ml_cell_fail_closed_or_honest():
         assert not ml.get("per_class")
 
 
-# ------------------------------------------------------------ gates + summary
 def test_gate_check_flags_low_ddos_f1():
     cell = {"rules": {"per_class": {"ddos": {"f1": 0.70}},
                       "fpr": {"fpr": 0.5, "passes_gate": False}}}
@@ -213,7 +208,6 @@ def test_render_summary_contains_cells_and_gates(tmp_path):
     assert "[PASS]" in text
 
 
-# ------------------------------------------------------------ CLI contract
 def test_cli_selftest_end_to_end(tmp_path, capsys):
     out = tmp_path / "transfer"
     rc = bt.main(["--selftest", "--no-ml", "--out", str(out)])

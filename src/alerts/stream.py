@@ -1,17 +1,7 @@
-"""Bounded, paced flow intake with an ingest-to-alert clock.
+"""Paced flow intake with a bounded queue and an ingest-to-alert clock.
 
-`watch.replay_flows` is a pull loop: it reads a capture as fast as the disk
-allows, so its window `eval_ms` answers "how much CPU did evaluation take",
-not "how long after a packet did an alert exist". This module adds the
-producer/queue/worker boundary a live sensor has:
-
-    producer (paced) --> BoundedFlowQueue --> replay_flows worker
-
-The bounded queue is the memory ceiling. When it is full, `put` blocks, so
-the producer is backpressured instead of growing an unbounded backlog; the
-queue records every blocking wait and its high-water mark. The clock starts
-when the producer stamps a canonical flow record, not at the NIC. The upstream
-capture-to-flow-export time is outside this process and is not claimed.
+The clock starts when a canonical flow record is stamped, not at the NIC.
+Capture-to-export time is outside this process.
 """
 from __future__ import annotations
 

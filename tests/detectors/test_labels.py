@@ -30,7 +30,6 @@ def _load_bench_transfer():
     return mod
 
 
-# ------------------------------------------------------------ single owner
 def test_features_reexports_are_the_owner_objects():
     """features.py must re-export labels.py's objects, never carry a copy."""
     assert feat_class_of is labels.class_of
@@ -75,7 +74,6 @@ def test_bench_transfer_uses_owner_objects():
         REPO / "scripts" / "benchmarks" / "bench_transfer.py")
 
 
-# ------------------------------------------------- production axis (golden)
 GOLDEN_CLASS_LABELS: dict[str, tuple[str, ...]] = {
     "ddos": ("DDoS", "DDOS", "DoS ", "Heartbleed", "Syn"),
     "scan": ("PortScan",),
@@ -118,7 +116,6 @@ def test_order_sensitive_classifications_locked():
     assert c("Mystery Label") is None                     # never silently benign
 
 
-# ------------------------------------------- relationship between the axes
 def test_every_label_map_pair_is_documented_in_relationship():
     """Every (class_of(label), canonical) pair in LABEL_MAPS must have a
     documented relationship row, a new/edited mapping fails here until its

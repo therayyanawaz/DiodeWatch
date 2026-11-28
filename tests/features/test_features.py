@@ -84,9 +84,7 @@ def ndjson(tmp_path):
     return p
 
 
-# --------------------------------------------------------------------------- #
 # registry
-# --------------------------------------------------------------------------- #
 
 def test_registry_is_consistent():
     assert len(ACTIVE_NAMES) == len(set(ACTIVE_NAMES))
@@ -103,9 +101,7 @@ def test_registry_is_consistent():
     assert "active_idle_*" in FUTURE_NAMES
 
 
-# --------------------------------------------------------------------------- #
 # engine
-# --------------------------------------------------------------------------- #
 
 def test_engine_emits_exact_schema_and_meta():
     feat = build_features(flows_df())
@@ -212,9 +208,7 @@ def test_engine_rejects_non_canonical_input():
         build_features(bad)
 
 
-# --------------------------------------------------------------------------- #
 # pipeline CLI
-# --------------------------------------------------------------------------- #
 
 def test_pipeline_writes_parquet_with_consistent_columns(ndjson, tmp_path):
     out = tmp_path / "features.parquet"

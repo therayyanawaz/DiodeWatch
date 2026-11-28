@@ -28,9 +28,7 @@ from src.ingest.schema import (
 from src.ingest.table_reader import stream_records
 from src.ingest.unify import main as unify_main
 
-# --------------------------------------------------------------------------- #
 # schema unit tests
-# --------------------------------------------------------------------------- #
 
 def test_normalize_column():
     assert normalize_column(" Destination Port") == "destinationport"
@@ -90,9 +88,7 @@ def test_flow_id_synthesis_matches_cic_style():
     }
 
 
-# --------------------------------------------------------------------------- #
 # table reader (CICFlowMeter-style CSV dialects)
-# --------------------------------------------------------------------------- #
 
 OFFICIAL_HEADER = [
     "Flow ID", " Source IP", " Source Port", " Destination IP",
@@ -205,9 +201,7 @@ def test_table_reader_synthesizes_missing_flow_id(tmp_path):
     assert rec["proto"] == "udp"
 
 
-# --------------------------------------------------------------------------- #
 # pcap reader (packet -> flow aggregation)
-# --------------------------------------------------------------------------- #
 
 def _pkt(ts: float, ip_src: str, ip_dst: str, sport: int, dport: int,
          proto: str, payload_len: int = 100, flags: str | None = None):
@@ -335,9 +329,7 @@ def test_pcap_records_carry_a_real_timestamp(synthetic_pcap):
     assert rec["timestamp"] == "1970-01-01T00:16:40"
 
 
-# --------------------------------------------------------------------------- #
 # unify CLI
-# --------------------------------------------------------------------------- #
 
 def test_unify_cli_writes_ndjson(official_csv, tmp_path):
     out = tmp_path / "flows.ndjson"
@@ -376,9 +368,7 @@ def test_unify_cli_rejects_unknown_format(tmp_path):
     with pytest.raises(SystemExit):
         unify_main(["--input", str(p), "--out", str(tmp_path / "o.ndjson")])
 
-# --------------------------------------------------------------------------- #
 # flow exports (Argus CSV, nfdump CSV, goflow2 JSON)
-# --------------------------------------------------------------------------- #
 
 ARGUS_HEADER = ("StartTime,Dur,Proto,SrcAddr,Sport,Dir,DstAddr,Dport,State,"
                 "sTos,dTos,TotPkts,TotBytes,SrcBytes,Label")

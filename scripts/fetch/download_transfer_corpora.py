@@ -48,22 +48,18 @@ CTU = "https://mcfp.felk.cvut.cz/publicDatasets"
 
 # (group, relpath, url)
 FILES: list[tuple[str, str, str]] = [
-    # --- UNSW-NB15 (small: first, fails fast if the mirror moves) ---------
     ("unsw", "unsw/UNSW_NB15_training-set.csv",
      f"{HF_UNSW}/UNSW_NB15_training-set.csv"),
     ("unsw", "unsw/NUSW-NB15_features.csv",
      f"{HF_UNSW}/NUSW-NB15_features.csv"),
-    # --- CIC-DDoS2019 01-12 (training day: 11 attack CSVs) -----------------
     *[(
         "ddos2019", f"ddos2019/01-12/{n}.csv", f"{HF_DDOS}/01-12/{n}.csv")
         for n in ("DrDoS_DNS", "DrDoS_LDAP", "DrDoS_MSSQL", "DrDoS_NTP",
                   "DrDoS_NetBIOS", "DrDoS_SNMP", "DrDoS_SSDP", "DrDoS_UDP",
                   "Syn", "TFTP", "UDPLag")],
-    # --- CIC-DDoS2019 03-11 (test day: 7 attack CSVs) -----------------------
     *[(
         "ddos2019", f"ddos2019/03-11/{n}.csv", f"{HF_DDOS}/03-11/{n}.csv")
         for n in ("LDAP", "MSSQL", "NetBIOS", "Portmap", "Syn", "UDP", "UDPLag")],
-    # --- CTU-13 remaining scenarios (verified dir listings, 2026-09-16) -----
     ("ctu13", "ctu13/CTU-44-capture20110812.binetflow",
      f"{CTU}/CTU-Malware-Capture-Botnet-44/detailed-bidirectional-flow-labels/capture20110812.binetflow"),
     ("ctu13", "ctu13/CTU-45-capture20110815.binetflow",
@@ -80,7 +76,6 @@ FILES: list[tuple[str, str, str]] = [
      f"{CTU}/CTU-Malware-Capture-Botnet-50/detailed-bidirectional-flow-labels/capture20110817.binetflow"),
     ("ctu13", "ctu13/CTU-54-capture20110815-3.binetflow",
      f"{CTU}/CTU-Malware-Capture-Botnet-54/detailed-bidirectional-flow-labels/capture20110815-3.binetflow"),
-    # --- CSE-CIC-IDS2018 (all 10 ML days; biggest: last) --------------------
     *[(
         "ids2018", f"ids2018/{n}_TrafficForML_CICFlowMeter.csv", f"{HF_IDS}/{n}_TrafficForML_CICFlowMeter.csv")
         for n in ("Friday-02-03-2018", "Friday-16-02-2018", "Friday-23-02-2018",

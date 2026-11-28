@@ -6,7 +6,7 @@ attributes rule alerts with vectorized entity masks, and scores the gated ML
 ensemble on the first N contiguous flows of each file (the same 200k cap the
 ensemble already applies). It writes per-file and per-family aggregates.
 
-Honesty rules, the reason this driver exists separately from the transfer bench:
+This driver stays separate from the transfer bench for these reasons:
 
 * a channel is reported NOT EVALUABLE, never approximated, when the export
   lacks the columns it needs: CSE-CIC-IDS2018 has no identity columns, and the
@@ -64,9 +64,7 @@ WANT = {"flow_id", "src_ip", "src_port", "dst_ip", "dst_port", "protocol",
 UNSW_PROTO = {"tcp": 6, "udp": 17, "icmp": 1, "igmp": 2, "sctp": 132}
 
 
-# --------------------------------------------------------------------------
 # registry: one entry per pinned corpus family
-# --------------------------------------------------------------------------
 def _families() -> dict[str, dict]:
     return {
         "cic-ids2017": {
@@ -112,9 +110,7 @@ def _families() -> dict[str, dict]:
     }
 
 
-# --------------------------------------------------------------------------
 # corpus adapters (vectorized; no per-row Python strings)
-# --------------------------------------------------------------------------
 def _numeric(s: pd.Series) -> pd.Series:
     if pd.api.types.is_numeric_dtype(s.dtype):
         return s.astype("float64")
@@ -244,15 +240,10 @@ def label_truth(df: pd.DataFrame, family: str, label_map: dict) -> tuple[np.ndar
 def rule_predictions_fast(flows: pd.DataFrame, window_s: int,
                           rules: list | None = None,
                           ) -> tuple[np.ndarray, list]:
-    """Rule layer -> window-scoped flow classes, vectorized.
+    """Map rule alerts to window-scoped flow classes, vectorized.
 
-    Same attribution as bench_transfer.attribute_alerts: an alert labels only
-    its own entity inside its own window, later alerts winning. The old
-    whole-file endpoint mask painted hours of unrelated traffic with one alert
-    and turned benign flows into detector false positives.
-
-    Passing one rule list across every chunk of a file preserves the DDoS
-    rule's online baseline; a fresh list per chunk would reset it at each seam.
+    An alert labels only its entity in its own window, later alerts winning.
+    Passing one rule list across chunks preserves the DDoS online baseline.
     """
     alerts = run_rules(flows, rules=rules, window_s=window_s)
     pred = np.asarray(bt.attribute_alerts(flows, alerts, window_s=window_s),
@@ -260,9 +251,7 @@ def rule_predictions_fast(flows: pd.DataFrame, window_s: int,
     return pred, alerts
 
 
-# --------------------------------------------------------------------------
 # metrics accumulated over chunks (never a Python list of predictions)
-# --------------------------------------------------------------------------
 class Counts:
     """Confusion counts per class, merged across chunks and files."""
 
@@ -344,9 +333,7 @@ def counts_from_dict(d: dict) -> Counts:
     return c
 
 
-# --------------------------------------------------------------------------
 # file reading
-# --------------------------------------------------------------------------
 def _select_columns(path: Path) -> tuple[list[str], bool]:
     """Original header names whose normalized form is a canonical field.
 
@@ -389,9 +376,7 @@ def model_provenance(model_dir: Path) -> dict:
     return out
 
 
-# --------------------------------------------------------------------------
 # one file
-# --------------------------------------------------------------------------
 def evaluate_file(job: dict) -> dict:
     t0 = time.time()
     path = Path(job["path"])
@@ -559,9 +544,7 @@ def _cell(job: dict, n_flows: int, counts, unmapped, alert_counts, ml_cell,
     return cell
 
 
-# --------------------------------------------------------------------------
 # aggregation + rendering
-# --------------------------------------------------------------------------
 def aggregate(cells: list[dict], family: str, meta: dict) -> dict:
     n = sum(c.get("n_flows", 0) for c in cells)
     unmapped: dict[str, int] = {}
@@ -702,9 +685,7 @@ def gate_checks(results: dict[str, dict]) -> list[dict]:
     return checks
 
 
-# --------------------------------------------------------------------------
 # main
-# --------------------------------------------------------------------------
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="python -m scripts.benchmarks.bench_corpora",

@@ -1,25 +1,10 @@
-"""Unify raw traffic into canonical one-flow-per-line NDJSON.
+"""Convert raw captures and flow exports to canonical NDJSON.
 
-    python -m src.ingest.unify --input data/raw/wednesday.parquet --out data/slices/flows.ndjson
-    python -m src.ingest.unify --input data/pcaps/ --format pcap --out data/slices/flows.ndjson
-    python -m src.ingest.unify --input data/raw/ctu13/ --format argus --out data/slices/ctu13.ndjson
-    python -m src.ingest.unify --input flows.jsonl --format goflow2 --out data/slices/flows.ndjson
+Five sources share one schema: CICFlowMeter tables, pcap, Argus, nfdump, and
+goflow2. A CSV is sniffed by header unless --format is given, and --input may
+be a file or directory.
 
-Five sources, one output schema (src/ingest/schema.py::FLOW_FIELDS):
-
-  * table (CICFlowMeter-style .csv/.parquet), one row per flow, standardized;
-  * pcap (.pcap/.pcapng), packets aggregated to timeout-based bidirectional flows;
-  * Argus CSV (ra -c ,), including CTU-13 .binetflow exports;
-  * nfdump CSV (nfdump -o csv), with or without its header row;
-  * goflow2 JSON (one object per line, or a top-level array).
-
-A .csv is sniffed by its header: Argus starts with StartTime/SrcAddr, nfdump
-with ts/te/td, and anything else is treated as a CICFlowMeter table. Explicit
---format skips the sniff when a producer emits an ambiguous header.
-
-`--input` may be a single file or a directory (every supported file is
-processed in sorted order and the records concatenated).
-"""
+    python -m src.ingest.unify --input data/raw --out data/slices/flows.ndjson"""
 from __future__ import annotations
 
 import argparse

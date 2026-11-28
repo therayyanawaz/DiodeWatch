@@ -1,23 +1,7 @@
-"""Time-window aggregation for rule-based detectors.
+"""Tumbling-window aggregation for the rule detectors.
 
-Rules never look at raw flows one-by-one: threats are *rate and cardinality*
-phenomena, so the engine buckets canonical flow records into tumbling windows
-(`window_s`, default 10 s) and aggregates per
-
-  * destination, one row per (window, dst_ip): DDoS signals live here;
-  * source, one row per (window, src_ip): scan / exfil signals live here.
-
-The engine is a thin, vectorized pandas shim over `features.engine`-style
-canonical records (same required columns). Null-safe: timestamps that cannot
-be coerced are dropped (and counted); counts are NaN-safe; sentinel durations
-(-1 µs, CIC quirk) are excluded from duration statistics.
-
-Threshold defaults are calibrated on the pinned CIC-IDS2017 Wednesday
-working-hours corpus: `scripts/checks/check_thresholds.py` re-measures every
-figure in this package against that corpus and exits non-zero on drift,
-`scripts/checks/check_rules.py` is the labelled-slice acceptance check, and
-`docs/rules.md` holds the rationale for each constant.
-"""
+Builds per-destination and per-source frames every `window_s` seconds.
+Unusable timestamps are dropped and counted; sentinel durations are ignored."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -101,7 +85,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     if window_s <= 0:
         raise ValueError("window_s must be a positive number of seconds")
 
-    # ---- time axis (fast path: skip to_numeric when already numeric) ------
     _ts_col = flows["ts_epoch"]
     if pd.api.types.is_numeric_dtype(_ts_col.dtype):
         ts = _ts_col.fillna(float("nan")).astype("float64")
@@ -114,7 +97,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     ts = ts.loc[keep] if n_dropped else ts
     win = (ts // window_s).astype("int64")
 
-    # ---- numeric core ---------------------------------------------------------
     fwd_pkts = _num(df, "fwd_pkts")
     bwd_pkts = _num(df, "bwd_pkts")
     fwd_bytes = _num(df, "fwd_bytes")
@@ -154,7 +136,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     for col in FLAG_COLS:
         frame[col] = _num(df, col)
 
-    # ---- direction-of-connection helpers -------------------------------------
     # RFC1918/loopback/link-local = internal; anything else = external.
     # Fast prefix check + module-level cache (was: ipaddress per unique IP).
     dst_ips = frame["dst_ip"].astype(str)
@@ -169,7 +150,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     frame["__src_service"] = ((frame["src_port"] > 0) &
                                (frame["src_port"] < 1024)).astype(float)
 
-    # ---- per-destination frame (DDoS signals) --------------------------------
     # held_conns / no_resp as boolean-sum aggregations stay on the fast C path
     # (a Python lambda per group would serialize the whole agg); n_dports
     # keeps nunique semantics via a NaN-masked column (nunique skips NaN).
@@ -202,7 +182,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     dst["src_conc"] = np.where(dst["flows"] > 0, dst["n_src"] / dst["flows"], np.nan)
     dst["n_dports"] = dst["n_dports"].astype("float64")
 
-    # ---- per-source frame (scan / exfil signals) ------------------------------
     src = frame.groupby(["__win", "src_ip"], sort=False).agg(
         flows=("flow_id", "size"),
         n_dips=("dst_ip", "nunique"),
@@ -230,7 +209,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     src["server_share"] = (src["service_src_flows"] /
                            src["flows"].replace(0, np.nan))
 
-    # ---- label rollup (vectorized) -------------------------------------------
     # Semantics identical to the former per-group _first_label: attack labels
     # win over BENIGN (mixed windows are attack windows), ties keep the first
     # occurrence in flow order, and windows with NO label at all stay None

@@ -8,7 +8,7 @@
     python scripts/checks/check_ml.py train-tls
     python scripts/checks/check_ml.py engine       # ml_engine on the feature slice
 
-Honest-metrics discipline: every metric below is computed OUT of sample
+Metrics discipline: every metric below is computed out of sample
 (stratified per-day holdout for the supervised models, leave-one-scenario-out
 for the beacon detector, family-holdout for DGA, synthetic-plant (labelled as
 such) for TLS) and written to results/ml/*.json. Gates are documented
@@ -246,7 +246,6 @@ def main() -> int:
     if args.step == "gates":
         return 0 if gates() else 1
 
-    # ---- all --------------------------------------------------------------
     steps = ["train-windows", "train-supervised", "train-beacon",
              "train-dga", "train-tls"]
     for s in steps:

@@ -1,27 +1,9 @@
-"""Botnet C2 / beaconing detector (CTU-13).
+"""Beaconing detector for CTU-13 botnet traffic.
 
-Beacons betray themselves as *pair-level* time series, not individual flows:
-one (src, dst, dst_port) pair repeating at a near-constant interval with
-near-constant payload sizes. The detector therefore aggregates flows into
-pair series and computes interpretable periodicity features:
-
-  n_flows      pair volume          dt_mean / dt_std / dt_cv   interval rhythm
-  span_s       pair longevity       dt_median                  typical interval
-  dt_scores    fraction of dts in the 2-70 s C2 band
-  byte_std     payload steadiness   fwd/bwd asymmetry
-
-Two classifiers, one label:
-  * LightGBM on the pair features (supervised, catches "beacon-like" shapes);
-  * a transparent fallback rule (dt_cv <= 0.25 AND dt_scores >= 0.9 AND
-    n_flows >= 10) used when the model is unavailable, rule-style.
-
-Evaluation is leave-one-scenario-out across CTU-13 scenarios 42/43/51/52/53:
-the model never trains on the scenario it is tested on, so the reported F1
-answers "does this generalize to a NEW botnet", not "did it memorize".
-Operating domain: only beacon CANDIDATES (>= 5 flows, >= 60 s lifespan) are
-evaluated, shorter contacts cannot exhibit periodicity and belong to the
-flow+context supervised model instead.
-"""
+Fires on near-constant intervals and payload sizes in (src, dst, port) pair
+time series, not on individual flows. Only pairs with at least five flows and
+a minute of history are scored. LightGBM is used when its artifact loads; the
+documented rule fallback applies otherwise."""
 from __future__ import annotations
 
 import json
@@ -69,7 +51,6 @@ CTU_SCENARIOS = {
 CTU_DIR = Path("data/raw/ctu13")
 
 
-# --------------------------------------------------------------------- ingestion
 def load_ctu(path: str | Path) -> pd.DataFrame:
     """Read one CTU-13 labeled NetFlow file into a canonical-ish frame.
 
@@ -164,7 +145,6 @@ def pair_label(label: str) -> int:
     return 1 if any(k in label for k in ("From-Bot", "From-CC", "Botnet")) else 0
 
 
-# --------------------------------------------------------------------- model
 def _rule_score(f: pd.DataFrame) -> np.ndarray:
     """Transparent fallback: conjunctive beacon shape (rule-style)."""
     ok = (
@@ -226,7 +206,6 @@ BEACON_LGBM = {
 }
 
 
-# --------------------------------------------------------------------- training
 def train_beacon(ctu_dir: str | Path = CTU_DIR,
                  model_dir: str | Path = "models",
                  results_dir: str | Path = "results/ml",
@@ -261,7 +240,6 @@ def train_beacon(ctu_dir: str | Path = CTU_DIR,
 
     all_pairs = pd.concat(pairs_by_scen.values(), ignore_index=True)
 
-    # ---- leave-one-scenario-out -----------------------------------------
     oof = np.full(len(all_pairs), np.nan)
     per_scenario: dict[str, dict] = {}
     fold_thresholds: list[float] = []
@@ -350,7 +328,6 @@ def train_beacon(ctu_dir: str | Path = CTU_DIR,
                    "covered by the flow+context model and rules (docs/ml.md)"),
     })
 
-    # ---- final model on all scenarios (negatives subsampled 10:1) --------
     pos = np.where(y == 1)[0]
     neg = np.where(y == 0)[0]
     rng = np.random.default_rng(42)
@@ -393,7 +370,6 @@ def _binary_metrics(y: np.ndarray, score: np.ndarray, threshold: float = 0.5) ->
             "f1": round(f1, 4), "tp": tp, "fp": fp, "fn": fn}
 
 
-# --------------------------------------------------------------------- alerts
 def emit_alerts(pairs: pd.DataFrame, scores: np.ndarray, threshold: float = 0.9,
                 detector: str = "ml.beacon") -> list[Alert]:
     """Pair rows + scores -> Alert objects (same envelope as every detector)."""

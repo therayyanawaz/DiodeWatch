@@ -1,24 +1,7 @@
-"""Diode Guard CLI: enforce + prove "no outbound traffic".
+"""Diode Guard command line.
 
-Subcommands:
-
-    apply, install the egress-deny firewall profile for the analytics uid
-               (root + nftables/iptables required; else reports monitor-only)
-    remove, remove the profile (idempotent)
-    verify, check the profile is live, report kernel drop counters
-    status, one monitor snapshot → data/diode_status.json
-    monitor, background loop: poll every N seconds, write status JSON + an
-               ndjson audit log of violation events
-
-Graceful degradation (nodal-centre rule): without root or firewall tooling,
-`apply` and `monitor --enforce` fall back to monitor-only mode and say so -
-enforcement is never silently assumed, and the UI banner explains why.
-
-Examples:
-    python -m src.diode.cli monitor --enforce            # nodal centre
-    python -m src.diode.cli apply --user analytics
-    python -m src.diode.cli status                       # one-shot snapshot
-"""
+Subcommands: apply, remove, verify, status, monitor. Without root or firewall
+tooling, apply and monitor --enforce fall back to monitor-only and say why."""
 from __future__ import annotations
 
 import argparse

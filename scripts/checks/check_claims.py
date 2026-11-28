@@ -1,62 +1,10 @@
 #!/usr/bin/env python3
-"""Claim guardrail: judge-facing prose must agree with the committed artifacts.
+"""Check judge-facing prose against the committed artifacts.
 
-Readiness-dossier Appendix A, made executable and test-enforced. Six
-contracts, checked over every public surface (README, docs, the web UI, the
-Streamlit UI):
+Verifies banned claims, metric values, false-positive scope, test counts,
+command paths, and repository links across README, docs, and both UIs.
 
-1. **Banned phrasings**, wording that must never reach a judge. The two
-   absolute-freedom claims ("zero/no false positives") are only banned when
-   *unscoped*: a zero with no denominator is a promise, a zero measured over
-   2.0M flows is a result.
-2. **Numeric contract**, every metric quoted in a table row named by
-   ``METRIC_CLAIMS`` must equal the value in the pinned artifact
-   (``results/ml/*.json``, falling back to the byte-for-byte
-   ``docs/evaluation/runs/*.json`` copy CI restores it from). A doc cell is
-   compared at the precision the document itself prints; a ``~``/``≈`` cell
-   gets ±0.05. This is what catches a number drifting away from the run, or a
-   table being edited to a prettier figure.
-3. **Scope contract**, a false-positive claim that quotes a benign
-   denominator (440,031 flows, 2.03M flows) must, in the same file, name the
-   layer that produced it and state that corpus's own benign-window reality.
-   Those two numbers are what keep a per-flow ML precision figure from
-   reading as a system-wide FPR: the rule layer emits 5 benign-only alerts
-   on the full CIC-IDS2017 register and none on the Wednesday calibration
-   table (``docs/rules.md``).
-4. **Suite-size contract**, any documented "N collected" / "N passed" must
-   equal what ``pytest --collect-only`` actually collects here. A hand-kept
-   count went stale by more than 160 tests and nothing noticed, so the figure
-   is re-derived instead of remembered.
-5. **Command contract**, every ``python -m scripts.x.y`` / ``python
-   scripts/x.py`` in a doc must resolve to a file in this tree. Contributor
-   docs pointed at ``scripts.check_claims`` after that module moved to
-   ``scripts/checks/``, i.e. an instruction that cannot run. The rule reads the
-   bare path too, because a command is only one way a stale pointer hurts: a
-   docstring that says ``Mirrors scripts/check_diode.py`` and a
-   ``FileNotFoundError`` that tells the operator to run
-   ``scripts/download_ml_corpora.py`` both outlived the moves to
-   ``scripts/checks/`` and ``scripts/fetch/``, and neither is a ``python``
-   invocation.
-6. **Repository contract**, a ``github.com/<owner>/<repo>`` link under this
-   project's own owner must be the repository the checkout came from. Renaming
-   the remote left the README's clone command pointing at the stub that
-   inherited the old name: every figure in the repo was true and the first
-   thing a judge is told to do was fail.
-
-Contracts 4, 5 and 6 also read the exempt reference docs: their exemption exists
-only so they may quote banned wording, not so they can publish unverifiable
-numbers, commands or links.
-
-The headline used to be a mandated *string* ("1 FP in 440,031 benign"), which
-only ever proved the slogan had been copy-pasted. It is now derived from the
-artifacts, so the check fails when the numbers stop matching rather than when
-the wording changes.
-
-    python -m scripts.checks.check_claims             # scan + report
-    python -m scripts.checks.check_claims --quiet     # exit code only
-    python -m scripts.checks.check_claims --json out.json
-    python -m scripts.checks.check_claims --root DIR  # scan another tree (tests)
-"""
+    python -m scripts.checks.check_claims [--quiet] [--json out.json]"""
 from __future__ import annotations
 
 import argparse
@@ -245,9 +193,7 @@ def _sentence(text: str, span: tuple[int, int]) -> str:
     return text[start:tail.end() if tail else len(text)]
 
 
-# --------------------------------------------------------------------------- #
 # 1, phrasings
-# --------------------------------------------------------------------------- #
 def check_phrases(texts: list[tuple[str, str]]) -> list[dict]:
     findings: list[dict] = []
     for rel, text in texts:
@@ -266,9 +212,7 @@ def check_phrases(texts: list[tuple[str, str]]) -> list[dict]:
     return findings
 
 
-# --------------------------------------------------------------------------- #
 # 2, numbers vs artifacts
-# --------------------------------------------------------------------------- #
 def _dotted(doc: dict, path: str) -> float | None:
     cur: object = doc
     for part in path.split("."):
@@ -359,9 +303,7 @@ def check_metrics(texts: list[tuple[str, str]],
     return findings, checked
 
 
-# --------------------------------------------------------------------------- #
 # 3, scope of false-positive claims
-# --------------------------------------------------------------------------- #
 def check_scope(texts: list[tuple[str, str]]) -> list[dict]:
     findings: list[dict] = []
     for rel, text in texts:
@@ -392,9 +334,7 @@ def check_scope(texts: list[tuple[str, str]]) -> list[dict]:
 _MEASURE = object()
 
 
-# --------------------------------------------------------------------------- #
 # 4, documented test counts vs what pytest actually collects
-# --------------------------------------------------------------------------- #
 def measure_collected(root: Path) -> int | None:
     """How many tests pytest collects under `root`, or None if it cannot say."""
     if not (root / "tests").is_dir():
@@ -442,9 +382,7 @@ def check_test_counts(texts: list[tuple[str, str]],
     return findings
 
 
-# --------------------------------------------------------------------------- #
 # 5, documented commands must resolve
-# --------------------------------------------------------------------------- #
 def command_texts(root: Path) -> list[tuple[str, str]]:
     """Every file whose text an operator might copy a command out of."""
     files: set[Path] = set()
@@ -514,11 +452,7 @@ def check_commands(root: Path, texts: list[tuple[str, str]]) -> list[dict]:
     return findings
 
 
-
-
-# --------------------------------------------------------------------------- #
 # 6, documented repo URLs must name this repository
-# --------------------------------------------------------------------------- #
 def _repo_refs(text: str):
     """(owner, repo, matched text) for every github.com/<owner>/<repo> in text.
 
@@ -573,9 +507,7 @@ def check_repo_urls(texts: list[tuple[str, str]],
     return findings
 
 
-# --------------------------------------------------------------------------- #
 # entry points
-# --------------------------------------------------------------------------- #
 def scan(root: Path | None = None, collected=_MEASURE) -> dict:
     """Return {findings, files_scanned, metrics_checked, artifact_source,
     collected_tests}.

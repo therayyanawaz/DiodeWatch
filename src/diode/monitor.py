@@ -1,28 +1,8 @@
-"""Egress monitor: live proof of zero outbound traffic.
+"""Observe the protected uid's sockets and report outbound attempts.
 
-A small background component that periodically snapshots the protected uid's
-sockets from the kernel's socket tables and writes a status JSON the UI polls:
-
-* connection inventory from ``/proc/net/{tcp,tcp6,udp,udp6}`` (stdlib reads,
-  no privileges, uid column per socket, works with zero install);
-* per-socket byte counters from ``ss -tinaep`` (TCP_INFO over netlink) when
-  available, ``bytes_sent`` summed over external peers is the Diode Proof
-  number;
-* violation events: any non-local, non-loopback socket of the protected uid
-  that newly appears between ticks is an *attempted outbound connection* and
-  is recorded (status JSON + append-only ndjson audit log). In enforced mode
-  the kernel drops its packets, so ``outbound_bytes`` stays 0, the monitor
-  proves the guarantee and catches the attempts.
-
-Degradation: on non-Linux hosts (no /proc/net) the monitor cannot observe
-sockets; it still writes a status JSON with ``monitor_available: false`` and
-an honest reason, so the UI never shows a fabricated zero.
-
-The status JSON is written by the host whose innocence it attests, so it is an
-*allegation*. ``assess()`` below is the single place that decides what a UI may
-claim from it, every surface (FastAPI, both dashboards, both JS clients)
-renders that verdict instead of re-deriving one from raw file fields.
-"""
+Reads /proc/net and, when available, `ss` byte counters. The status file is
+written by the host it describes, so `assess()` decides what the UI may claim
+from it."""
 from __future__ import annotations
 
 import ipaddress
@@ -78,9 +58,7 @@ class SocketEntry:
         return f"{self.peer_addr}:{self.peer_port}"
 
 
-# --------------------------------------------------------------------------- #
 # /proc/net parsing
-# --------------------------------------------------------------------------- #
 
 def decode_ip(hex_addr: str) -> str:
     """Decode a /proc/net address field. IPv4 = 8 hex digits, IPv6 = 32."""
@@ -132,9 +110,7 @@ def read_proc_sockets(proc_dir: str | Path = "/proc/net") -> list[SocketEntry]:
     return entries
 
 
-# --------------------------------------------------------------------------- #
 # ss byte counters (TCP_INFO via netlink)
-# --------------------------------------------------------------------------- #
 
 def run_ss(ss_bin: str = "ss", timeout: float = 6.0) -> str:
     """`ss -tinaep` output (tcp, all states, numeric, extended, processes)."""
@@ -205,9 +181,7 @@ def _split_addr_port(s: str) -> tuple[str, int] | None:
         return None
 
 
-# --------------------------------------------------------------------------- #
 # classification
-# --------------------------------------------------------------------------- #
 
 def _norm_addr(addr: str) -> Any:
     try:
@@ -279,9 +253,7 @@ def is_external(entry: SocketEntry, local_addrs: set[Any]) -> bool:
     return not peer.is_loopback and str(peer) not in {str(a) for a in local_addrs}
 
 
-# --------------------------------------------------------------------------- #
 # status model
-# --------------------------------------------------------------------------- #
 
 @dataclass
 class DiodeStatus:
@@ -442,9 +414,7 @@ def diff_outbound(prev: set[tuple], cur: set[tuple]) -> list[tuple]:
     return sorted(cur - prev)
 
 
-# --------------------------------------------------------------------------- #
 # background loop
-# --------------------------------------------------------------------------- #
 
 class Monitor:
     """Periodic poller: writes status JSON + violation audit events.
@@ -468,7 +438,6 @@ class Monitor:
         self.local_addrs = local_addrs
         self.ss_bin = ss_bin
 
-    # -- one tick ------------------------------------------------------------
     def tick(self) -> DiodeStatus:
         mode = "monitor-only"
         backend = "none"
@@ -492,7 +461,6 @@ class Monitor:
         st.dropped_packets = dropped
         return st
 
-    # -- loop ----------------------------------------------------------------
     def run(self, *, once: bool = False, max_violations_in_status: int = 20,
             max_ticks: int | None = None) -> int:
         prev: set[tuple] | None = None
@@ -553,9 +521,7 @@ def read_status(path: str | Path = "data/diode_status.json") -> dict[str, Any] |
         return None
 
 
-# --------------------------------------------------------------------------- #
 # proof assessment, the trust boundary
-# --------------------------------------------------------------------------- #
 
 # A tick older than this describes a dead monitor, not a clean host. Read once,
 # here: an operator-tightened window must not mean "stale" on the wall and
@@ -581,16 +547,10 @@ def _epoch_of(value: Any) -> float | None:
 def assess(status: dict[str, Any] | None, *, now_epoch: float | None = None,
            max_age_s: float = PROOF_MAX_AGE_S,
            last_seq: int | None = None) -> dict[str, Any]:
-    """Decide what a UI may claim from a self-reported status JSON.
+    """Decide what a UI may claim from the monitor's status file.
 
-    `proof` is "pass" only when a live monitor actually measured zero outbound
-    bytes; "fail" when it measured some; "unknown" in every other case, which
-    is what keeps an absent observer from rendering as a green zero. `verdict`
-    is the single label every surface must show.
-
-    `last_seq` lets a long-lived reader detect a rewound heartbeat: a status
-    file whose counter went backwards was replaced, not written by the monitor
-    that produced the one seen before.
+    `proof` is pass only for a live zero-byte measurement, and unknown
+    otherwise. A `last_seq` regression flags a replaced status file.
     """
     now = time.time() if now_epoch is None else now_epoch
     if not isinstance(status, dict):

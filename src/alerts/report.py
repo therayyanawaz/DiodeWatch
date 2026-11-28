@@ -1,21 +1,7 @@
-"""Human-readable incident report for one alert or a time window.
+"""Render an alert or time window as a self-contained HTML report.
 
-Two surfaces, one set of facts: `write_report` returns a self-contained HTML
-file (no external assets, no JS dependencies, print-ready for PDF via the
-browser's "Save as PDF"), and `render_report_page` returns the page the
-mission-control console serves at /report/{alert_id} on its own stylesheet.
-Both render the full evidence trail, envelope, ATT&CK mapping, the flow
-5-tuple, every evidence item with observed value vs threshold, and the
-advisory triage verdict, so an analyst can audit a detection without
-re-running the detector.
-
-    from src.alerts.store import AlertStore
-    from src.alerts.report import write_report
-
-    store = AlertStore("alerts.db")
-    alerts = store.between("2026-09-04T00:00:00", "2026-09-04T01:00:00")
-    write_report(alerts, "incident.html", title="Morning incident window")
-"""
+The saved file and the mission-control page use the same facts: envelope,
+ATT&CK mapping, flow tuple, and every evidence value against its threshold."""
 from __future__ import annotations
 
 import html

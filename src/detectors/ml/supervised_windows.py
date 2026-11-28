@@ -1,39 +1,8 @@
-"""Supervised detector: one-vs-rest binary ensemble on flow + window context.
+"""One-vs-rest classifiers over flow features plus window context.
 
-Why this design (documented honestly):
-
-* Pure per-flow features overlap between benign and attack flows -> the
-  flow-level multiclass model plateaus at macro-F1 ~0.30 (`supervised.py`,
-  kept as reference). Merging rule-layer window aggregates onto every flow as
-  context is the discriminative signal (flows/s, distinct sources, SYN share,
-  upload ratio, ...).
-* Why BINARY one-vs-rest instead of one multiclass model: at production scale
-  (2.26M protocol-A train rows) the 7-class LightGBM fit silently collapses
-  in this environment, in-sample recall 0.97 (ddos) but 0.00 (scan) unweighted,
-  and 0.02/0.00 with capped class weights via EITHER the sklearn `class_weight`
-  dict or row-wise `sample_weight`; the identical code learns perfectly
-  (scan in-sample recall 0.99) on a 400k stratified subsample. Binary
-  objective is stable at all tested scales (scan-vs-rest control: in-sample
-  recall 1.0).
-
-Training (per threat class with usable support):
-  * protocol A per-day stratified 80/20 flow split; the train side is further
-    carved 75/25 into fit / threshold-tuning slices (test stays untouched);
-  * each binary model trains positives-of-class vs (all other-attack rows as
-    hard negatives + benign subsample capped at max(300k, 20x positives));
-  * an in-sample self-check guards every fit (log + one negative-halved retry);
-  * per-class decision thresholds tuned on the tuning slice (max F1 with a
-    precision>=0.5 preference); a class for which NO tuning-slice threshold
-    reaches precision>=0.5 has its alerting channel DISABLED (threshold=None,
-    ranking diagnostics still reported), a junk operating point must never
-    reach production just because the curve was uniformly bad;
-  * benign negatives are guaranteed independently of the hard-negative count
-    (max(NEG_CAP, NEG_MULT*n_pos) benign rows even when other-attack hard
-    negatives already exceed that), the earlier subtraction starved
-    bot/webattack/bruteforce of benign negatives (0 benign rows when hard-negs
-    > cap) and produced degenerate binaries that fired on benign traffic;
-  * protocol B: leave-one-day-out for ddos (strict cross-day number).
-"""
+Window aggregates carry most of the signal; the per-flow multiclass model
+plateaus without them. Thresholds are tuned per class, and a class that
+cannot reach usable precision stays disabled."""
 from __future__ import annotations
 
 import json
@@ -159,7 +128,6 @@ class FlowContextModel:
                              "scripts/checks/check_ml.py train-windows")
         return cls(**blob)
 
-    # -------------------------------------------------------------- inference
     def context_matrix(self, flows: pd.DataFrame
                        ) -> tuple[pd.DataFrame, np.ndarray]:
         """The exact context frame and design matrix the detectors score."""
@@ -192,16 +160,10 @@ class FlowContextModel:
         return out
 
     def score(self, flows: pd.DataFrame) -> list[Alert]:
-        """Alert every (flow, class) whose p >= the class's tuned threshold.
+        """Alert every (flow, class) whose probability clears its tuned threshold.
 
-        There is no operator threshold here on purpose: these are the
-        per-class values tuned on the held-out slice, and a hand-set override
-        would bypass the precision gate that disabled a class in the first
-        place.
-
-        Classes whose tuning slice could not reach precision>=0.5 were stored
-        WITHOUT a threshold and do not alert here (their models still back
-        predict_proba/threat_proba for ranking and analysis).
+        Thresholds come from the held-out slice, and a class without one stays
+        silent. An operator override would bypass that gate.
         """
         ctx, X = self.context_matrix(flows)
         return self.score_matrix(ctx, X)
@@ -272,7 +234,6 @@ def _p(row: pd.Series, c: str) -> int | None:
         return None
 
 
-# --------------------------------------------------------------------- training
 def _log(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
@@ -366,14 +327,10 @@ class _SelfCheckFailed(RuntimeError):
 
 
 def _tune_threshold(y_true: np.ndarray, p: np.ndarray) -> tuple[float | None, dict]:
-    """Max-F1 threshold under a HARD precision>=0.5 gate (returns threshold,
-    diagnostics).
+    """Return the best F1 threshold that still meets precision >= 0.5.
 
-    Contract: the returned threshold satisfies precision>=0.5 on this slice,
-    or is None when NO operating point does. The previous silent max-F1
-    fallback broke the contract and put a P=0.0103 bot operating point into
-    production (19,891 junk alerts on the demo slice). Diagnostics always
-    report the best the curve can do, so a disabled channel stays visible.
+    Returns None when no point meets the gate. Diagnostics always report the
+    best F1 point, so a disabled class stays visible.
     """
     from sklearn.metrics import precision_recall_curve
 
@@ -481,7 +438,6 @@ def train_windows(flows_parquets: list[str | Path],
         per_class[cls] = {"threshold": (round(thr, 4) if thr is not None else None),
                           **diag}
 
-    # ---- protocol A: per-class metrics on the untouched test split ----------
     te_all = pd.concat([te for _, te in tests], ignore_index=True)
     te_days = [d for d, te in tests for _ in range(len(te))]
     Xte, _ = _matrix(te_all, medians)
@@ -562,7 +518,6 @@ def train_windows(flows_parquets: list[str | Path],
                         "n": int(g["pred"].sum()), "fp": fp}
         return out
 
-    # ---- protocol B: leave-one-day-out for ddos (binary, strict) ------------
     loso: dict[str, dict] = {}
     ddos_days = [d for d, ctx in day_ctx.items()
                  if (ctx["__class"] == "ddos").sum() >= 1000]

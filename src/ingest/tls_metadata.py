@@ -1,17 +1,7 @@
-"""Extract metadata-only fingerprints from a packet capture.
+"""Extract JA3, JA3S, JA4, and JA4S metadata from packet captures.
 
-The reader touches only fields the protocols expose in the clear:
-
-* TLS handshake records. ClientHello and ServerHello are plaintext by design,
-  so JA3, JA3S, JA4 and JA4S can be computed without keys or payload access.
-* QUIC long headers. Version, connection IDs, packet type, packet sizes and
-  arrival gaps are unprotected. QUIC Initial payloads are encrypted and are
-  deliberately not decrypted here.
-
-No application data, TLS application records, or QUIC Initial payloads are
-read. The output is JSON-lines shaped for the TLS detector and for direct
-inspection of QUIC header metadata.
-"""
+Only cleartext handshake fields and QUIC long headers are read. Application
+data and QUIC Initial payloads are never decrypted."""
 from __future__ import annotations
 
 import argparse
@@ -57,7 +47,6 @@ _QUIC_V1_TYPES = {0: "Initial", 1: "0-RTT", 2: "Handshake", 3: "Retry"}
 _QUIC_V2_TYPES = {0: "Retry", 1: "Initial", 2: "0-RTT", 3: "Handshake"}
 
 
-# --------------------------------------------------------------------- bytes
 def _u16(data: bytes, off: int) -> int:
     if off + 2 > len(data):
         raise ValueError("truncated 16-bit field")
@@ -333,7 +322,6 @@ def parse_server_hello(body: bytes) -> dict:
     }
 
 
-# ---------------------------------------------------------------------- tcp
 def _conn_key(src_ip: str, src_port: int, dst_ip: str,
               dst_port: int) -> tuple:
     a, b = (src_ip, src_port), (dst_ip, dst_port)
@@ -438,7 +426,6 @@ class _TlsSession:
     client_ts: float = 0.0
 
 
-# ---------------------------------------------------------------------- quic
 def _varint(data: bytes, off: int) -> tuple[int | None, int]:
     if off >= len(data):
         return None, off
@@ -581,7 +568,6 @@ class _QuicFlow:
         }
 
 
-# -------------------------------------------------------------------- reader
 class _Extractor:
     def __init__(self) -> None:
         self.streams: dict[tuple, _Dir] = {}

@@ -301,17 +301,11 @@ def test_pinned_models_replay_end_to_end(tmp_path, monkeypatch):
 
 
 def test_every_asset_the_ui_references_is_served(tmp_path, monkeypatch):
-    """The wall is the judge's first screen, and one typoed `href` ships it
-    blank: the HTML answers 200 while the stylesheet and module behind it 404,
-    which no Python assertion can see. So follow the references the shipped
-    pages actually make and require each one to resolve over HTTP.
+    """Every asset the wall references must resolve over HTTP.
 
-    `/` is the home page and `/status` the service board; the bundle lives in
-    the same tree the static mount already walks, so a chunk referenced as
-    `/assets/…` resolves or the walk says so. Only `href`/`src` are followed:
-    the bundle's own string literals are not references, and `dom.js` is
-    imported at build time rather than fetched at run time, so no page link can
-    prove it.
+    A typo in href or src leaves the page blank while the HTML still returns
+    200. Follow links and imports from the served pages and require each to
+    load.
     """
     import posixpath
     import re
@@ -341,15 +335,10 @@ def test_every_asset_the_ui_references_is_served(tmp_path, monkeypatch):
 
 
 def test_the_wall_shell_always_revalidates(tmp_path, monkeypatch):
-    """`no-cache` is the only thing between a judge and a stale wall.
+    """HTML shells must revalidate; hashed chunks must not.
 
-    StaticFiles sends ETag without Cache-Control, so a warm disk cache keeps
-    handing out the previous index after a rebuilt bundle, which is exactly the
-    failure the header exists to prevent. The mount answers `/index.html` as
-    readily as the route serving the same bytes at `/`, so every spelling of
-    both pages has to revalidate. The chunks deliberately do not: Vite names
-    them after their own bytes, so a new build is a new URL and a conditional
-    request per chunk buys nothing.
+    Without no-cache a rebuilt bundle leaves a stale wall. Vite names chunks
+    by content, so caching them is safe.
     """
     import re
 

@@ -1,27 +1,9 @@
-"""Stream flow-export records (Argus, nfdump, goflow2) as canonical records.
+"""Stream Argus, nfdump, and goflow2 exports as canonical records.
 
-These are the source formats a NetFlow/IPFIX/sFlow deployment hands over when
-there is no capture to re-read:
-
-  * Argus CSV (`ra -c ,`), including the CTU-13 `.binetflow` export;
-  * nfdump CSV (`nfdump -o csv`), with or without its header row;
-  * goflow2 JSON, one object per line (a top-level JSON array is accepted for
-    small files).
-
-Every reader emits exactly `schema.FLOW_FIELDS`, like `table_reader` and
-`pcap_reader`. A flow export is not a packet capture, so three limits are
-kept explicit instead of guessed:
-
-  * flags: NetFlow/IPFIX/Argus expose connection state or a final TCP flag set,
-    not per-packet counts, so the six flag fields stay null;
-  * direction: nfdump and goflow2 publish one counter pair for the whole flow,
-    so the total goes to the forward side and backward stays zero; Argus rows
-    with SrcPkts/DstPkts (or SrcBytes/DstBytes) are split where published;
-  * timing: export records carry start/duration, not per-packet timestamps, so
-    the 26 IAT/length statistics stay null.
-
-A malformed row is skipped and counted, never allowed to abort a run.
-"""
+These formats expose connection state rather than per-packet flags, publish
+one counter pair for the whole flow, and carry start/duration instead of
+packet timestamps. The unavailable fields stay null. A malformed row is
+skipped and counted."""
 from __future__ import annotations
 
 import csv
@@ -48,9 +30,7 @@ from .schema import (
 
 FLOW_SUFFIXES = {".csv", ".json", ".jsonl", ".ndjson", ".binetflow"}
 
-# --------------------------------------------------------------------------- #
 # Format detection: a .csv can be a CIC table, an Argus export or nfdump.
-# --------------------------------------------------------------------------- #
 
 _DATE = re.compile(r"^\d{4}[-/]\d{1,2}[-/]\d{1,2}[ T]\d{1,2}:\d{2}:\d{2}")
 
@@ -117,9 +97,7 @@ def detect_format(path: Path) -> str | None:
         return sniff_csv_format(path)
     return None
 
-# --------------------------------------------------------------------------- #
 # Shared record construction
-# --------------------------------------------------------------------------- #
 
 
 def _bump(stats: dict | None, key: str, n: int = 1) -> None:
@@ -200,9 +178,7 @@ def _record(*, src_ip, src_port, dst_ip, dst_port, protocol, timestamp,
     })
     return rec
 
-# --------------------------------------------------------------------------- #
 # Argus CSV (ra -c ,)
-# --------------------------------------------------------------------------- #
 
 _ARGUS = {
     "starttime": "timestamp", "start": "timestamp",
@@ -287,9 +263,7 @@ def stream_argus(path: Path, *, limit: int | None = None,
             if limit is not None and emitted >= limit:
                 return
 
-# --------------------------------------------------------------------------- #
 # nfdump CSV
-# --------------------------------------------------------------------------- #
 
 _NFDUMP = {
     "ts": "timestamp", "te": "end", "td": "duration_s", "pr": "protocol",
@@ -387,9 +361,7 @@ def stream_nfdump(path: Path, *, limit: int | None = None,
             if limit is not None and emitted >= limit:
                 return
 
-# --------------------------------------------------------------------------- #
 # goflow2 JSON
-# --------------------------------------------------------------------------- #
 
 
 def _json_objects(path: Path, stats: dict | None):
