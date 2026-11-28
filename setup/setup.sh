@@ -48,7 +48,7 @@ ok()   { printf '\033[1;32m  ✓ %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31m  ✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
-# --- 1. find python ----------------------------------------------------------
+# Find a usable Python.
 # The wheelhouse is built for CPython 3.11 (README §Offline bundle), so when
 # --offline is requested the interpreter MUST be 3.11 (any launcher name -
 # on Windows versioned exes are often not on PATH, so also probe `python`).
@@ -64,7 +64,7 @@ find_python() {
   return 1
 }
 
-# --- 2/3. create venv + install ----------------------------------------------
+# Create the venv and install dependencies.
 if [ "$CHECK_ONLY" = "1" ]; then
   [ -x "$PY_BIN" ] || die "no venv found at $VENV, run: bash setup/setup.sh"
 else
@@ -127,7 +127,7 @@ else
   fi
 fi
 
-# --- 4. verify ----------------------------------------------------------------
+# Verify the environment.
 say "Verifying the toolchain imports"
 "$PY_BIN" - <<'EOF' || die "import verification failed"
 import importlib.util
