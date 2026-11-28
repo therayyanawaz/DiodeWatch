@@ -462,16 +462,10 @@ _HELP_TIPS = [
 
 
 def test_the_wall_prints_every_caveat_its_help_buttons_carry():
-    """Seventeen help buttons carry the wall's honesty, and dropping one drops
-    the caveat with it.
+    """Every help tooltip must appear verbatim in the wall.
 
-    Each tooltip says what a number is NOT: that the diode counters can be
-    "not observed" rather than zero, that a capacity figure is a deployment
-    rating, that the quality table is out-of-sample only. Those sentences are
-    the difference between a judge reading a panel correctly and reading it into
-    something it never claimed, so the wall must print every one of them in the
-    same words. Compared as the DOM reads it: JSX folds a wrapped line into a
-    single space, so both sides are whitespace-collapsed.
+    A missing tip hides a caveat the panel relies on. Compare whitespace
+    collapsed because JSX folds wrapped lines.
     """
     # pinned: the set is the wall's caveat inventory, not an accident of a regex
     assert len(_HELP_TIPS) == 17, len(_HELP_TIPS)
@@ -483,13 +477,10 @@ def test_the_wall_prints_every_caveat_its_help_buttons_carry():
 
 
 def test_the_wall_renders_every_panel_its_stylesheet_lays_out():
-    """The wall's panels are a claim about markup, so pin them as markup.
+    """Pin the panel classes the stylesheet and screen readers rely on.
 
-    A component that exists in the tree but never reaches the DOM is invisible
-    either way. Each class name below is a contract `static/css/app.css` lays
-    out and a screen reader inherits, matched as one whole token because a card
-    carries its own class beside it. Also pinned: the wall's two canvases and
-    the ten rows a judge reads on the service board.
+    A component absent from the DOM is invisible. Match whole class tokens and
+    check the canvases and service rows.
     """
     import re
 

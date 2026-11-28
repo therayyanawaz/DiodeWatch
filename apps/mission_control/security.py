@@ -1,29 +1,9 @@
-"""The wall's trust boundary: response hardening and an optional bearer token.
+"""Response hardening, host checks, and the optional bearer token.
 
-The server binds loopback by default, which is the right default for a demo on
-one machine but not a security boundary on its own: any page the browser loads
-can reach 127.0.0.1, so a stray tab can start a replay, stop one, or read the
-evidence store the wall is displaying. Three protections, deliberately separate:
-
-  * **Headers on every response.** A strict CSP means the wall can only execute
-    its own bundle, and `frame-ancestors 'none'` means no page can wrap it.
-    These cost nothing and apply whether or not a token is configured.
-
-  * **A host allowlist, a 1 MiB body cap and API rate limits** in the adjacent
-    `limits.py`: a foreign Host is a 400, an oversized body is a 413, and a
-    scripted replay loop spends its 12 write slots per minute and then gets 429.
-
-  * **A bearer token for the API and the live socket, when one is configured.**
-    `DIODE_WALL_TOKEN` (or `--token`) turns every `/api` route into a 401 without
-    it, and refuses the `/ws/live` handshake, which carries the same alerts over
-    a channel HTTP middleware never inspects. Binding to a
-    non-loopback interface requires a token: `startup_guard` refuses to start
-    otherwise, because an unauthenticated wall on a shared network lets anyone
-    who can reach the port drive and read the capture.
-
-The browser client does not send the token, on purpose: a token pasted into a
-page is a token in a page. A token-protected wall is driven through the API (the
-launchers, the CLI, `curl -H`), and `docs/dashboard.md` says so.
+Loopback is the default, but any page can reach 127.0.0.1, so a stray tab can
+drive the replay or read the evidence store. Headers, the limits in
+`limits.py`, and a token for the API and `/ws/live` cover that. A non-loopback
+bind requires a token; the browser client never holds one.
 """
 from __future__ import annotations
 

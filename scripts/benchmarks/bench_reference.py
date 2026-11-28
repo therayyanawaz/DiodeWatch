@@ -8,7 +8,7 @@ that is what this measures:
   * and, when `--ours` is given, the same two figures for DiodeWatch on the same
     capture, so the operator sees both on their own hardware.
 
-It deliberately does **not** compute precision, recall or an F1 against our
+It does **not** compute precision, recall or an F1 against our
 labels. Two tools alert on different things (a rule set fires on a signature, a
 window ensemble fires on a window) and lining those up requires a mapping
 nobody has validated. A number produced from a guessed mapping is worse than no

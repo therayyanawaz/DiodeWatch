@@ -1,10 +1,7 @@
-"""Backup, vacuum and retention do their jobs and report honestly.
+"""Backup, vacuum, and retention behave correctly.
 
-The bar for a backup here is higher than "a file appeared": the copy must
-verify with its ledger, a tampered source must produce a backup that admits
-it, and retention must move stamped families whole, never a db without its
-anchor. Row deletion is deliberately absent, the chain makes it impossible to
-do honestly.
+A backup must verify with its ledger, a tampered source must produce a backup
+that admits it, and retention moves stamped families with their anchor.
 """
 from __future__ import annotations
 

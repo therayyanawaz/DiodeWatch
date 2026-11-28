@@ -123,7 +123,7 @@ async def _revalidate_ui_assets(request, call_next):
     StaticFiles emits ETag/Last-Modified but no Cache-Control, so a fresh disk
     cache would mask an edited stylesheet, a rebuilt bundle or a replaced wall
     index. `no-cache` forces the conditional request on every load (cheap 304s).
-    The bundle's chunks deliberately miss this: Vite names them after their own
+    The bundle's chunks skip this: Vite names them after their own
     bytes, so a rebuilt client is a different URL and cannot be served stale."""
     response = await call_next(request)
     path = request.url.path

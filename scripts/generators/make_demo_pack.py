@@ -216,7 +216,7 @@ def beacon_packets(events: list[dict]) -> list:
     That is the shape the beacon model learned from CTU-13 (folded
     fwd_bytes_mean ~ 70 B): with folded forward bytes over ~80 B the model
     reads the pair as ordinary TLS traffic, so payload-bearing check-ins are
-    deliberately avoided here.
+    left out here.
     """
     pkts: list = []
     for ev in events:

@@ -118,7 +118,7 @@ def diode_status(path: Path | None = None) -> dict | None:
 def evidence_chain_head(db: Path | None = None) -> dict | None:
     """Head of the tamper-evident alert-evidence chain (if a store exists).
 
-    The db itself is a moving file, so it is deliberately absent from the
+    The db itself is a moving file, so it is absent from the
     hashed categories; what gets sealed instead is the chain HEAD, the link
     count and the hash of the append-only ledger, the three values that make
     a later rewrite of that db detectable.

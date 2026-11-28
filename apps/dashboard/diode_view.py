@@ -1,20 +1,8 @@
-"""The one Streamlit renderer of the diode proof status.
+"""Render the diode proof panel for both Streamlit surfaces.
 
-Both Streamlit surfaces show this panel: the dashboard's Diode Proof tab
-(`apps/dashboard/app.py`) and the standalone page
-(`DIODE_DASHBOARD_ALLOW_ANONYMOUS=1 streamlit run
-apps/dashboard/diode_panel.py`; both pass `apps.dashboard.auth` first). Each
-used to carry its own
-copy of the banner, the four counters and the closing paragraph, which is how
-a honesty gate fixed in one file stayed broken in the other, printing
-`Outbound connections 0` beside an honest `Outbound bytes not observed`.
-One renderer, one set of gates, both AppTests lock it.
-
-`status` is a `ProofReader.read()` result. The file is written by the host it
-attests, so `assess()` owns the verdict and nothing here may upgrade it: the
-banner prints the verdict it was given, a count only renders as a number when
-the kernel exposed a socket table, and a byte total only renders when the
-monitor measured one.
+`assess()` owns the verdict because the status file is written by the host it
+attests. A count renders only when the kernel exposed a socket table, and a
+byte total only when the monitor measured one.
 """
 from __future__ import annotations
 

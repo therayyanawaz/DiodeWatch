@@ -120,7 +120,7 @@ LABEL_MAPS: dict[str, dict[str, str]] = {
 }
 
 # Permitted (class_of(label), canonical) pairs across LABEL_MAPS, with the
-# reason each pair matches or deliberately differs. tests/detectors/test_labels.py
+# reason each pair matches or intentionally differs. tests/detectors/test_labels.py
 # walks every map entry against this table: a new/edited mapping whose pair
 # is absent fails the suite until the change is documented HERE.
 RELATIONSHIP: dict[tuple[str | None, str], str] = {

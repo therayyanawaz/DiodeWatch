@@ -134,7 +134,7 @@ DOC_PY_PATH = re.compile(r"(?<![\w.\-/])(?:[\w.\-]+/)+[\w.\-]+\.py")
 # command that cannot run, copied straight into a terminal by an operator.
 COMMAND_SURFACES = SURFACES + ["src/**/*.py", "scripts/**/*.py",
                                "apps/**/*.py"]
-# this file's own examples are deliberately abstract (`python -m scripts.x.y`)
+# this file's own examples stay abstract (`python -m scripts.x.y`)
 COMMAND_EXEMPT = {"scripts/checks/check_claims.py"}
 
 # Contract 6: a surface must point at the repository this code is actually in.
