@@ -4,20 +4,14 @@
 Extends scripts/fetch/download_ml_corpora.py (CIC-IDS2017, 5x CTU-13, DGA,
 Umbrella) with every remaining corpus the evaluation axis references:
 
-  * CIC-DDoS2019, ALL attack days, both collection dates (01-12: 11 files,
-    03-11: 7 files), HF baalajimaestro mirror (per-day CSVs incl. Syn.csv,
-    the Sep-2026 zero-shot corpus) -> data/raw/ddos2019/
-  * CSE-CIC-IDS2018, ALL 10 TrafficForML days (HF bencorn mirror of the
-    official CICFlowMeter exports) -> data/raw/ids2018/
-  * UNSW-NB15, training-set.csv + feature doc (HF Mouwiya mirror; the
-    testing-set.csv is not hosted on this mirror) -> data/raw/unsw/
-  * CTU-13, the 8 remaining scenarios (44-50, 54), same mcfp host + path
-    scheme as the 5 pinned in download_ml_corpora.py (dir listings verified
-    2026-09-16) -> data/raw/ctu13/
+  * CIC-DDoS2019, ALL attack days, both collection dates (01-12: 11 files, 03-11: 7 files), HF baalajimaestro mirror (per-day CSVs incl.
+    Syn.csv, the Sep-2026 zero-shot corpus) -> data/raw/ddos2019/
+  * CSE-CIC-IDS2018, ALL 10 TrafficForML days (HF bencorn mirror of the official CICFlowMeter exports) -> data/raw/ids2018/
+  * UNSW-NB15, training-set.csv + feature doc (HF Mouwiya mirror; the testing-set.csv is not hosted on this mirror) -> data/raw/unsw/
+  * CTU-13, the 8 remaining scenarios (44-50, 54), same mcfp host + path scheme as the 5 pinned in download_ml_corpora.py (dir listings verified 2026-09-16) -> data/raw/ctu13/
 
-Every file is pinned (URL recorded in data/raw/manifest.json with SHA256
-after download); existing non-empty files are skipped, so re-runs are
-resumable. Corpora are NEVER committed (data/ is git-ignored).
+Every file is pinned (URL recorded in data/raw/manifest.json with SHA256 after download); existing non-empty files are skipped, so re-runs are resumable.
+Corpora are NEVER committed (data/ is git-ignored).
 
 Usage:
     python scripts/fetch/download_transfer_corpora.py            # everything missing
@@ -137,8 +131,7 @@ def main() -> int:
         dest = RAW / rel
         if dest.exists() and dest.stat().st_size > 0:
             print(f"[skip] {rel} (exists)", flush=True)
-            # Preserve an existing pin; a missing one (older script
-            # revision) is backfilled from the file, mtime as fetch time.
+            # Preserve an existing pin; a missing one (older script revision) is backfilled from the file, mtime as fetch time.
             manifest.setdefault(rel, {
                 "url": url,
                 "sha256": sha256_of(dest),

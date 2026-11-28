@@ -94,8 +94,7 @@ def test_registry_is_consistent():
     assert ACTIVE_NAMES[0] == "flow_id"
     assert "tls_ja3" not in ACTIVE_NAMES
     assert "dns_nxdomain_rate" in FUTURE_NAMES
-    # iat/pktlen were declared-future until ingest could measure them; the
-    # burst-split family still is (see specs.active_idle_* for why).
+    # iat/pktlen were declared-future until ingest could measure them; the burst-split family still is (see specs.active_idle_* for why).
     assert "iat_us_mean" in ACTIVE_NAMES
     assert "iat_*" not in FUTURE_NAMES
     assert "active_idle_*" in FUTURE_NAMES
@@ -121,8 +120,7 @@ def test_engine_synthesizes_proto_when_column_absent():
 def test_engine_passes_timing_and_size_stats_through():
     """Ingest measures them, the engine carries them unchanged.
 
-    Absent means NaN, never 0: a source that publishes no per-packet timing must
-    not read as a flow of perfectly evenly-spaced packets.
+    Absent means NaN, never 0: a source that publishes no per-packet timing must not read as a flow of perfectly evenly-spaced packets.
     """
     flows = flows_df()
     for col in ("iat_us_mean", "iat_us_std", "fwd_len_min", "bwd_len_std"):

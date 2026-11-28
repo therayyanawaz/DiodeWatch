@@ -7,21 +7,12 @@
 
 Produces, fully offline (stdlib only):
 
-* ``attestation.json``, machine-verifiable manifest: git commit + dirty
-  state, SHA-256 of every ``src/**/*.py`` / ``apps/**/*.py`` / ``scripts/*.py`` file, every
-  ``models/*.joblib`` artifact, every pinned ``results/**/*.json`` metric
-  file, ``requirements.txt``, the diode status JSON (if present), and the
-  evidence-chain head of the alert store (if present). The manifest is
-  itself sealed by a ``manifest_hash`` over the sorted canonical form, and
-  each entry records size + sha256 so ``--verify`` can pinpoint exactly
-  which file changed.
-* ``ATTESTATION.md``, the human-readable rendering a judge can read
-  without any tooling, including re-verification commands.
+* ``attestation.json``, machine-verifiable manifest: git commit + dirty state, SHA-256 of every ``src/**/*.py`` / ``apps/**/*.py`` / ``scripts/*.py`` file, every ``models/*.joblib`` artifact, every pinned ``results/**/*.json`` metric file, ``requirements.txt``, the diode status JSON (if present), and the evidence-chain head of the alert store (if present).
+  The manifest is itself sealed by a ``manifest_hash`` over the sorted canonical form, and each entry records size + sha256 so ``--verify`` can pinpoint exactly which file changed.
+* ``ATTESTATION.md``, the human-readable rendering a judge can read without any tooling, including re-verification commands.
 
-``--verify`` recomputes every hash and exits 0 only when the bundle still
-matches the working tree byte-for-byte; it prints the first mismatch
-otherwise. No signing keys, no network: integrity here means "the reviewed
-bytes are the shipped bytes", reproducible by anyone with the repo.
+``--verify`` recomputes every hash and exits 0 only when the bundle still matches the working tree byte-for-byte; it prints the first mismatch otherwise.
+No signing keys, no network: integrity here means "the reviewed bytes are the shipped bytes", reproducible by anyone with the repo.
 """
 from __future__ import annotations
 
@@ -94,9 +85,7 @@ def git_state() -> dict:
 def diode_status(path: Path | None = None) -> dict | None:
     """The diode monitor's last snapshot, plus the verdict computed over it.
 
-    The JSON is read as an allegation written by the host it attests, so the
-    bundle records what `assess()` makes of it, never `mode`/`outbound_bytes`
-    on their own, which a hand-edited file can set to anything.
+    The JSON is read as an allegation written by the host it attests, so the bundle records what `assess()` makes of it, never `mode`/`outbound_bytes` on their own, which a hand-edited file can set to anything.
     """
     p = path or (REPO_ROOT / "data" / "diode_status.json")
     if not p.exists():
@@ -118,10 +107,7 @@ def diode_status(path: Path | None = None) -> dict | None:
 def evidence_chain_head(db: Path | None = None) -> dict | None:
     """Head of the tamper-evident alert-evidence chain (if a store exists).
 
-    The db itself is a moving file, so it is absent from the
-    hashed categories; what gets sealed instead is the chain HEAD, the link
-    count and the hash of the append-only ledger, the three values that make
-    a later rewrite of that db detectable.
+    The db itself is a moving file, so it is absent from the hashed categories; what gets sealed instead is the chain HEAD, the link count and the hash of the append-only ledger, the three values that make a later rewrite of that db detectable.
     """
     try:
         from src.alerts.store import verify_chain

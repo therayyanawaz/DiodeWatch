@@ -1,25 +1,16 @@
 """Full-corpus ("max") evaluation over every pinned flow corpus.
 
-`bench_transfer.py` scores one hand-picked file per corpus and holds the whole
-frame in memory. This driver walks every pinned file, streams CSVs in chunks,
-attributes rule alerts with vectorized entity masks, and scores the gated ML
-ensemble on the first N contiguous flows of each file (the same 200k cap the
-ensemble already applies). It writes per-file and per-family aggregates.
+`bench_transfer.py` scores one hand-picked file per corpus and holds the whole frame in memory.
+This driver walks every pinned file, streams CSVs in chunks, attributes rule alerts with vectorized entity masks, and scores the gated ML ensemble on the first N contiguous flows of each file (the same 200k cap the ensemble already applies).
+It writes per-file and per-family aggregates.
 
 This driver stays separate from the transfer bench for these reasons:
 
-* a channel is reported NOT EVALUABLE, never approximated, when the export
-  lacks the columns it needs: CSE-CIC-IDS2018 has no identity columns, and the
-  CTU-13 NetFlow export has no TCP flags and no directional counters;
-* chunk boundaries restart the window canvas and the entity-attribution scope,
-  so a window straddling a seam can differ from a globally bucketed one. The
-  seam cost is disclosed with the chunk size and never counted as detector
-  behaviour;
-* labels absent from the corpus map are counted and reported per file (the
-  transfer bench folds them into benign, which is why the UNSW-NB15 map lists
-  every attack family explicitly instead of leaving them absent);
-* every ML number carries its sample size: the first `--ml-rows` contiguous
-  flows per file, never the whole corpus.
+* a channel is reported NOT EVALUABLE, never approximated, when the export lacks the columns it needs: CSE-CIC-IDS2018 has no identity columns, and the CTU-13 NetFlow export has no TCP flags and no directional counters;
+* chunk boundaries restart the window canvas and the entity-attribution scope, so a window straddling a seam can differ from a globally bucketed one.
+  The seam cost is disclosed with the chunk size and never counted as detector behaviour;
+* labels absent from the corpus map are counted and reported per file (the transfer bench folds them into benign, which is why the UNSW-NB15 map lists every attack family explicitly instead of leaving them absent);
+* every ML number carries its sample size: the first `--ml-rows` contiguous flows per file, never the whole corpus.
 
 Usage:
     python -m scripts.benchmarks.bench_corpora --jobs 4
@@ -127,10 +118,8 @@ def _pick(df: pd.DataFrame, names: tuple[str, ...], default):
 def _epoch_seconds(df: pd.DataFrame) -> pd.Series:
     """Flow start time in epoch seconds, NaN where unusable.
 
-    `build_windows` drops NaN timestamps and counts them; a fabricated spread
-    would invent window structure, so only a real clock is used here. The
-    transfer bench falls back to a synthetic spread for the selftest corpus;
-    real corpora always carry a timestamp column.
+    `build_windows` drops NaN timestamps and counts them; a fabricated spread would invent window structure, so only a real clock is used here.
+    The transfer bench falls back to a synthetic spread for the selftest corpus; real corpora always carry a timestamp column.
     """
     if "ts_epoch" in df.columns:
         return _numeric(df["ts_epoch"])
@@ -138,9 +127,7 @@ def _epoch_seconds(df: pd.DataFrame) -> pd.Series:
         return pd.Series(np.nan, index=df.index)
     raw = df["timestamp"]
     ts = pd.to_datetime(raw, errors="coerce", utc=True, format="mixed")
-    # Subtract a fixed epoch instead of casting to int64: parquet stores
-    # datetime64[us], so an int64 cast is NOT nanoseconds and dividing by 1e9
-    # silently produced epoch/1000 (window structure still looked plausible).
+    # Subtract a fixed epoch instead of casting to int64: parquet stores datetime64[us], so an int64 cast is NOT nanoseconds and dividing by 1e9 silently produced epoch/1000 (window structure still looked plausible).
     epoch = (ts - pd.Timestamp("1970-01-01", tz="UTC")).dt.total_seconds()
     return epoch.astype("float64")
 
@@ -148,12 +135,8 @@ def _epoch_seconds(df: pd.DataFrame) -> pd.Series:
 def canonical_frame(df: pd.DataFrame, name: str, offset: int) -> tuple[pd.DataFrame, bool]:
     """Build the unified canonical record from an already-normalized chunk.
 
-    Identity-less corpora get the same deterministic stand-ins the transfer
-    bench uses (`10.200.x.y` / `93.184.0.z`); they are only ever consumed by
-    the per-flow ML channel, because the rules channel refuses to run without
-    real identity. Corpora with no capture clock (UNSW-NB15) get a synthetic
-    10 ms/flow clock, mirroring the transfer bench, and the caller records that
-    the window context is ordered by row, not by capture time.
+    Identity-less corpora get the same deterministic stand-ins the transfer bench uses (`10.200.x.y` / `93.184.0.z`); they are only ever consumed by the per-flow ML channel, because the rules channel refuses to run without real identity.
+    Corpora with no capture clock (UNSW-NB15) get a synthetic 10 ms/flow clock, mirroring the transfer bench, and the caller records that the window context is ordered by row, not by capture time.
     """
     n = len(df)
     idx = np.arange(offset, offset + n)
@@ -176,8 +159,7 @@ def canonical_frame(df: pd.DataFrame, name: str, offset: int) -> tuple[pd.DataFr
     synthetic_clock = bool(ts.isna().all())
     if synthetic_clock:
         ts = pd.Series(1_499_268_000.0 + 0.01 * idx, index=df.index)
-        # the ML channel rebuilds ts_epoch from this ISO string when the feature
-        # frame drops the float column, so the clock has to exist as text too
+        # the ML channel rebuilds ts_epoch from this ISO string when the feature frame drops the float column, so the clock has to exist as text too
         flows["timestamp"] = (pd.to_datetime(ts, unit="s")
                               .dt.strftime("%Y-%m-%dT%H:%M:%S.%f"))
     else:
@@ -203,12 +185,8 @@ def canonical_frame(df: pd.DataFrame, name: str, offset: int) -> tuple[pd.DataFr
 def blank_mask(df: pd.DataFrame) -> pd.Series:
     """Rows with no value in any column: CSV padding, not unlabelled traffic.
 
-    Measured over the whole chunk rather than a few named columns, because
-    column selection only keeps the columns a channel consumes, and a row is
-    padding exactly when nothing at all was written. The CIC-IDS2017
-    Thursday-Morning export carries 288,602 such rows (458,968 rows for 170,366
-    flows); counted as flows they would enter the benign denominator as silent
-    true negatives, so they are dropped and reported separately.
+    Measured over the whole chunk rather than a few named columns, because column selection only keeps the columns a channel consumes, and a row is padding exactly when nothing at all was written.
+    The CIC-IDS2017 Thursday-Morning export carries 288,602 such rows (458,968 rows for 170,366 flows); counted as flows they would enter the benign denominator as silent true negatives, so they are dropped and reported separately.
     """
     return df.isna().all(axis=1)
 
@@ -216,15 +194,12 @@ def blank_mask(df: pd.DataFrame) -> pd.Series:
 def label_truth(df: pd.DataFrame, family: str, label_map: dict) -> tuple[np.ndarray, dict]:
     """Map the corpus label column onto the canonical axis.
 
-    UNSW-NB15 carries a binary `label` plus the multi-class `attack_cat`; the
-    latter is what the canonical axis needs (a binary 0/1 split cannot tell a
-    DoS from a fuzzer). Every other corpus uses `label`.
+    UNSW-NB15 carries a binary `label` plus the multi-class `attack_cat`; the latter is what the canonical axis needs (a binary 0/1 split cannot tell a DoS from a fuzzer).
+    Every other corpus uses `label`.
 
-    A label absent from the map becomes 'unmapped', never benign. Otherwise an
-    attack family the register has never seen would enter the benign
-    denominator as a true negative and turn detector hits into false positives.
-    Rows mapped to 'unmapped' are truth we cannot score: they stay in the
-    alert/context computation but are excluded from every metric.
+    A label absent from the map becomes 'unmapped', never benign.
+    Otherwise an attack family the register has never seen would enter the benign denominator as a true negative and turn detector hits into false positives.
+    Rows mapped to 'unmapped' are truth we cannot score: they stay in the alert/context computation but are excluded from every metric.
     """
     if family == "unsw-nb15" and "attack_cat" in df.columns:
         raw = df["attack_cat"]
@@ -303,9 +278,7 @@ class Counts:
         f1s = [v["f1"] for v in per_class.values() if v["support"]]
         macro = round(sum(f1s) / len(f1s), 6) if f1s else None
         n_benign = self.support.get("benign", 0)
-        # benign FPR = benign flows predicted as another class; for the benign
-        # class that is its false-negative count, not its false-positive count
-        # (p==benign with y!=benign, which is an attack called benign).
+        # benign FPR = benign flows predicted as another class; for the benign class that is its false-negative count, not its false-positive count (p==benign with y!=benign, which is an attack called benign).
         fp_benign = self.support.get("benign", 0) - self.tp.get("benign", 0)
         fpr = fp_benign / n_benign if n_benign else None
         return {
@@ -337,9 +310,7 @@ def counts_from_dict(d: dict) -> Counts:
 def _select_columns(path: Path) -> tuple[list[str], bool]:
     """Original header names whose normalized form is a canonical field.
 
-    Reading 88 CIC columns to use 20 of them both wastes memory and forces
-    object dtype on every column; the selection is computed from the header
-    only (or the parquet schema)."""
+    Reading 88 CIC columns to use 20 of them both wastes memory and forces object dtype on every column; the selection is computed from the header only (or the parquet schema)."""
     if path.suffix == ".parquet":
         try:
             import pyarrow.parquet as pq
@@ -434,9 +405,7 @@ def evaluate_file(job: dict) -> dict:
                 take = min(job["ml_rows"] - sum(len(f) for f in ml_frames), len(flows))
                 if take > 0:
                     sub = flows.iloc[:take]
-                    # add_window_context drops rows without a usable clock, so
-                    # they must leave the truth row too; keeping 200,000 truth
-                    # labels against 199,992 predictions misaligned silently.
+                    # add_window_context drops rows without a usable clock, so they must leave the truth row too; keeping 200,000 truth labels against 199,992 predictions misaligned silently.
                     ok = sub["ts_epoch"].notna().to_numpy()
                     if not ok.all():
                         n_ml_no_clock += int((~ok).sum())

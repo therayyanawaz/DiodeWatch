@@ -8,9 +8,7 @@ markdown link targets, and a link is only broken for the reader who follows it
 happens. The same class covers a link to a directory that was renamed and an
 image that never got committed.
 
-These tests read the shipped set from git, so the answer is the same on any
-host: every tracked `*.md`, every relative link, resolved from the file that
-names it.
+These tests read the shipped set from git, so the answer is the same on any host: every tracked `*.md`, every relative link, resolved from the file that names it.
 """
 from __future__ import annotations
 
@@ -22,8 +20,8 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 
-# [text](target) and ![alt](target). The optional title is part of the syntax,
-# not of the target.
+# [text](target) and ![alt](target).
+# The optional title is part of the syntax, not of the target.
 _MD_LINK = re.compile(r"\[[^\]]*\]\(\s*([^)\s]+)(?:\s+\"[^\"]*\")?\s*\)")
 _EXTERNAL = ("http://", "https://", "mailto:", "#", "tel:")
 
@@ -91,8 +89,7 @@ def test_no_document_links_to_this_machine():
 def test_the_link_scanner_sees_what_it_claims_to(tmp_path):
     """Fail-capable: a link to a missing file is reported, an external one is not.
 
-    Without this the two tests above would pass just as happily on a scanner
-    that found nothing to check.
+    Without this the two tests above would pass just as happily on a scanner that found nothing to check.
     """
     doc = tmp_path / "doc.md"
     doc.write_text("ok: [a](present.txt)\n"

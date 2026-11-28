@@ -3,17 +3,10 @@
 
 Acceptance criteria (exit 0 = met):
 
-  1. insert THOUSANDS of real alerts into the SQLite store error-free
-     (primary corpus: the ml_engine full-day output at
-     data/slices/ml_alerts__Wednesday.jsonl, up to 50,000 ingested;
-     fallback: a deterministic synthetic set so the check still runs on a
-     machine without the corpus);
-  2. every ingested alert carries the SOC-schema fields (severity,
-     alert_id, att&ck_techniques) and re-ingestion is idempotent;
-  3. "recent" queries answer in milliseconds (recency/class/severity
-     filters over the indexed ts_epoch) and return newest-first;
-  4. a STIX 2.1 bundle exports cleanly (structural validation passes) for a
-     class-balanced subset;
+  1. insert THOUSANDS of real alerts into the SQLite store error-free (primary corpus: the ml_engine full-day output at data/slices/ml_alerts__Wednesday.jsonl, up to 50,000 ingested; fallback: a deterministic synthetic set so the check still runs on a machine without the corpus);
+  2. every ingested alert carries the SOC-schema fields (severity, alert_id, att&ck_techniques) and re-ingestion is idempotent;
+  3. "recent" queries answer in milliseconds (recency/class/severity filters over the indexed ts_epoch) and return newest-first;
+  4. a STIX 2.1 bundle exports cleanly (structural validation passes) for a class-balanced subset;
   5. OCSF 1.10.0 Detection Finding JSONL exports cleanly for the same subset;
   6. an incident report renders every evidence field and the 5-tuple.
 

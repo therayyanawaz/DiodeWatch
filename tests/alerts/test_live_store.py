@@ -1,30 +1,16 @@
 """Live web-wall evidence persistence (Priority 1 / t3).
 
 Covered:
-  * LiveEvidenceStore, the chain climbs in real time as windows absorb:
-    link count == alerts joined the feed, head changes every poll-worthy
-    window, verify-chain PASSES on the live-written db;
-  * chain-level idempotency: re-absorbing the same alerts adds ZERO links
-    and leaves the head byte-identical;
-  * ring-buffer roll-over survival: the feed trims to max_alerts but the
-    chain (and its verifiability) keeps every stored link;
-  * degrade-to-ring-buffer: a poisoned store path flips `degraded`, keeps
-    the feed alive, and reports the reason, never a faked chain;
-  * SessionStore split (take_fresh/extend/extend_alerts) preserves the
-    old absorb/absorb_alerts behavior exactly (counters, timeline, trim);
-  * the threat headline: `max_severity` is raised at the absorb funnel, so a
-    trimmed feed cannot understate it and a schema-reject cannot fake it;
-  * the timeline: buckets are UTC epoch seconds, the same instant the
-    `window_start` fallback uses, on any host the wall runs on;
-  * the per-class stats: session-wide counts the store owns, so neither a
-    trimmed feed ring nor a capped wire can understate the tiles;
-  * the broadcast contract: absorb()/absorb_alerts() return EXACTLY the
-    alerts that reached the chain, schema-rejected ones are counted in
-    `rejected` and shown nowhere, and `evidence()` says whether the feed
-    is chained at all;
-  * session reopen: the chain continues across restarts (its history is
-    evidence, not scratch), primed dedup keeps old links off the wall,
-    and DIODE_LIVE_RESET=1 archives db + ledger as a pair.
+  * LiveEvidenceStore, the chain climbs in real time as windows absorb: link count == alerts joined the feed, head changes every poll-worthy window, verify-chain PASSES on the live-written db;
+  * chain-level idempotency: re-absorbing the same alerts adds ZERO links and leaves the head byte-identical;
+  * ring-buffer roll-over survival: the feed trims to max_alerts but the chain (and its verifiability) keeps every stored link;
+  * degrade-to-ring-buffer: a poisoned store path flips `degraded`, keeps the feed alive, and reports the reason, never a faked chain;
+  * SessionStore split (take_fresh/extend/extend_alerts) preserves the old absorb/absorb_alerts behavior exactly (counters, timeline, trim);
+  * the threat headline: `max_severity` is raised at the absorb funnel, so a trimmed feed cannot understate it and a schema-reject cannot fake it;
+  * the timeline: buckets are UTC epoch seconds, the same instant the `window_start` fallback uses, on any host the wall runs on;
+  * the per-class stats: session-wide counts the store owns, so neither a trimmed feed ring nor a capped wire can understate the tiles;
+  * the broadcast contract: absorb()/absorb_alerts() return EXACTLY the alerts that reached the chain, schema-rejected ones are counted in `rejected` and shown nowhere, and `evidence()` says whether the feed is chained at all;
+  * session reopen: the chain continues across restarts (its history is evidence, not scratch), primed dedup keeps old links off the wall, and DIODE_LIVE_RESET=1 archives db + ledger as a pair.
 """
 from __future__ import annotations
 
@@ -192,8 +178,7 @@ def test_chain_survives_ring_buffer_rollover(tmp_path):
 def test_session_reopen_continues_the_chain(tmp_path):
     """A restart must not destroy or reset the evidence it is supposed to keep.
 
-    Wiping the db on launch made every demo start "clean", and made a chain
-    deleted by hand indistinguishable from a chain that never existed."""
+    Wiping the db on launch made every demo start "clean", and made a chain deleted by hand indistinguishable from a chain that never existed."""
     db = tmp_path / "live.db"
     live = LiveEvidenceStore(path=db)
     live.absorb(_window(0, n=4))
@@ -245,8 +230,7 @@ def test_reset_archives_db_and_ledger_together(tmp_path, monkeypatch):
     assert live2.chain()["head"]["link_no"] == 2   # a real fresh chain
     live2.close()
 
-    # the previous session is moved aside, not deleted: both halves of the
-    # pair survive, so its chain still verifies on its own
+    # the previous session is moved aside, not deleted: both halves of the pair survive, so its chain still verifies on its own
     old_db = next(iter(tmp_path.glob("live.*.db")))
     assert verify_chain(old_db)["ok"] is True
     archived_ledger = next(iter(tmp_path.glob("live.chain-ledger.*.ndjson")))
@@ -339,9 +323,8 @@ def test_session_split_matches_old_absorb_behavior(tmp_path):
     a.absorb(w)                     # duplicate absorb: windows/flows bump again
     a.absorb_alerts(list(alerts))
 
-    # path B: the split API a persistent sidecar uses, composed in the order
-    # absorb() composes it. Probing take_fresh out-of-band would count the
-    # same firings a third time, so dedup is asserted on the feed instead.
+    # path B: the split API a persistent sidecar uses, composed in the order absorb() composes it.
+    # Probing take_fresh out-of-band would count the same firings a third time, so dedup is asserted on the feed instead.
     b = SessionStore(max_alerts=4)
     b.stats.add(w)
     b.extend(b.take_fresh(w.alerts), w.window_start)
@@ -359,8 +342,8 @@ def test_session_split_matches_old_absorb_behavior(tmp_path):
 def test_threat_headline_outlives_the_feed_it_is_rendered_from():
     """The headline severity belongs to the session, not the visible feed.
 
-    A trimmed critical used to drop the headline back to CALM. The level is
-    raised when an alert is absorbed, so trimming cannot lower it.
+    A trimmed critical used to drop the headline back to CALM.
+    The level is raised when an alert is absorbed, so trimming cannot lower it.
     """
     store = SessionStore(max_alerts=2)
     store.absorb_alerts([make_alert(0, "scan", severity="medium")])
@@ -368,8 +351,7 @@ def test_threat_headline_outlives_the_feed_it_is_rendered_from():
     store.absorb_alerts([make_alert(1, "ddos", severity="critical")])
     assert store.metrics()["max_severity"] == "critical"
 
-    # two lesser alerts now push the critical out of the feed itself; the
-    # headline must not follow it out
+    # two lesser alerts now push the critical out of the feed itself; the headline must not follow it out
     store.absorb_alerts([make_alert(2, "scan", severity="low"),
                          make_alert(3, "scan", severity="medium")])
     assert [a.severity for a in store.alerts] == ["low", "medium"]
@@ -379,9 +361,7 @@ def test_threat_headline_outlives_the_feed_it_is_rendered_from():
 def test_a_redetected_threat_raises_the_headline_without_joining_the_feed():
     """The level tracks what the session absorbed, not only what it rendered.
 
-    `prime_seen` lets a reopening dedup ids it already chained; when one of
-    them fires again the wall collapses it to a re-detection, but the link is
-    carrying a critical right now and CALM would be a lie about that."""
+    `prime_seen` lets a reopening dedup ids it already chained; when one of them fires again the wall collapses it to a re-detection, but the link is carrying a critical right now and CALM would be a lie about that."""
     store = SessionStore()
     store.prime_seen([make_alert(0, "ddos", severity="critical").alert_id])
     store.absorb_alerts([make_alert(0, "ddos", severity="critical")])
@@ -393,16 +373,13 @@ def test_a_redetected_threat_raises_the_headline_without_joining_the_feed():
 def test_timeline_buckets_are_utc_seconds_not_host_local():
     """Timeline buckets are UTC seconds, not host-local time.
 
-    Naive timestamps must land in the same bucket on every host, including the
-    window_start fallback.
+    Naive timestamps must land in the same bucket on every host, including the window_start fallback.
     """
     store = SessionStore()
     store.absorb_alerts([make_alert(1, "scan")])   # naive 2026-09-04T00:01:00
     assert store.timeline == {1_788_480_060: 1}
 
-    # Same instant through the window path: the alert that has to fall back
-    # to window_start must share the parsed alert's bucket, not sit 19800 s
-    # away from it.
+    # Same instant through the window path: the alert that has to fall back to window_start must share the parsed alert's bucket, not sit 19800 s away from it.
     no_ts = make_alert(2, "scan")
     no_ts.timestamp = ""
     w = WindowResult(win_idx=0, window_start=1_788_480_060.0, n_flows=5,
@@ -416,8 +393,7 @@ def test_timeline_buckets_are_utc_seconds_not_host_local():
 def test_per_class_stats_are_the_session_not_the_rendered_feed():
     """Class tiles count the session, not the capped feed.
 
-    A reload ships only the newest alerts, so deriving tiles from rendered
-    cards made the wall contradict its own headline.
+    A reload ships only the newest alerts, so deriving tiles from rendered cards made the wall contradict its own headline.
     """
     store = SessionStore(max_alerts=2)
     store.absorb_alerts([make_alert(0, "scan", severity="medium"),
@@ -425,8 +401,7 @@ def test_per_class_stats_are_the_session_not_the_rendered_feed():
                          make_alert(2, "scan", severity="low")])
     assert len(store.alerts) == 2                      # the ring trimmed
     assert store.class_stats["scan"]["count"] == 2     # the tile still says 2
-    # the class line carries its worst sighting, with the technique that came
-    # with it, so a lesser re-detection cannot soften the tile
+    # the class line carries its worst sighting, with the technique that came with it, so a lesser re-detection cannot soften the tile
     assert store.class_stats["scan"]["severity"] == "medium"
     assert store.class_stats["scan"]["attack"] == make_alert(0, "scan").attack_technique
     assert store.class_stats["ddos"]["severity"] == "critical"

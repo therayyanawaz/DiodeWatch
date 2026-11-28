@@ -1,19 +1,12 @@
 /* Exit check: the wall renders one clock, not two.
- *
- * The alert feed's only formatter is dom.js `fmtTime`. The rule layer writes
- * naive UTC ("2025-06-15T15:07:00") and the ML sidecar writes "+00:00", and
- * JavaScript reads a zone-less date-time as LOCAL, so a formatter that just
- * calls `new Date(s)` shows one card's UTC face and its neighbour's same
- * instant converted to local time. On a +5:30 host that is 5h30m apart, and
- * it only shows up on a machine that is not UTC, which is why the Python
- * suite (and a UTC CI runner) cannot see it.
- *
- * Run from the repo root: node scripts/checks/check_timefmt.mjs
- *
- * Both walls import this module, the React client re-exports these same three
- * helpers instead of holding a copy (frontend/src/format.ts), and
- * tests/ui/test_mission_control.py fails CI if either surface re-declares one -
- * so what passes here is the clock the analyst actually sees on either page.
+
+   The alert feed's only formatter is dom.js `fmtTime`.
+   The rule layer writes naive UTC ("2025-06-15T15:07:00") and the ML sidecar writes "+00:00", and JavaScript reads a zone-less date-time as LOCAL, so a formatter that just calls `new Date(s)` shows one card's UTC face and its neighbour's same instant converted to local time.
+   On a +5:30 host that is 5h30m apart, and it only shows up on a machine that is not UTC, which is why the Python suite (and a UTC CI runner) cannot see it.
+
+   Run from the repo root: node scripts/checks/check_timefmt.mjs
+
+   Both walls import this module, the React client re-exports these same three helpers instead of holding a copy (frontend/src/format.ts), and tests/ui/test_mission_control.py fails CI if either surface re-declares one -so what passes here is the clock the analyst actually sees on either page.
  */
 import { fmtTime, fmtLocal } from "../../apps/mission_control/static/js/dom.js";
 
@@ -44,8 +37,7 @@ for (const [name, got, want] of cases) {
   }
 }
 
-// The invariant the Python suite cannot check: two spellings of one instant
-// must not disagree, whatever the host thinks its zone is.
+// The invariant the Python suite cannot check: two spellings of one instant must not disagree, whatever the host thinks its zone is.
 const spread = Math.abs(new Date(OFFSET) - new Date(NAIVE)) / 3.6e6;
 console.log(`host offset: UTC${HOST_OFFSET >= 0 ? "+" : ""}${HOST_OFFSET}` +
   ` · naive-vs-offset divergence the old body produced: ${spread}h`);
@@ -54,8 +46,7 @@ if (HOST_OFFSET !== 0 && fmtTime(NAIVE) !== fmtTime(OFFSET)) {
   console.error("FAIL  the same instant renders differently on this host");
 }
 
-// fmtLocal is the operator's wall clock (the header, labelled LOCAL) and must
-// stay local: the fix belongs to the capture clock, not to the viewer's.
+// fmtLocal is the operator's wall clock (the header, labelled LOCAL) and must stay local: the fix belongs to the capture clock, not to the viewer's.
 if (fmtLocal(new Date(OFFSET)) === UTC_FACE && HOST_OFFSET !== 0) {
   failed++;
   console.error("FAIL  fmtLocal stopped showing the viewer's own time");

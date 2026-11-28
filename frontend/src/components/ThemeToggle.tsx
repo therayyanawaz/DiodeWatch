@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-// One theme key shared with the pre-paint script. The id stays because the
-// stylesheet swaps the sun and moon glyphs by it.
+// One theme key shared with the pre-paint script.
+// The id stays because the stylesheet swaps the sun and moon glyphs by it.
 export default function ThemeToggle() {
   const [dark, setDark] = useState(() => {
     try {

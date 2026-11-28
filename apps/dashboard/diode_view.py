@@ -1,8 +1,7 @@
 """Render the diode proof panel for both Streamlit surfaces.
 
-`assess()` owns the verdict because the status file is written by the host it
-attests. A count renders only when the kernel exposed a socket table, and a
-byte total only when the monitor measured one.
+`assess()` owns the verdict because the status file is written by the host it attests.
+A count renders only when the kernel exposed a socket table, and a byte total only when the monitor measured one.
 """
 from __future__ import annotations
 

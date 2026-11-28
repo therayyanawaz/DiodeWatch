@@ -1,8 +1,8 @@
 """Advisory triage over the Laya ONNX runtime.
 
 Verdicts append guidance and never change detector confidence or severity.
-Missing runtime returns unavailable with a reason. Scoring is bounded and
-post-detection; it is not part of the window loop."""
+Missing runtime returns unavailable with a reason.
+Scoring is bounded and post-detection; it is not part of the window loop."""
 from __future__ import annotations
 
 import argparse
@@ -38,8 +38,7 @@ def stamp_contract(summary: dict[str, Any],
                    model_dir: str | Path = DEFAULT_BUNDLE_DIR) -> dict[str, Any]:
     """Stamp the advisory guard + model provenance into a verdict dict.
 
-    Module-level so every path that puts a verdict on an alert, live
-    inference and the background worker, carries the same contract.
+    Module-level so every path that puts a verdict on an alert, live inference and the background worker, carries the same contract.
     Hashes the weights file once per process and caches the digest.
     """
     global _CACHED_SHA
@@ -78,8 +77,7 @@ class LayaTriage:
     def __init__(self, model_dir: str | Path = DEFAULT_BUNDLE_DIR,
                  intra_op_threads: int | None = None) -> None:
         self.model_dir = Path(model_dir)
-        # None = onnxruntime's own default sizing (measured as good or better
-        # than 2/4/8 explicit threads on the dev box).
+        # None = onnxruntime's own default sizing (measured as good or better than 2/4/8 explicit threads on the dev box).
         self.intra_op_threads = intra_op_threads
         self._laya: Laya | None = None
         self._error: str | None = None
@@ -118,8 +116,8 @@ class LayaTriage:
     def triage(self, a: Alert) -> dict[str, Any]:
         """Triage one alert; returns the analyst-facing summary dict.
 
-        Raises LayaUnavailable when the channel is down (caller decides the
-        fallback). Use `triage_quiet` for degrade-to-silent semantics.
+        Raises LayaUnavailable when the channel is down (caller decides the fallback).
+        Use `triage_quiet` for degrade-to-silent semantics.
         """
         laya = self._load()
         t0 = time.perf_counter()
@@ -131,9 +129,7 @@ class LayaTriage:
         self.ms_total += dt_ms
         summary = Q.answer_summary(result.answers)
         summary["latency_ms"] = round(dt_ms, 1)
-        # Stamp in triage() so EVERY path that produces a verdict, CLI,
-        # triage_quiet (pack generator), the background worker, carries
-        # the advisory guard + provenance, not just direct stamp callers.
+        # Stamp in triage() so EVERY path that produces a verdict, CLI, triage_quiet (pack generator), the background worker, carries the advisory guard + provenance, not just direct stamp callers.
         return stamp_contract(summary, self.model_dir)
 
     def triage_quiet(self, a: Alert) -> dict[str, Any] | None:
@@ -157,8 +153,8 @@ def triage_alerts(alerts: list[Alert], model_dir: str | Path = DEFAULT_BUNDLE_DI
                   attach: bool = True) -> tuple[list[Alert], dict[str, Any]]:
     """Batch helper: triage every alert (quiet), attach evidence, report.
 
-    Returns (alerts, status). Alerts pass through untouched when the channel
-    is unavailable, degradation is the caller's to surface, never silent.
+    Returns (alerts, status).
+    Alerts pass through untouched when the channel is unavailable, degradation is the caller's to surface, never silent.
     """
     eng = LayaTriage(model_dir)
     if not eng.available():

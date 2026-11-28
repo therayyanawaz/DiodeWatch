@@ -1,8 +1,7 @@
 """Observe the protected uid's sockets and report outbound attempts.
 
-Reads /proc/net and, when available, `ss` byte counters. The status file is
-written by the host it describes, so `assess()` decides what the UI may claim
-from it."""
+Reads /proc/net and, when available, `ss` byte counters.
+The status file is written by the host it describes, so `assess()` decides what the UI may claim from it."""
 from __future__ import annotations
 
 import ipaddress
@@ -19,9 +18,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-# /proc/net state codes → names. Outbound-relevant states are the client-side
-# ones; LISTEN / SYN-RECV / CLOSE are inbound or dead ends. UDP rows always
-# carry code 07 (CLOSE) regardless of activity, so they are labelled "UDP".
+# /proc/net state codes → names.
+# Outbound-relevant states are the client-side ones; LISTEN / SYN-RECV / CLOSE are inbound or dead ends.
+# UDP rows always carry code 07 (CLOSE) regardless of activity, so they are labelled "UDP".
 STATE_NAMES = {"01": "ESTABLISHED", "02": "SYN-SENT", "03": "SYN-RECV",
                "04": "FIN-WAIT-1", "05": "FIN-WAIT-2", "06": "TIME-WAIT",
                "07": "CLOSE", "08": "CLOSE-WAIT", "09": "LAST-ACK",
@@ -75,8 +74,7 @@ def decode_ip(hex_addr: str) -> str:
 def parse_proc_line(line: str, proto: str) -> SocketEntry | None:
     """Parse one /proc/net/{tcp,tcp6,udp,udp6} data line; None for headers/junk.
 
-    Column layout: sl local_address rem_address st tx_queue:rx_queue
-    tr:tm->when retrnsmt uid timeout inode ...
+    Column layout: sl local_address rem_address st tx_queue:rx_queue tr:tm->when retrnsmt uid timeout inode ...
     """
     parts = line.split()
     if len(parts) < 10 or ":" not in parts[1]:
@@ -122,9 +120,7 @@ def run_ss(ss_bin: str = "ss", timeout: float = 6.0) -> str:
 def parse_ss(text: str) -> list[SocketEntry]:
     """Parse `ss -tinaep` output into SocketEntries with byte counters.
 
-    Format: header line `State Recv-Q Send-Q Local Address:Port Peer Address:Port
-    Process`, then per socket a header row plus TAB-indented info rows carrying
-    `bytes_sent:`, `bytes_received:` and `uid:` tokens.
+    Format: header line `State Recv-Q Send-Q Local Address:Port Peer Address:Port Process`, then per socket a header row plus TAB-indented info rows carrying `bytes_sent:`, `bytes_received:` and `uid:` tokens.
     """
     out: list[SocketEntry] = []
     lines = text.splitlines()
@@ -153,9 +149,7 @@ def parse_ss(text: str) -> list[SocketEntry]:
             continue
         m_sent = re.search(r"bytes_sent:(\d+)", blk)
         m_recv = re.search(r"bytes_received:(\d+)", blk)
-        # ss prints both families in one table while /proc splits them by file,
-        # and poll() joins on the family-carrying key, so label the row the
-        # same way /proc would. run_ss asks for TCP only: no udp here.
+        # ss prints both families in one table while /proc splits them by file, and poll() joins on the family-carrying key, so label the row the same way /proc would. run_ss asks for TCP only: no udp here.
         out.append(SocketEntry(
             proto="tcp6" if ":" in lp[0] else "tcp", local_addr=lp[0], local_port=lp[1],
             peer_addr=pp[0], peer_port=pp[1], state=state,
@@ -240,8 +234,7 @@ def host_local_addresses() -> set[Any]:
 
 
 def is_external(entry: SocketEntry, local_addrs: set[Any]) -> bool:
-    """True when the socket is in an outbound state and its peer is neither
-    loopback, one of this host's addresses, nor a no-peer placeholder."""
+    """True when the socket is in an outbound state and its peer is neither loopback, one of this host's addresses, nor a no-peer placeholder."""
     if entry.state not in OUTBOUND_STATES:
         return False
     if entry.peer_port == 0 or entry.peer_addr in ("0.0.0.0", "::"):
@@ -268,8 +261,8 @@ class DiodeStatus:
     enforcement_verified: bool | None = None
     dropped_packets: int | None = None
     outbound_connections: int = 0
-    # None means "not measured". Never default this to 0: an unobserved host
-    # would otherwise render as a proven zero (see assess()).
+    # None means "not measured".
+    # Never default this to 0: an unobserved host would otherwise render as a proven zero (see assess()).
     outbound_bytes: int | None = None
     bytes_accounting: str = "tcp-info"   # "tcp-info" | "proc-only"
     compliant: bool = False       # set only when the socket table was readable
@@ -345,11 +338,8 @@ def poll(uid: int, *, proc_dir: str | Path = "/proc/net",
             if info is not None:
                 e.bytes_sent = info.bytes_sent
                 e.bytes_received = info.bytes_received
-        # UDP asks for bytes through a different socket op and TCP_INFO has no
-        # counter for it; a TCP socket can also be missing from ss when it dies
-        # between the two reads. Either way that socket's egress is unknown, and
-        # adding it as a zero would turn an unmeasured host into a proven clean
-        # tick, so the total is withheld and the label says how many are unknown.
+        # UDP asks for bytes through a different socket op and TCP_INFO has no counter for it; a TCP socket can also be missing from ss when it dies between the two reads.
+        # Either way that socket's egress is unknown, and adding it as a zero would turn an unmeasured host into a proven clean tick, so the total is withheld and the label says how many are unknown.
         uncounted = sum(1 for e in outbound
                         if not e.proto.startswith("tcp") or by_key.get(e.key) is None)
         if uncounted:
@@ -372,8 +362,7 @@ def poll(uid: int, *, proc_dir: str | Path = "/proc/net",
     except (ImportError, KeyError):
         pass
 
-    # An unreadable socket table yields an empty `outbound` list, which must
-    # not read as compliance: nothing was observed.
+    # An unreadable socket table yields an empty `outbound` list, which must not read as compliance: nothing was observed.
     available = bool(proc_entries) or Path(proc_dir).exists()
 
     return DiodeStatus(
@@ -419,8 +408,7 @@ def diff_outbound(prev: set[tuple], cur: set[tuple]) -> list[tuple]:
 class Monitor:
     """Periodic poller: writes status JSON + violation audit events.
 
-    First tick establishes the baseline; sockets already outbound at startup
-    are still recorded as violations (they exist ⇒ something connected).
+    First tick establishes the baseline; sockets already outbound at startup are still recorded as violations (they exist ⇒ something connected).
     """
 
     def __init__(self, uid: int, *, interval: float = 2.0,
@@ -476,9 +464,7 @@ class Monitor:
                 entries = [e for e in read_proc_sockets(self.proc_dir)
                            if e.uid == self.uid and is_external(e, local)]
                 cur = {e.key: e for e in entries}
-                # diff_outbound reports the whole set when there is no previous
-                # tick: a socket already outbound when the monitor started is
-                # evidence, not a baseline to forgive.
+                # diff_outbound reports the whole set when there is no previous tick: a socket already outbound when the monitor started is evidence, not a baseline to forgive.
                 for key in diff_outbound(prev, set(cur)):
                     e = cur[key]
                     ev = {"timestamp": now_iso(), "uid": self.uid,
@@ -523,9 +509,8 @@ def read_status(path: str | Path = "data/diode_status.json") -> dict[str, Any] |
 
 # proof assessment, the trust boundary
 
-# A tick older than this describes a dead monitor, not a clean host. Read once,
-# here: an operator-tightened window must not mean "stale" on the wall and
-# "fresh" on the dashboard below it.
+# A tick older than this describes a dead monitor, not a clean host.
+# Read once, here: an operator-tightened window must not mean "stale" on the wall and "fresh" on the dashboard below it.
 PROOF_MAX_AGE_S = float(os.environ.get("DIODE_PROOF_MAX_AGE_S", "90"))
 
 _SCOPE_NOTE = ("scoped to the protected uid and to kernel TCP/UDP socket "
@@ -549,8 +534,8 @@ def assess(status: dict[str, Any] | None, *, now_epoch: float | None = None,
            last_seq: int | None = None) -> dict[str, Any]:
     """Decide what a UI may claim from the monitor's status file.
 
-    `proof` is pass only for a live zero-byte measurement, and unknown
-    otherwise. A `last_seq` regression flags a replaced status file.
+    `proof` is pass only for a live zero-byte measurement, and unknown otherwise.
+    A `last_seq` regression flags a replaced status file.
     """
     now = time.time() if now_epoch is None else now_epoch
     if not isinstance(status, dict):
@@ -593,9 +578,7 @@ def assess(status: dict[str, Any] | None, *, now_epoch: float | None = None,
                        f"({status.get('backend_reason') or status.get('last_error') or 'no /proc/net'})")
     elif not measured:
         acct = str(status.get("bytes_accounting") or "")
-        # ss may have run and simply had no counter for some sockets; saying
-        # "no ss/TCP_INFO" then would blame a tool that worked and hide which
-        # sockets went unmeasured.
+        # ss may have run and simply had no counter for some sockets; saying "no ss/TCP_INFO" then would blame a tool that worked and hide which sockets went unmeasured.
         if "uncounted" in acct:
             why = (f"{acct.rsplit('-', 2)[1] if '-' in acct else '?'} outbound "
                    "socket(s) had no TCP_INFO counter")
@@ -633,8 +616,7 @@ def assess(status: dict[str, Any] | None, *, now_epoch: float | None = None,
 def default_status_path() -> Path:
     """Where the monitor writes, and therefore where every reader looks.
 
-    `DIODE_STATUS_FILE` is honoured here rather than per surface, so a
-    relocated status file cannot be live on one UI and missing on the next.
+    `DIODE_STATUS_FILE` is honoured here rather than per surface, so a relocated status file cannot be live on one UI and missing on the next.
     """
     return Path(os.environ.get(
         "DIODE_STATUS_FILE",
@@ -642,12 +624,10 @@ def default_status_path() -> Path:
 
 
 class ProofReader:
-    """One reader's worth of diode proof: the file, the verdict, and the
-    heartbeat memory that catches a rewound counter on the next read.
+    """One reader's worth of diode proof: the file, the verdict, and the heartbeat memory that catches a rewound counter on the next read.
 
-    Every surface reads through this so "stale" and "rewound" mean one thing
-    across the product. The status file is written by the very host it attests,
-    so what a reader hands a UI is the verdict, never the raw fields.
+    Every surface reads through this so "stale" and "rewound" mean one thing across the product.
+    The status file is written by the very host it attests, so what a reader hands a UI is the verdict, never the raw fields.
     """
 
     def __init__(self, path: str | Path | None = None) -> None:

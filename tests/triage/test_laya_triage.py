@@ -1,15 +1,11 @@
 """Laya System-1 triage channel tests (no model weights needed).
 
 Covered:
-  * runtime port parity, Jev state serialization, option rendering,
-    temperature buckets, sequence layout, confidence math;
-  * degradation contract, LayaUnavailable with an actionable reason when the
-    bundle or onnxruntime is missing; engine status stays honest;
+  * runtime port parity, Jev state serialization, option rendering, temperature buckets, sequence layout, confidence math;
+  * degradation contract, LayaUnavailable with an actionable reason when the bundle or onnxruntime is missing; engine status stays honest;
   * question mapping, alert envelope -> state + typed questions -> summary;
-  * advisory evidence attach, verdict lands as an evidence item without
-    touching the detection fields the hash chain covers;
-  * triage side table, record/join/counts outside the evidence hash chain,
-    with the chain's own verifier still green afterwards.
+  * advisory evidence attach, verdict lands as an evidence item without touching the detection fields the hash chain covers;
+  * triage side table, record/join/counts outside the evidence hash chain, with the chain's own verifier still green afterwards.
 """
 from __future__ import annotations
 
@@ -123,9 +119,8 @@ def test_engine_status_honest_when_unavailable(tmp_path):
 
 
 def test_triage_cli_refuses_when_the_bundle_is_absent(tmp_path, capsys):
-    """The CLI carried its own copy of the batch loop and printed len(alerts)
-    as the triaged count whether or not the bundle answered for them. It now
-    shares triage_alerts(), so the refusal and the count come from one place."""
+    """The CLI carried its own copy of the batch loop and printed len(alerts) as the triaged count whether or not the bundle answered for them.
+    It now shares triage_alerts(), so the refusal and the count come from one place."""
     from src.triage.engine import main as triage_main
     inp = tmp_path / "alerts.ndjson"
     inp.write_text("\n".join(json.dumps(a.to_dict())
@@ -213,8 +208,7 @@ def test_attach_evidence_is_advisory_only():
 
 # advisory guard + model provenance in the verdict envelope
 def test_stamp_contract_adds_guard_and_provenance():
-    """Every verdict carries auto_close_allowed=False, requires_human_review=True
-    and its model provenance, stamped without any weights or session."""
+    """Every verdict carries auto_close_allowed=False, requires_human_review=True and its model provenance, stamped without any weights or session."""
     from src.triage.engine import stamp_contract
     summary = {"recommended": "false_positive", "p_false_positive": 0.35}
     stamp_contract(summary, model_dir="models/laya-onnx")
@@ -225,8 +219,8 @@ def test_stamp_contract_adds_guard_and_provenance():
     # provenance
     assert summary["model_name"]
     assert summary["model_revision"] == lr.MODEL_REVISION
-    # sha: real bundle present -> real digest; absent -> None. Either way it
-    # must look like a digest-or-None, never a crash or empty string.
+    # sha: real bundle present -> real digest; absent -> None.
+    # Either way it must look like a digest-or-None, never a crash or empty string.
     assert summary["bundle_sha256"] is None or (
         isinstance(summary["bundle_sha256"], str)
         and len(summary["bundle_sha256"]) == 64)
@@ -279,9 +273,7 @@ def test_triage_store_record_join_counts(tmp_path):
     assert got["verdict"]["urgency"] == 2.3
     assert ts.counts() == {"escalate": 1}
 
-    # join re-attaches onto a fresh Alert object (roundtrip through store), as a
-    # copy: the wall broadcasts the objects it hands the report route, and an
-    # alert must not gain an evidence row because somebody downloaded a PDF.
+    # join re-attaches onto a fresh Alert object (roundtrip through store), as a copy: the wall broadcasts the objects it hands the report route, and an alert must not gain an evidence row because somebody downloaded a PDF.
     fresh = store.recent(limit=10)[0]
     assert fresh.triage is None
     n_evidence = len(fresh.evidence)

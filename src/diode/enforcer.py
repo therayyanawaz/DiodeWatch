@@ -1,9 +1,7 @@
 """Kernel-level egress denial for the analytics identity.
 
-Installs an nftables (or iptables) OUTPUT rule that accepts loopback and drops
-everything else from the protected uid. If the rules cannot be installed the
-result says so and callers fall back to monitor-only; enforcement is never
-assumed."""
+Installs an nftables (or iptables) OUTPUT rule that accepts loopback and drops everything else from the protected uid.
+If the rules cannot be installed the result says so and callers fall back to monitor-only; enforcement is never assumed."""
 from __future__ import annotations
 
 import os
@@ -29,9 +27,8 @@ class EnforceResult:
 def protected_uid() -> int:
     """The uid the pipeline runs as: SUDO_UID (sudo caller) or the euid.
 
-    When the enforcer is invoked through `sudo`, os.getuid() is 0 but the
-    analytics processes run under the *invoking* user, protecting root would
-    drop the wrong traffic. SUDO_UID disambiguates.
+    When the enforcer is invoked through `sudo`, os.getuid() is 0 but the analytics processes run under the *invoking* user, protecting root would drop the wrong traffic.
+    SUDO_UID disambiguates.
     """
     sudo_uid = os.environ.get("SUDO_UID")
     if sudo_uid is not None and sudo_uid.isdigit():

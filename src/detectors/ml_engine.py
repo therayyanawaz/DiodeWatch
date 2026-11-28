@@ -1,7 +1,7 @@
 """Run the ML detectors over a feature table and write alert JSONL.
 
-Output uses the same alert envelope as the rule engine. Missing model
-artifacts fall back to the documented heuristic paths."""
+Output uses the same alert envelope as the rule engine.
+Missing model artifacts fall back to the documented heuristic paths."""
 from __future__ import annotations
 
 import argparse
@@ -98,15 +98,12 @@ def main(argv: list[str] | None = None) -> int:
     gated: list[str] = []
 
     # Primary: the flow+window-context model (scripts/checks/check_ml.py train-windows).
-    # Fallbacks: the reference flow-level model, or on-demand training from
-    # --train-input when no artifact exists (never silent).
+    # Fallbacks: the reference flow-level model, or on-demand training from --train-input when no artifact exists (never silent).
     model_dir = Path(args.model_dir)
     used = None
     try:
         flowctx = FlowContextModel.load(model_dir)
-        # No --threshold here: flowctx alerts on its tuned per-class values,
-        # which is what the precision gate validated. --threshold applies to
-        # the fallback supervised model below.
+        # No --threshold here: flowctx alerts on its tuned per-class values, which is what the precision gate validated. --threshold applies to the fallback supervised model below.
         ctx, X = flowctx.context_matrix(df)
         if drift is not None:
             reading = drift.observe("ml.flowctx", ctx)

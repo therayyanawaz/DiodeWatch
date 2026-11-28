@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Fetch the Laya ONNX bundle once (pinned), offline afterwards.
 
-Downloads the receptron/laya export bundle from the pinned Hugging Face
-commit, so every enclave re-derives byte-identical decisions. The bundle
-(~1.7 GB fp32) lands in models/laya-onnx/ (git-ignored); runtime never calls
-the network, this script is the only place huggingface_hub is imported.
+Downloads the receptron/laya export bundle from the pinned Hugging Face commit, so every enclave re-derives byte-identical decisions.
+The bundle (~1.7 GB fp32) lands in models/laya-onnx/ (git-ignored); runtime never calls the network, this script is the only place huggingface_hub is imported.
 
     python scripts/fetch/fetch_laya.py            # pin + fetch
     python scripts/fetch/fetch_laya.py --list     # show the pinned commit
@@ -24,14 +22,13 @@ sys.path.insert(0, str(REPO))
 
 from src.triage.laya_runtime import MODEL_REVISION
 
-# The receptron/laya export bundle (its `repo:` default). This commit hash
-# pins it (reproducible decisions across enclaves). Single source of truth
-# lives in src/triage/laya_runtime.py (MODEL_REVISION).
+# The receptron/laya export bundle (its `repo:` default).
+# This commit hash pins it (reproducible decisions across enclaves).
+# Single source of truth lives in src/triage/laya_runtime.py (MODEL_REVISION).
 HF_REPO = "receptron/laya-onnx"
 HF_REVISION = MODEL_REVISION
 
-# Files of the export bundle (BUNDLE_FILES in receptron/laya; laya.onnx
-# carries external data in the sibling laya.onnx.data file).
+# Files of the export bundle (BUNDLE_FILES in receptron/laya; laya.onnx carries external data in the sibling laya.onnx.data file).
 WANTED = (
     "laya.onnx",
     "laya.onnx.data",

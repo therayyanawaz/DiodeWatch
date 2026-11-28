@@ -1,15 +1,10 @@
 """Tamper-evident evidence chain (C1) + offline attestation bundle (C5).
 
 Covered:
-  * hash chain, links append in insertion order, head advances, idempotent
-    re-ingest does NOT add duplicate links;
-  * verify_chain, PASS on an intact store; names the first broken link when
-    a payload is edited after insertion; detects chain-row edits and
-    alert-row deletion; graceful on pre-chain stores (0 links);
+  * hash chain, links append in insertion order, head advances, idempotent re-ingest does NOT add duplicate links;
+  * verify_chain, PASS on an intact store; names the first broken link when a payload is edited after insertion; detects chain-row edits and alert-row deletion; graceful on pre-chain stores (0 links);
   * CLI, `verify-chain` exit 0 on PASS, exit 1 on tamper;
-  * attestation bundle, deterministic manifest hash for a fixed tree,
-    --verify exit 0 on an untouched tree and exit 1 after any file changes,
-    ATTESTATION.md renders the identity + chain sections.
+  * attestation bundle, deterministic manifest hash for a fixed tree, --verify exit 0 on an untouched tree and exit 1 after any file changes, ATTESTATION.md renders the identity + chain sections.
 """
 from __future__ import annotations
 
@@ -204,8 +199,7 @@ def test_verify_graceful_on_pre_chain_and_empty_stores(tmp_path):
     r = verify_chain(db)
     assert r["ok"] is False and "no chain links" in r["error"]
 
-    # an empty store verifies trivially, and every result carries every key,
-    # so a caller can never read a missing one as an accidental pass
+    # an empty store verifies trivially, and every result carries every key, so a caller can never read a missing one as an accidental pass
     with AlertStore(tmp_path / "empty.db"):
         pass
     r2 = verify_chain(tmp_path / "empty.db")

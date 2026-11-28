@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Exit check: feature parity vs the original CIC slice.
 
-Compares data/slices/features.parquet (engine output) row-for-row against the
-source baseline_slice.parquet. Row alignment is guaranteed by construction:
-unify emits flows.ndjson in source-row order and the feature pipeline preserves
-it, asserted explicitly via the flow id.
+Compares data/slices/features.parquet (engine output) row-for-row against the source baseline_slice.parquet.
+Row alignment is guaranteed by construction: unify emits flows.ndjson in source-row order and the feature pipeline preserves it, asserted explicitly via the flow id.
 
 Verified per flow (200k flows, not a sample):
 
@@ -14,10 +12,8 @@ Verified per flow (200k flows, not a sample):
     flow_bytes_per_s ~  Flow Bytes/s    (both finite, rel tol 1e-3)
     flow_pkts_per_s  ~  Flow Packets/s  (both finite, rel tol 1e-3)
 
-CIC rate columns contain Inf/-1 sentinels for zero-duration flows; those pairs
-are skipped (features encode the same case as NaN). Timing sentinels are NOT
-skipped: a -1, or a negative Flow IAT Min from an out-of-order capture, is
-source data and has to survive the round trip.
+CIC rate columns contain Inf/-1 sentinels for zero-duration flows; those pairs are skipped (features encode the same case as NaN).
+Timing sentinels are NOT skipped: a -1, or a negative Flow IAT Min from an out-of-order capture, is source data and has to survive the round trip.
 
 Usage:
     python scripts/experiments/spotcheck_features.py [--features data/slices/features.parquet]
@@ -43,8 +39,7 @@ EXACT = {  # feature col -> source col (identical semantics)
 }
 RATES = {"flow_bytes_per_s": "Flow Bytes/s", "flow_pkts_per_s": "Flow Packets/s"}
 
-# Per-packet timing and size: the table reader aliases these straight out of the
-# CIC columns and the engine passes them through, so equality must be exact.
+# Per-packet timing and size: the table reader aliases these straight out of the CIC columns and the engine passes them through, so equality must be exact.
 # This is what proves the enriched record did not silently reshape the source.
 PASSTHROUGH = {
     "iat_us_mean": "Flow IAT Mean", "iat_us_std": "Flow IAT Std",
@@ -121,9 +116,8 @@ def main() -> int:
         # 0/0 (both rates zero) is an exact match; real Inf = genuine mismatch.
         rel = np.divide(np.abs(a[both] - b[both]), np.abs(b[both]),
                         out=np.zeros(int(both.sum())), where=b[both] != 0)
-        # CIC-IDS2017 quantizes large rates to ~2-3 significant digits in the
-        # released CSV (e.g. 10,328,125 -> 10,300,000; max ~0.5%). The engine
-        # recomputes exact rates from integers, so allow 1% and report the max.
+        # CIC-IDS2017 quantizes large rates to ~2-3 significant digits in the released CSV (e.g. 10,328,125 -> 10,300,000; max ~0.5%).
+        # The engine recomputes exact rates from integers, so allow 1% and report the max.
         over = rel[rel > 1e-2]
         rate_over += len(over)
         if len(rel):

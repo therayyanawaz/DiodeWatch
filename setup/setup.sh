@@ -18,8 +18,7 @@ PY_BIN="$VENV/bin/python"
 [ "$IS_WINDOWS" = "1" ] && PY_BIN="$VENV/Scripts/python.exe"
 
 # uv-managed venvs ship without pip; fall back to `uv pip install` when present.
-# (--python belongs to the `install` subcommand on uv >= 0.12, so the prefix
-# below already includes `install`; call sites must NOT repeat it.)
+# (--python belongs to the `install` subcommand on uv >= 0.12, so the prefix below already includes `install`; call sites must NOT repeat it.)
 PIP=($PY_BIN -m pip install)
 if ! "$PY_BIN" -m pip --version >/dev/null 2>&1; then
   if command -v uv >/dev/null 2>&1; then
@@ -49,9 +48,7 @@ warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31m  ✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
 # Find a usable Python.
-# The wheelhouse is built for CPython 3.11 (README §Offline bundle), so when
-# --offline is requested the interpreter MUST be 3.11 (any launcher name -
-# on Windows versioned exes are often not on PATH, so also probe `python`).
+# The wheelhouse is built for CPython 3.11 (README §Offline bundle), so when --offline is requested the interpreter MUST be 3.11 (any launcher name - on Windows versioned exes are often not on PATH, so also probe `python`).
 find_python() {
   local cands=("python3.11" "py -3.11" "python3" "python" "py" \
                "python3.12" "py -3.12" "python3.13" "py -3.13" "py -3.10")
@@ -72,8 +69,7 @@ else
   PY="$(find_python)" || die "no suitable Python found on PATH, install Python 3.11 first (see README §Offline bundle)"
   ok "using $($PY -c 'import sys; print(sys.executable, sys.version.split()[0])')"
 
-  # a venv built with a different minor than the chosen interpreter cannot use
-  # the wheelhouse, recreate it rather than fail deep inside pip
+  # a venv built with a different minor than the chosen interpreter cannot use the wheelhouse, recreate it rather than fail deep inside pip
   if [ -x "$PY_BIN" ]; then
     VENV_MINOR="$($PY_BIN -c 'import sys; print(sys.version_info[1])' 2>/dev/null || echo '?')"
     PY_MINOR="$($PY -c 'import sys; print(sys.version_info[1])')"

@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Laya triage acceptance gate: offline checks that pass WITHOUT the 1.7 GB
-weights, plus an end-to-end inference check when the bundle is present.
+"""Laya triage acceptance gate: offline checks that pass WITHOUT the 1.7 GB weights, plus an end-to-end inference check when the bundle is present.
 
     python scripts/checks/check_laya.py          # port parity + degradation contract
     python scripts/checks/check_laya.py --infer  # also run real triage (needs bundle)
 
-Mirrors scripts/checks/check_diode.py's shape: every check prints PASS/FAIL and the
-script exits non-zero if any gate fails.
+Mirrors scripts/checks/check_diode.py's shape: every check prints PASS/FAIL and the script exits non-zero if any gate fails.
 """
 from __future__ import annotations
 

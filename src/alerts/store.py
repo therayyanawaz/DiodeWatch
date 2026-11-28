@@ -1,8 +1,7 @@
 """SQLite alert store and JSONL sink.
 
-The schema flattens alerts into columns, indexes the queries the UI uses, and
-uses WAL so readers can run alongside a writer. Inserts are idempotent by
-alert id.
+The schema flattens alerts into columns, indexes the queries the UI uses, and uses WAL so readers can run alongside a writer.
+Inserts are idempotent by alert id.
 """
 from __future__ import annotations
 
@@ -73,9 +72,9 @@ _COLS = ("alert_id, ts_epoch, timestamp, flow_id, src_ip, dst_ip, src_port, "
 
 
 def iso_to_epoch(ts: str | float | None) -> float:
-    """ISO-8601 timestamp -> Unix epoch (UTC). Naive timestamps are treated
-    as UTC (the pipeline writes UTC everywhere). Returns 0.0 when unparsable
-    so a bad row never breaks the ingest batch."""
+    """ISO-8601 timestamp -> Unix epoch (UTC).
+    Naive timestamps are treated as UTC (the pipeline writes UTC everywhere).
+    Returns 0.0 when unparsable so a bad row never breaks the ingest batch."""
     if ts is None or ts == "":
         return 0.0
     # fast path: numeric epoch already (int/float pass straight through)
@@ -127,9 +126,9 @@ def payload_hash(row: tuple) -> str:
 def ledger_path(db_path: str | Path) -> Path:
     """Path of the append-only ledger beside the database.
 
-    The ledger gives the chain a second location. Truncating or rewriting
-    history must now be done in both places, or verification fails. It is an
-    anchor, not a seal.
+    The ledger gives the chain a second location.
+    Truncating or rewriting history must now be done in both places, or verification fails.
+    It is an anchor, not a seal.
     """
     p = Path(db_path)
     return p.with_name(p.stem + ".chain-ledger.ndjson")
@@ -152,10 +151,8 @@ class AlertStore:
         self.path = Path(db_path)
         if self.path.parent != Path("."):
             self.path.parent.mkdir(parents=True, exist_ok=True)
-        # check_same_thread=False: the live web wall constructs the store on
-        # the event loop but writes from a worker thread (asyncio.to_thread).
-        # Safe, every write serializes behind BEGIN IMMEDIATE, and cross-
-        # process writers are serialized by SQLite's own file locking.
+        # check_same_thread=False: the live web wall constructs the store on the event loop but writes from a worker thread (asyncio.to_thread).
+        # Safe, every write serializes behind BEGIN IMMEDIATE, and cross-process writers are serialized by SQLite's own file locking.
         self._conn = sqlite3.connect(str(self.path),
                                      check_same_thread=check_same_thread)
         self._conn.row_factory = sqlite3.Row
@@ -201,15 +198,12 @@ class AlertStore:
     def _flush(self, rows: list[tuple]) -> tuple[int, int]:
         """Insert one batch and chain exactly the rows that landed.
 
-        The chain must only link freshly inserted rows, a mixed batch
-        (new + duplicate alert_ids) must not produce links for duplicates,
-        or the chain would outgrow the alerts table and verify would fail.
+        The chain must only link freshly inserted rows, a mixed batch (new + duplicate alert_ids) must not produce links for duplicates, or the chain would outgrow the alerts table and verify would fail.
         """
         self._conn.execute("BEGIN IMMEDIATE")   # serialize link_no across writers
         try:
             if len(rows) > 1:
-                # ids already in the table before this batch (they must NOT
-                # be chained); within-batch duplicates collapse to first-seen
+                # ids already in the table before this batch (they must NOT be chained); within-batch duplicates collapse to first-seen
                 marks = ",".join("?" * len(rows))
                 pre = {r[0] for r in self._conn.execute(
                     f"SELECT alert_id FROM alerts WHERE alert_id IN ({marks})",
@@ -266,9 +260,8 @@ class AlertStore:
     def _append_ledger(self, links: list[dict[str, Any]]) -> None:
         """Mirror new chain heads to the append-only ledger file.
 
-        Best-effort by construction: a ledger write failure must never lose or
-        block evidence, so it degrades the *anchor* and records why. The ledger
-        is opened in append mode only, nothing in this codebase truncates it.
+        Best-effort by construction: a ledger write failure must never lose or block evidence, so it degrades the *anchor* and records why.
+        The ledger is opened in append mode only, nothing in this codebase truncates it.
         """
         if not links:
             return
@@ -292,9 +285,8 @@ class AlertStore:
     def _sync_ledger(self) -> None:
         """Backfill the ledger for db links it is missing (crash before append).
 
-        Only ever grows the ledger. A ledger LONGER than the db means links were
-        removed from the db (the danger case) and is left untouched so
-        verify_chain reports it.
+        Only ever grows the ledger.
+        A ledger LONGER than the db means links were removed from the db (the danger case) and is left untouched so verify_chain reports it.
         """
         if not self.ledger.exists():
             return
@@ -387,8 +379,7 @@ class AlertStore:
     def known_alert_ids(self) -> set[str]:
         """Every alert id already under chain custody in this db.
 
-        A restarted session uses it to refuse to re-broadcast history as a new
-        detection: the link already exists, so the wall must not show it again.
+        A restarted session uses it to refuse to re-broadcast history as a new detection: the link already exists, so the wall must not show it again.
         """
         return {r[0] for r in
                 self._conn.execute("SELECT alert_id FROM alerts")}
@@ -429,8 +420,8 @@ class AlertStore:
 def verify_chain(db_path: str | Path) -> dict[str, Any]:
     """Recompute the evidence chain and compare it with the ledger.
 
-    `error` names the first break, or is None on an intact chain. `anchored` is
-    False when no ledger exists, which leaves the chain self-consistent only.
+    `error` names the first break, or is None on an intact chain.
+    `anchored` is False when no ledger exists, which leaves the chain self-consistent only.
     """
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
@@ -456,8 +447,7 @@ def verify_chain(db_path: str | Path) -> dict[str, Any]:
             if chains:
                 return res(False, links=len(chains),
                            error="alerts table missing but chain links exist")
-            # a pre-chain store: the current column set is absent, but the row
-            # count still proves evidence was inserted without any custody
+            # a pre-chain store: the current column set is absent, but the row count still proves evidence was inserted without any custody
             try:
                 n = int(conn.execute(
                     "SELECT COUNT(*) FROM alerts").fetchone()[0])
@@ -468,9 +458,8 @@ def verify_chain(db_path: str | Path) -> dict[str, Any]:
                            error=f"{n} alert rows but no chain links, "
                                  "store predates the evidence chain")
             rows = []
-        # The ledger is history written to a second place. It may lag the db
-        # (a write that died mid-batch, healed by _sync_ledger on open) but it
-        # must never run ahead of it, that is a deleted tail.
+        # The ledger is history written to a second place.
+        # It may lag the db (a write that died mid-batch, healed by _sync_ledger on open) but it must never run ahead of it, that is a deleted tail.
         if len(ledger) > len(chains):
             return res(False, links=len(chains),
                        head=dict(chains[-1]) if chains else None,
@@ -515,10 +504,8 @@ def verify_chain(db_path: str | Path) -> dict[str, Any]:
                            error=f"link {link['link_no']}: chain_hash mismatch "
                                  f"(expected {expected[:16]}…)")
             prev_hash = link["chain_hash"]
-        # Every alert row must be linked. The walk above only visits chain
-        # links, so without this an INSERT INTO alerts that skips
-        # evidence_chain verifies green while recent(), the incident report and
-        # the STIX export all serve the unchained row as if it had custody.
+        # Every alert row must be linked.
+        # The walk above only visits chain links, so without this an INSERT INTO alerts that skips evidence_chain verifies green while recent(), the incident report and the STIX export all serve the unchained row as if it had custody.
         if len(by_id) != len(chains):
             unchained = sorted(set(by_id) - {l["alert_id"] for l in chains})
             return res(False, links=len(chains), head=dict(chains[-1]),
@@ -527,10 +514,8 @@ def verify_chain(db_path: str | Path) -> dict[str, Any]:
                              f"outside the chain (evidence without custody): "
                              f"{', '.join(unchained[:3])}"
                              + ("…" if len(unchained) > 3 else ""))
-        # Ledger cross-check: the link-by-link walk only proves the db is
-        # self-consistent, so deleting the newest links (with their rows) and
-        # re-hashing nothing at all would pass. The append-only file is the
-        # second place that history has to have been written.
+        # Ledger cross-check: the link-by-link walk only proves the db is self-consistent, so deleting the newest links (with their rows) and re-hashing nothing at all would pass.
+        # The append-only file is the second place that history has to have been written.
         for led, db_link in zip(ledger, chains):
             if led.get("chain_hash") != db_link["chain_hash"]:
                 return res(False, links=db_link["link_no"],

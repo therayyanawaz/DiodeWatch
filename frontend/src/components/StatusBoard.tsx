@@ -102,8 +102,7 @@ function svcDiode(st: StatusState): Svc {
   const uid = d.protected_uid;
   const who = uid == null || uid < 0 ? "no POSIX uid"
     : `uid ${uid}${d.protected_user ? ` (${d.protected_user})` : ""}`;
-  // /api/diode owns the verdict; recomputing it here would let a stale status
-  // file look like a live guarantee.
+  // /api/diode owns the verdict; recomputing it here would let a stale status file look like a live guarantee.
   const p = d.proof || {};
   const detail = [
     `backend ${d.backend || "none"}`,
@@ -143,8 +142,8 @@ function svcChain(st: StatusState): Svc {
     `db ${base(c.db)}`];
   if (c.rejected) parts.push(`${fmt(c.rejected)} dropped by schema (never shown)`);
   if (c.ledger_error) parts.push(`ledger write failed: ${c.ledger_error}`);
-  // A chain alone proves only internal consistency. An external ledger is what
-  // makes "INTACT" meaningful after a rewrite.
+  // A chain alone proves only internal consistency.
+  // An external ledger is what makes "INTACT" meaningful after a rewrite.
   const structural: Svc = c.anchored
     ? { lvl: "on", text: "INTACT · ANCHORED", detail: parts.join(" · ") }
     : {

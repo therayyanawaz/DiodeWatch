@@ -1,8 +1,6 @@
 """OCSF 1.10.0 Detection Finding export tests.
 
-The exporter is stdlib-only and deterministic, so these tests pin the mapping
-and the refusal boundary: a correct alert becomes a clean event, and a broken
-event never reaches disk.
+The exporter is stdlib-only and deterministic, so these tests pin the mapping and the refusal boundary: a correct alert becomes a clean event, and a broken event never reaches disk.
 """
 from __future__ import annotations
 

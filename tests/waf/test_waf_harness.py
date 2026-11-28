@@ -1,9 +1,6 @@
 """End-to-end CLI checks for the WAF replay harness (report §5.4 / Appendix A).
 
-Runs waf_replay.py as a subprocess so the exact documented commands stay
-working: --help (side-effect free), --schema, --generate-corpus, --dry-run,
---self-test (real ephemeral server, 12/12 metric assertions), and the
-degraded exit-2 path against a dead port.
+Runs waf_replay.py as a subprocess so the exact documented commands stay working: --help (side-effect free), --schema, --generate-corpus, --dry-run, --self-test (real ephemeral server, 12/12 metric assertions), and the degraded exit-2 path against a dead port.
 """
 
 from __future__ import annotations
@@ -23,10 +20,8 @@ CORPUS = WAF_DIR / "cases.jsonl"
 def test_edge_rejection_statuses_count_as_blocked():
     """400/413 must count as blocked, not as misses.
 
-    Measured against a live nginx+ModSecurity stack: the traversal case
-    returns 400 from nginx in both the armed and rules-off runs, and an
-    oversized body is refused 413 before ModSecurity can answer 403. A
-    narrower set would report stopped attacks as misses.
+    Measured against a live nginx+ModSecurity stack: the traversal case returns 400 from nginx in both the armed and rules-off runs, and an oversized body is refused 413 before ModSecurity can answer 403.
+    A narrower set would report stopped attacks as misses.
     """
     sys.path.insert(0, str(WAF_DIR))
     import waf_replay
@@ -66,8 +61,7 @@ def test_generate_corpus_roundtrip(tmp_path):
 def test_committed_corpora_match_generated_builtin(tmp_path):
     """The on-disk corpora must be exactly what --generate-corpus produces.
 
-    They drifted once (cases.jsonl kept a placeholder long URI) and the
-    divergence was invisible because nothing compared the two.
+    They drifted once (cases.jsonl kept a placeholder long URI) and the divergence was invisible because nothing compared the two.
     """
     out = tmp_path / "builtin.jsonl"
     proc = run("--generate-corpus", str(out))
@@ -113,11 +107,8 @@ def test_malformed_corpus_is_usage_error(tmp_path):
     assert "category" in (proc.stderr + proc.stdout).lower()
 
 
-# Corpus format detection: JSONL, a JSON array, a wrapper object, and CSV
-# (canonical + aliased headers) must all load. JSONL is the case worth
-# guarding: its objects carry more commas than braces, so any detection
-# that sniffs comma density routes it to the CSV reader and every record
-# fails field validation with a misleading message.
+# Corpus format detection: JSONL, a JSON array, a wrapper object, and CSV (canonical + aliased headers) must all load.
+# JSONL is the case worth guarding: its objects carry more commas than braces, so any detection that sniffs comma density routes it to the CSV reader and every record fails field validation with a misleading message.
 
 A = {"id": "a", "category": "sqli", "uri": "/x", "expect": "blocked"}
 B = {"id": "b", "category": "benign", "uri": "/", "expect": "allowed"}

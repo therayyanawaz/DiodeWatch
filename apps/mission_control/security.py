@@ -1,9 +1,8 @@
 """Response hardening, host checks, and the optional bearer token.
 
-Loopback is the default, but any page can reach 127.0.0.1, so a stray tab can
-drive the replay or read the evidence store. Headers, the limits in
-`limits.py`, and a token for the API and `/ws/live` cover that. A non-loopback
-bind requires a token; the browser client never holds one.
+Loopback is the default, but any page can reach 127.0.0.1, so a stray tab can drive the replay or read the evidence store.
+Headers, the limits in `limits.py`, and a token for the API and `/ws/live` cover that.
+A non-loopback bind requires a token; the browser client never holds one.
 """
 from __future__ import annotations
 
@@ -18,11 +17,7 @@ TOKEN_ENV = "DIODE_WALL_TOKEN"
 TOKEN_HEADER = "x-diode-token"
 LOOPBACK = {"127.0.0.1", "::1", "localhost", "0:0:0:0:0:0:0:1"}
 
-# script-src 'self': the wall runs only the bundle Vite emitted. style-src needs
-# 'unsafe-inline' because React writes style attributes; no <style> block or
-# third-party stylesheet is loadable. connect-src is 'self' alone: under CSP3 that
-# already permits ws/wss to this origin, while the bare `ws:` scheme source would
-# have allowed the page to open a socket to any host that spoke WebSocket.
+# script-src 'self': the wall runs only the bundle Vite emitted. style-src needs 'unsafe-inline' because React writes style attributes; no <style> block or third-party stylesheet is loadable. connect-src is 'self' alone: under CSP3 that already permits ws/wss to this origin, while the bare `ws:` scheme source would have allowed the page to open a socket to any host that spoke WebSocket.
 CSP = (
     "default-src 'self'; base-uri 'none'; form-action 'none'; "
     "frame-ancestors 'none'; object-src 'none'; "
@@ -81,11 +76,8 @@ async def _dispatch(request, call_next):
 def ws_token_denied(ws, token: str | None = None) -> bool:
     """True when a WebSocket handshake must be refused.
 
-    A `BaseHTTPMiddleware` dispatch function is not called for a WebSocket: the
-    token that protects every `/api` route left `/ws/live` open, and that socket
-    is the whole alert stream. A browser cannot set a header on a handshake, so
-    the token is accepted from `?token=` as well; it is the same secret over the
-    same loopback, and the alternative is an unauthenticated evidence feed.
+    A `BaseHTTPMiddleware` dispatch function is not called for a WebSocket: the token that protects every `/api` route left `/ws/live` open, and that socket is the whole alert stream.
+    A browser cannot set a header on a handshake, so the token is accepted from `?token=` as well; it is the same secret over the same loopback, and the alternative is an unauthenticated evidence feed.
     """
     token = configured_token() if token is None else token
     if not token:
@@ -103,9 +95,8 @@ def install(app: FastAPI) -> None:
 def startup_guard(host: str, allow_unauthenticated: bool = False) -> str:
     """Enforce the rule that a reachable wall is an authenticated wall.
 
-    Returns the token in force (possibly ""), so `main()` can print where it
-    came from. Raises SystemExit when the configuration would expose an open
-    control surface.
+    Returns the token in force (possibly ""), so `main()` can print where it came from.
+    Raises SystemExit when the configuration would expose an open control surface.
     """
     token = configured_token()
     if host not in LOOPBACK and not token and not allow_unauthenticated:

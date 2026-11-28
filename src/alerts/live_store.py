@@ -1,7 +1,7 @@
 """Write-through SQLite store for alerts shown on the live wall.
 
-The store keeps the chain growing in batches. Failures fall back to the
-in-memory ring buffer and report why; they never fabricate a chain.
+The store keeps the chain growing in batches.
+Failures fall back to the in-memory ring buffer and report why; they never fabricate a chain.
 """
 from __future__ import annotations
 
@@ -98,8 +98,7 @@ class LiveEvidenceStore:
     def _open(self) -> None:
         """Open the session database and continue its evidence chain.
 
-        A reset archives the old db and ledger together, so a normal reset never
-        looks like a truncated chain.
+        A reset archives the old db and ledger together, so a normal reset never looks like a truncated chain.
         """
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,8 +116,7 @@ class LiveEvidenceStore:
     def _archive(self) -> None:
         """Move a previous session's db and ledger aside, as a pair.
 
-        They must move together: a ledger left behind next to a fresh db would
-        read as a truncated chain.
+        They must move together: a ledger left behind next to a fresh db would read as a truncated chain.
         """
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         for p in (self.path, ledger_path(self.path)):
@@ -130,10 +128,8 @@ class LiveEvidenceStore:
     def absorb(self, w: WindowResult) -> list[Alert]:
         """One closed window: feed the ring buffer, persist its alerts.
 
-        Returns exactly what the wall may broadcast, deduped and schema-valid,
-        the same objects handed to the chain. Previously the loop broadcast the
-        raw window list while the store persisted a filtered subset, so an
-        analyst could see (and photograph) an alert the chain never recorded.
+        Returns exactly what the wall may broadcast, deduped and schema-valid, the same objects handed to the chain.
+        Previously the loop broadcast the raw window list while the store persisted a filtered subset, so an analyst could see (and photograph) an alert the chain never recorded.
         """
         fresh = self.session.take_fresh(self._valid(w.alerts))
         self.session.stats.add(w)
@@ -146,10 +142,8 @@ class LiveEvidenceStore:
                       ) -> list[Alert]:
         """ML-channel sidecar alerts (no window counters). Returns what to show.
 
-        `samples` are the channel's feature rows observed at the same tick; they
-        are evaluated before the alerts so a drift alarm can withhold that
-        tick's output. A sample below the policy's minimum row count is not an
-        alarm (a two-pair demo cannot estimate PSI).
+        `samples` are the channel's feature rows observed at the same tick; they are evaluated before the alerts so a drift alarm can withhold that tick's output.
+        A sample below the policy's minimum row count is not an alarm (a two-pair demo cannot estimate PSI).
         """
         for channel, frame in samples or []:
             self.observe(channel, frame)
@@ -171,9 +165,8 @@ class LiveEvidenceStore:
     def _valid(self, alerts: list[Alert]) -> list[Alert]:
         """Validate, apply drift and calibration, then return the alerts to keep.
 
-        Validation runs before either policy so a malformed score cannot be
-        clamped. The same filtered population feeds the counters, feed, and
-        chain.
+        Validation runs before either policy so a malformed score cannot be clamped.
+        The same filtered population feeds the counters, feed, and chain.
         """
         if not alerts:
             return alerts
@@ -234,8 +227,8 @@ class LiveEvidenceStore:
     def evidence(self) -> dict[str, Any]:
         """Cheap per-tick counters for the wall; no chain query.
 
-        `persisted` false means the feed is ring-buffer only. Rejected and
-        abstained are counted separately so neither looks like data loss.
+        `persisted` false means the feed is ring-buffer only.
+        Rejected and abstained are counted separately so neither looks like data loss.
         """
         return {"persisted": not self.degraded, "rejected": self.rejected,
                 "abstained": self.abstained,
@@ -275,8 +268,7 @@ class LiveEvidenceStore:
             "drift": self.drift_status(),
             "drift_abstained": self.drift_abstained,
             "persisted": True,
-            # False = the chain is only self-consistent: no append-only ledger
-            # exists to prove the db was not rewritten or truncated.
+            # False = the chain is only self-consistent: no append-only ledger exists to prove the db was not rewritten or truncated.
             "anchored": self._store.ledger.exists(),
             "ledger_error": self._store.ledger_error,
             "insert_ms": round(
@@ -286,8 +278,8 @@ class LiveEvidenceStore:
     def probe(self, deep: bool = False) -> dict[str, Any]:
         """Read the persistent store for /api/health with a real query.
 
-        A locked, truncated, or missing table answers `ok: false` with the
-        reason. `deep` adds a full `PRAGMA quick_check`.
+        A locked, truncated, or missing table answers `ok: false` with the reason.
+        `deep` adds a full `PRAGMA quick_check`.
         """
         if self.degraded:
             return {"ok": False, "detail": self.error or "persistence unavailable"}
@@ -312,9 +304,7 @@ class LiveEvidenceStore:
     def verify(self) -> dict[str, Any]:
         """Full recompute (occasional, a CLI job, not a per-poll job).
 
-        Same result shape as `verify_chain` on every exit, including the
-        degraded one: a caller that reads `anchored` or `alerts` must never
-        find the key missing because persistence failed.
+        Same result shape as `verify_chain` on every exit, including the degraded one: a caller that reads `anchored` or `alerts` must never find the key missing because persistence failed.
         """
         if self.degraded:
             return {"ok": False, "links": 0, "alerts": 0, "head": None,

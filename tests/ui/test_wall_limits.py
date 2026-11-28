@@ -1,9 +1,8 @@
 """The wall's request guards: trusted host, body cap and rate limits.
 
-These are separate from the token in `test_wall_security.py`. A token holder can
-still script start/reset in a loop, and loopback is not a host boundary. The
-tests use a small app with the same middleware so a low limit can be proved
-without 600 requests, then the shipped app is checked for the default wiring.
+These are separate from the token in `test_wall_security.py`.
+A token holder can still script start/reset in a loop, and loopback is not a host boundary.
+The tests use a small app with the same middleware so a low limit can be proved without 600 requests, then the shipped app is checked for the default wiring.
 """
 from __future__ import annotations
 
@@ -67,8 +66,7 @@ def test_a_foreign_host_is_refused_before_a_route(monkeypatch):
     assert "invalid host" in denied.text.lower()
     assert CSP in denied.headers["content-security-policy"]
 
-    # Host is the outer check: an oversized body under a foreign name is 400,
-    # not 413, and no bytes are buffered for it.
+    # Host is the outer check: an oversized body under a foreign name is 400, not 413, and no bytes are buffered for it.
     denied = client.post("/api/echo", content=b"x" * 64,
                          headers={"Host": "rebind.example"})
     assert denied.status_code == 400
@@ -77,8 +75,8 @@ def test_a_foreign_host_is_refused_before_a_route(monkeypatch):
 def test_token_is_checked_before_the_host_allowlist(monkeypatch):
     monkeypatch.setenv(security.TOKEN_ENV, "s3cret")
     client = _client()
-    # A missing token is 401 even when the Host is also wrong; the token layer
-    # is outermost. A token-bearing request then reaches the host check (400).
+    # A missing token is 401 even when the Host is also wrong; the token layer is outermost.
+    # A token-bearing request then reaches the host check (400).
     denied = client.get("/api/read", headers={"Host": "rebind.example"})
     assert denied.status_code == 401
     denied = client.get("/api/read",
@@ -127,9 +125,8 @@ def test_the_body_cap_counts_the_stream_not_just_the_header(monkeypatch):
 
 
 def test_the_body_cap_counts_asgi_messages_not_the_declared_length(monkeypatch):
-    """The middleware counts the bytes it receives, so a scope whose
-    Content-Length says 1 cannot wave 33 bytes through. Real HTTP framing
-    rejects that mismatch before ASGI; this pins the middleware's own contract.
+    """The middleware counts the bytes it receives, so a scope whose Content-Length says 1 cannot wave 33 bytes through.
+    Real HTTP framing rejects that mismatch before ASGI; this pins the middleware's own contract.
     """
     monkeypatch.delenv(security.TOKEN_ENV, raising=False)
     app = _guarded_app()

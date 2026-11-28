@@ -1,8 +1,7 @@
 """Background triage worker tests (no weights).
 
 Covered:
-  * worker semantics with a fake engine, priority order, dedup, drain
-    once-ness, degraded mode when the engine is unavailable;
+  * worker semantics with a fake engine, priority order, dedup, drain once-ness, degraded mode when the engine is unavailable;
   * attach_verdicts, advisory evidence + triage field, idempotent;
   * tick, the cycle the dashboard calls: attach, then persist beside the chain;
   * per_class_dispositions, Metrics-tab aggregation.
@@ -179,9 +178,8 @@ def test_worker_end_to_end_attach(tmp_path):
 
 
 def test_status_line_switches_to_seconds_without_losing_the_units():
-    """`avg_ms` is milliseconds. The caption switched to `s/alert` above 1000
-    without dividing, so a 12.3 s alert on a weak CPU printed "12308.1 s/alert"
-    beside docs that promise 0.1-7 s/alert, a number a judge reads as a lie."""
+    """`avg_ms` is milliseconds.
+    The caption switched to `s/alert` above 1000 without dividing, so a 12.3 s alert on a weak CPU printed "12308.1 s/alert" beside docs that promise 0.1-7 s/alert, a number a judge reads as a lie."""
     eng = FakeEngine(delay=0.0)
     w = TriageWorker(engine=eng)
     try:
@@ -195,10 +193,8 @@ def test_status_line_switches_to_seconds_without_losing_the_units():
 
 
 def test_tick_persists_the_verdict_it_attaches(tmp_path):
-    """A verdict attached in memory is visible until this process exits; the
-    report another surface exports reads the side table. A tick that attached
-    without recording is exactly how one `alert_id` came to export two different
-    incident reports."""
+    """A verdict attached in memory is visible until this process exits; the report another surface exports reads the side table.
+    A tick that attached without recording is exactly how one `alert_id` came to export two different incident reports."""
     from src.alerts.store import AlertStore
     from src.alerts.triage_store import TriageStore
 

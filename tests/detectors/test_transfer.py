@@ -1,9 +1,6 @@
 """Transfer-evaluation harness tests (synthetic corpus, no downloads).
 
-Covers the P0-1 bench_transfer.py contract: deterministic selftest corpus in
-the CIC-DDoS2019 table shape, explicit label harmonization (unmapped labels
-reported, never merged), metrics math, PSI drift, pre-committed gates, and
-the honest fail-closed ML cell.
+Covers the P0-1 bench_transfer.py contract: deterministic selftest corpus in the CIC-DDoS2019 table shape, explicit label harmonization (unmapped labels reported, never merged), metrics math, PSI drift, pre-committed gates, and the honest fail-closed ML cell.
 """
 from __future__ import annotations
 
@@ -51,8 +48,7 @@ def test_unmapped_labels_reported_not_merged():
     cell = bt.evaluate_corpus("cic-ddos2019-selftest", df, model_dir=REPO / "models",
                               window_s=10, run_ml=False)
     assert cell["unmapped_labels"].get("SYN-Reflection-X") == 5
-    # The five unknown-label rows left the benign denominator instead of
-    # becoming five true negatives the detector could be blamed for.
+    # The five unknown-label rows left the benign denominator instead of becoming five true negatives the detector could be blamed for.
     assert cell["rules"]["fpr"]["benign_flows"] == 45
     assert "unmapped" not in cell["rules"]["per_class"]
 
@@ -170,10 +166,8 @@ def test_evaluate_corpus_rules_cell_and_gates():
 
 
 def test_ml_cell_fail_closed_or_honest():
-    """With artifacts present the ML cell runs the real feature engine; the
-    feature families the registry declares but the engine does not compute
-    must be reported, never faked. Without artifacts the cell carries an
-    explicit error, never silent junk scores."""
+    """With artifacts present the ML cell runs the real feature engine; the feature families the registry declares but the engine does not compute must be reported, never faked.
+    Without artifacts the cell carries an explicit error, never silent junk scores."""
     df = bt.synth_ddos2019(n_benign=100, n_attack=100)
     cell = bt.evaluate_corpus("cic-ddos2019-selftest", df,
                               model_dir=REPO / "models", window_s=10,

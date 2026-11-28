@@ -1,15 +1,11 @@
 """Off-box anchoring: the digest, the RFC 3161 request, and the tamper path.
 
-`test_chain_attest.py` covers the chain itself and the on-box bundle. This file
-covers the step past the ceiling: a digest that names exactly what the chain
-held, exported so a third party keeps its own copy, and an RFC 3161 request that
-binds that digest to a wall-clock time without contacting anything.
+`test_chain_attest.py` covers the chain itself and the on-box bundle.
+This file covers the step past the ceiling: a digest that names exactly what the chain held, exported so a third party keeps its own copy, and an RFC 3161 request that binds that digest to a wall-clock time without contacting anything.
 
 The tests that matter most are the two the feature exists for:
-  * the same store digests to the same bytes, or a timestamp over it is
-    meaningless;
-  * a store whose rows were edited digests differently and says `chain_ok`
-    False, so an export cannot launder a tampered capture.
+  * the same store digests to the same bytes, or a timestamp over it is meaningless;
+  * a store whose rows were edited digests differently and says `chain_ok` False, so an export cannot launder a tampered capture.
 """
 from __future__ import annotations
 
@@ -84,9 +80,8 @@ def test_export_names_the_file_after_the_digest(tmp_path):
 
 
 def test_a_field_edited_after_export_breaks_its_verification(tmp_path):
-    """The whole point of the digest: a verifier holding only this file must
-    notice an edit. A tautological check (`hash the file, compare with the file`)
-    would pass here, so the tampered field is on the far side of the hash."""
+    """The whole point of the digest: a verifier holding only this file must notice an edit.
+    A tautological check (`hash the file, compare with the file`) would pass here, so the tampered field is on the far side of the hash."""
     doc = attest.export(_store(tmp_path / "a.db", 3), tmp_path / "out")
     path = Path(doc["path"])
     body = json.loads(path.read_text(encoding="utf-8"))
@@ -100,8 +95,7 @@ def test_a_field_edited_after_export_breaks_its_verification(tmp_path):
 
 
 def test_a_digest_of_a_broken_chain_never_verifies_clean(tmp_path):
-    """A valid hash over a broken chain is still a broken chain, and reporting it
-    as PASS is how a tampered capture would travel with a green stamp."""
+    """A valid hash over a broken chain is still a broken chain, and reporting it as PASS is how a tampered capture would travel with a green stamp."""
     db = _store(tmp_path / "a.db", 3)
     conn = sqlite3.connect(db)
     conn.execute("DELETE FROM alerts WHERE rowid = (SELECT MAX(rowid) FROM alerts)")
@@ -121,8 +115,7 @@ def test_verify_is_reachable_from_the_cli(tmp_path, capsys):
 
 
 def test_exporting_without_a_store_is_rejected_by_the_parser(tmp_path):
-    """--verify needs neither --db nor --out; exporting needs both, and the error
-    must say so rather than crashing on a None path."""
+    """--verify needs neither --db nor --out; exporting needs both, and the error must say so rather than crashing on a None path."""
     with pytest.raises(SystemExit) as exc:
         attest.main(["--out", str(tmp_path / "out")])
     assert exc.value.code == 2
@@ -150,8 +143,8 @@ def test_timestamp_request_is_a_der_encoded_tsq(tmp_path):
 
 
 def test_a_missing_openssl_is_reported_not_faked(tmp_path):
-    """The air-gapped laptop case: no OpenSSL, so no request, and the caller is
-    told. A silent empty file would be worse than a missing one."""
+    """The air-gapped laptop case: no OpenSSL, so no request, and the caller is told.
+    A silent empty file would be worse than a missing one."""
     doc = attest.export(_store(tmp_path / "a.db"), tmp_path / "out")
     assert attest.timestamp_request(doc["path"], openssl="/nonexistent/openssl") is None
     ok, message = attest.verify_timestamp("a.tsq", "a.tsr", openssl="/nonexistent/openssl")
@@ -170,8 +163,7 @@ def test_an_invalid_timestamp_response_fails_verification(tmp_path):
 
 
 def test_verify_chain_still_agrees_with_the_digest(tmp_path):
-    """The digest is a view of verify_chain, not a second opinion that can
-    drift: a store that verifies clean must digest as clean."""
+    """The digest is a view of verify_chain, not a second opinion that can drift: a store that verifies clean must digest as clean."""
     db = _store(tmp_path / "a.db", 5)
     report = alerts_cli(["verify-chain", "--db", str(db)])
     assert report == 0

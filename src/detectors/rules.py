@@ -1,7 +1,7 @@
 """Rule engine: registry and batch evaluation over canonical flows.
 
-`run_rules(flows)` returns fully populated alerts. `arbitrate_alerts` drops a
-scan claim when a DDoS alert already owns the same victim and window."""
+`run_rules(flows)` returns fully populated alerts.
+`arbitrate_alerts` drops a scan claim when a DDoS alert already owns the same victim and window."""
 from __future__ import annotations
 
 import argparse
@@ -42,8 +42,8 @@ def arbitrate_alerts(flows: pd.DataFrame, alerts: list[Alert],
                      window_s: int = 10) -> list[Alert]:
     """Drop a scan claim when a DDoS alert already owns the same victim and window.
 
-    A SYN flood and a port sweep look alike in one window. The volume class
-    takes precedence, and a slow-DoS duplicate of a DDoS alert is dropped too.
+    A SYN flood and a port sweep look alike in one window.
+    The volume class takes precedence, and a slow-DoS duplicate of a DDoS alert is dropped too.
     """
     if not alerts:
         return alerts
@@ -117,8 +117,7 @@ def arbitrate_alerts(flows: pd.DataFrame, alerts: list[Alert],
 def _strong_slow_window(alert: Alert) -> bool:
     """True when one window alone carries the strong starvation shape.
 
-    Used to keep the first window of a run that corroboration would otherwise
-    discard.
+    Used to keep the first window of a run that corroboration would otherwise discard.
     """
     observed: dict[str, object] = {}
     for item in getattr(alert, "evidence", ()) or ():
@@ -138,8 +137,7 @@ def _corroborate_slowdos(alerts: list[Alert], flows: pd.DataFrame,
     """Keep a slow-DoS claim only when it is sustained or rate-corroborated.
 
     A single window of held connections also looks like a backup or poller.
-    Keep the claim if the same destination fired recently, a DDoS alert owns
-    the window, or the window is strong enough on its own.
+    Keep the claim if the same destination fired recently, a DDoS alert owns the window, or the window is strong enough on its own.
     """
     slow = [(i, a) for i, a in enumerate(alerts)
             if getattr(a, "detector", None) == "slowdos"
@@ -160,8 +158,8 @@ def _corroborate_slowdos(alerts: list[Alert], flows: pd.DataFrame,
     }
     slow_windows = {_alert_window_index(a, window_s) for _, a in slow}
     if len(slow_windows - {None}) <= 1:
-        # Every slow claim sits in one window, so persistence is not
-        # observable in this batch. Keep them instead of judging on silence.
+        # Every slow claim sits in one window, so persistence is not observable in this batch.
+        # Keep them instead of judging on silence.
         return alerts
     max_gap = round(60.0 / window_s)
     previous: dict[str, int] = {}

@@ -1,8 +1,8 @@
 """Bulk outbound transfer rules.
 
-The ratio branch requires external destinations and a 500 kB floor. The bulk
-branch catches large uploads even when the reply channel is busy. Internal
-copies are not exfiltration.
+The ratio branch requires external destinations and a 500 kB floor.
+The bulk branch catches large uploads even when the reply channel is busy.
+Internal copies are not exfiltration.
 """
 
 from __future__ import annotations
@@ -61,8 +61,7 @@ class ExfilRule(Rule):
 
             conditions: list[tuple[bool, object]] = []
 
-            # `fired` only ever holds conditions that passed, so the detail
-            # rows below cannot carry the NaN a zero-reply window produces
+            # `fired` only ever holds conditions that passed, so the detail rows below cannot carry the NaN a zero-reply window produces
             conditions.append((ratio_ok, ev(
                 "upload_ratio", ">=", _fmt(up_ratio, 1), ratio_th,
                 f"upload:download bytes {up_ratio:.1f}:1 over {int(tup.flows)} "

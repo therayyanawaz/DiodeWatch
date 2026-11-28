@@ -1,7 +1,7 @@
 """Feature matrix preparation for the ML detectors.
 
-`MODEL_FEATURES` is the frozen numeric list. Identity columns are excluded so
-models cannot memorize addresses; imputation uses training medians only."""
+`MODEL_FEATURES` is the frozen numeric list.
+Identity columns are excluded so models cannot memorize addresses; imputation uses training medians only."""
 from __future__ import annotations
 
 import hashlib
@@ -28,10 +28,8 @@ MODEL_FEATURES: list[str] = [
     "dst_src_port_entropy",
 ]
 
-# Label truth lives in labels.py (the single owner, shared with the
-# evaluation axis in scripts/benchmarks/bench_transfer.py). Re-exported unchanged, never
-# copied, `from .features import CLASSES` and `from .labels import CLASSES`
-# are the same object.
+# Label truth lives in labels.py (the single owner, shared with the evaluation axis in scripts/benchmarks/bench_transfer.py).
+# Re-exported unchanged, never copied, `from .features import CLASSES` and `from .labels import CLASSES` are the same object.
 from .labels import CLASSES, class_of  # noqa: F401
 
 
@@ -43,9 +41,7 @@ def features_fingerprint() -> str:
 def with_epoch(df: pd.DataFrame, time_col: str = "timestamp") -> pd.DataFrame:
     """Add a float `ts_epoch` (seconds) parsed from the ISO timestamp column.
 
-    Unit-safe: to_datetime may return ns- or us-resolution datetimes depending
-    on the parsed formats, so the epoch is derived via total_seconds(), never
-    from a raw int64 view.
+    Unit-safe: to_datetime may return ns- or us-resolution datetimes depending on the parsed formats, so the epoch is derived via total_seconds(), never from a raw int64 view.
     """
     if "ts_epoch" in df.columns:
         return df
@@ -68,8 +64,7 @@ def load_features(path: str | Path) -> pd.DataFrame:
 
 
 def safe_median(col) -> float:
-    """Column median (pandas Series or ndarray), guarded: all-NaN columns
-    (e.g. a missing feature) impute to 0 instead of poisoning the matrix."""
+    """Column median (pandas Series or ndarray), guarded: all-NaN columns (e.g. a missing feature) impute to 0 instead of poisoning the matrix."""
     arr = np.asarray(col, dtype=float)
     finite = arr[np.isfinite(arr)]
     return float(np.median(finite)) if finite.size else 0.0
@@ -102,8 +97,7 @@ def split_temporal(df: pd.DataFrame, test_frac: float = 0.2,
     """Chronological split: oldest (1-test_frac) -> train, newest -> test.
 
     The epoch column is derived from the ISO `timestamp` column when missing.
-    Falls back to a seeded random split when no usable time axis exists (e.g.
-    hand-built fixtures).
+    Falls back to a seeded random split when no usable time axis exists (e.g. hand-built fixtures).
     """
     work = df
     if time_col not in work.columns and "timestamp" in work.columns:

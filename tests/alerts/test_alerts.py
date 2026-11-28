@@ -1,13 +1,10 @@
 """SOC-ready alert schema, SQLite evidence store, and export tests.
 
 Covered:
-  * schema extensions, severity ladder, stable alert_id, flow 5-tuple,
-    att&ck_techniques list form, legacy-dict reparse (alert_from_dict);
-  * SQLite store, thousands of inserts error-free, idempotent re-insert,
-    indexed recency/class/severity queries, time-window queries;
+  * schema extensions, severity ladder, stable alert_id, flow 5-tuple, att&ck_techniques list form, legacy-dict reparse (alert_from_dict);
+  * SQLite store, thousands of inserts error-free, idempotent re-insert, indexed recency/class/severity queries, time-window queries;
   * JSONL sink, write/ingest round-trip on the shared per-line contract;
-  * STIX 2.1 export, structurally valid bundle, deterministic ids, IP and
-    domain observables, sentinel fallback for unobservable alerts;
+  * STIX 2.1 export, structurally valid bundle, deterministic ids, IP and domain observables, sentinel fallback for unobservable alerts;
   * incident report, self-contained HTML with every evidence field rendered.
 """
 from __future__ import annotations
@@ -72,26 +69,21 @@ def test_severity_ladder_is_deterministic():
 
 
 def test_display_names_cover_the_whole_taxonomy():
-    """One table owns the words both analyst surfaces render, keyed by exactly
-    the classes the severity ladder can rank and the ATT&CK map can export, a
-    class that reaches a report cannot arrive on screen without a name."""
+    """One table owns the words both analyst surfaces render, keyed by exactly the classes the severity ladder can rank and the ATT&CK map can export, a class that reaches a report cannot arrive on screen without a name."""
     assert set(CLASS_NAMES) == set(SEVERITY_BY_CLASS) == set(ATTACK_MAP)
     assert display_class("scan") == "Recon Scan"
     assert display_class("tls_anomaly") == "TLS Anomaly"
 
 
 def test_an_unlisted_class_keeps_its_own_words():
-    """A friendly name invented for a class nobody named would put words in the
-    detector's mouth, and a blank would hide that anything fired at all."""
+    """A friendly name invented for a class nobody named would put words in the detector's mouth, and a blank would hide that anything fired at all."""
     assert display_class("martian_probe") == "MARTIAN PROBE"
     assert display_class("") == "UNCLASSIFIED"
     assert display_class(None) == "UNCLASSIFIED"
 
 
 def test_threat_level_words_cover_the_severity_ladder():
-    """`SessionStore.max_severity` owns the worst severity; this owns the word
-    both surfaces print for it, so the wall's hero and the dashboard headline
-    cannot describe one session as ELEVATED and "high" at the same time."""
+    """`SessionStore.max_severity` owns the worst severity; this owns the word both surfaces print for it, so the wall's hero and the dashboard headline cannot describe one session as ELEVATED and "high" at the same time."""
     assert set(THREAT_LEVELS) == set(SEVERITY_ORDER)
     assert threat_level(None) == "CALM"        # nothing has fired yet
     assert threat_level("medium") == "GUARDED"
@@ -308,10 +300,8 @@ def test_stix_bundle_for_ip_and_domain_alerts(tmp_path):
 
 
 def test_write_stix_refuses_to_put_an_invalid_bundle_on_disk(tmp_path, monkeypatch):
-    """The exporter is correct, so nothing natural produces problems, the
-    guarantee has to be tested by handing `write_stix` a broken bundle. An
-    un-ingestible file in the export directory is worse than no file: the
-    dashboard and CLI both report success from the return value alone.
+    """The exporter is correct, so nothing natural produces problems, the guarantee has to be tested by handing `write_stix` a broken bundle.
+    An un-ingestible file in the export directory is worse than no file: the dashboard and CLI both report success from the return value alone.
     """
     from src.alerts import export_stix
     monkeypatch.setattr(
@@ -323,10 +313,8 @@ def test_write_stix_refuses_to_put_an_invalid_bundle_on_disk(tmp_path, monkeypat
 
 
 def test_indicator_types_answer_in_the_vocabulary_consumers_filter_on():
-    """2.1 closes indicator_types to recommended terms; a bare threat-class name
-    is legal (open vocabulary) but invisible to a consumer that filters on
-    "malicious-activity". The assertion level already exists in `severity`,
-    which the ladder derives from class + confidence, so it maps from there.
+    """2.1 closes indicator_types to recommended terms; a bare threat-class name is legal (open vocabulary) but invisible to a consumer that filters on "malicious-activity".
+    The assertion level already exists in `severity`, which the ladder derives from class + confidence, so it maps from there.
     """
     for sev, term in {"critical": "malicious-activity",
                       "high": "malicious-activity",
@@ -342,8 +330,7 @@ def test_indicator_types_answer_in_the_vocabulary_consumers_filter_on():
 def test_validate_bundle_rejects_the_shape_this_exporter_used_to_emit():
     """Reintroducing any defect from the first exporter must fail validation.
 
-    Covers bare UUIDs, Bundle spec_version, missing pattern_type, and the old
-    observation shape.
+    Covers bare UUIDs, Bundle spec_version, missing pattern_type, and the old observation shape.
     """
     real = stix_bundle([make_alert(0, "ddos", src_ip="10.1.0.3",
                                    dst_ip="203.0.113.9")])
@@ -413,9 +400,7 @@ def test_incident_report_renders_evidence_fields(tmp_path):
 
 
 def test_single_alert_report_prints_one_time_not_a_degenerate_range(tmp_path):
-    """The wall's report route exports exactly one alert per `alert_id`, and the
-    header rendered its range as `X, X`, which reads as a corrupt record on the
-    page a judge prints.
+    """The wall's report route exports exactly one alert per `alert_id`, and the header rendered its range as `X, X`, which reads as a corrupt record on the page a judge prints.
     """
     one = make_alert(3)
     text = write_report([one], tmp_path / "one.html").read_text(encoding="utf-8")
@@ -449,9 +434,7 @@ def test_report_escapes_wire_controlled_fields(tmp_path):
 def test_triage_verdict_survives_both_report_renderers(tmp_path):
     """The exported file and the in-site page must agree on the advisory.
 
-    Both read the verdict through one table of the engine's own envelope
-    keys, so a key the engine does not emit prints nothing rather than a
-    placeholder an analyst would misread as a real disposition.
+    Both read the verdict through one table of the engine's own envelope keys, so a key the engine does not emit prints nothing rather than a placeholder an analyst would misread as a real disposition.
     """
     a = make_alert(0)
     a.triage = {"recommended": "escalate", "urgency": 2.0,
@@ -475,8 +458,7 @@ def test_triage_verdict_survives_both_report_renderers(tmp_path):
 def test_five_tuple_omits_endpoints_that_were_never_observed(tmp_path):
     """Fan-in and sweep alerts key on one endpoint; the other is absent.
 
-    Rendering the missing side as empty octets (`: → 10.9.9.9: ()`) made a
-    correct detection look like a corrupt record on a judge-facing page.
+    Rendering the missing side as empty octets (`: → 10.9.9.9: ()`) made a correct detection look like a corrupt record on a judge-facing page.
     """
     fan_in = make_alert(0, dst_ip="10.9.9.9")
     both = make_alert(1, src_ip="10.1.0.3", src_port=51234,
@@ -490,11 +472,8 @@ def test_five_tuple_omits_endpoints_that_were_never_observed(tmp_path):
 
 
 def test_both_report_renderers_label_alerts_the_way_the_wall_does(tmp_path):
-    """CLASS_NAMES owns the words a judge reads, but both renderers passed the
-    detector's own identifier straight through: the feed and the wall said
-    "Recon Scan" while the PDF printed from the same alert said "scan", and the
-    in-site card head said "SCAN". A label the report invents for itself is a
-    label nobody maintains.
+    """CLASS_NAMES owns the words a judge reads, but both renderers passed the detector's own identifier straight through: the feed and the wall said "Recon Scan" while the PDF printed from the same alert said "scan", and the in-site card head said "SCAN".
+    A label the report invents for itself is a label nobody maintains.
     """
     classes = ("ddos", "scan", "exfil", "beacon")
     alerts = [make_alert(i, cls=c) for i, c in enumerate(classes)]
@@ -536,9 +515,8 @@ def test_empty_report_and_cli_smoke(tmp_path):
 
 def test_triage_round_trips_through_the_store_without_touching_the_chain(
         tmp_path):
-    """`triage_store counts` was documented as the way to inspect stored
-    verdicts, and nothing in the pipeline ever wrote that table; a batch report
-    also lost the advisory line the Live tab shows. Both ends are wired now.
+    """`triage_store counts` was documented as the way to inspect stored verdicts, and nothing in the pipeline ever wrote that table; a batch report also lost the advisory line the Live tab shows.
+    Both ends are wired now.
 
     The verdict stays annotation: the chain over the same rows still verifies,
     because re-triaging with a newer model must never re-hash detection history.
@@ -572,9 +550,7 @@ def test_triage_round_trips_through_the_store_without_touching_the_chain(
     assert html.count("TRIAGE") == 1          # the verdict's alert, not both
     assert "escalate" in html
 
-    # neither end invents an evidence db: :8501 persists only into a chained
-    # session that already exists, so a report reader is never shown a db whose
-    # only contents are verdicts for detections nobody recorded.
+    # neither end invents an evidence db: :8501 persists only into a chained session that already exists, so a report reader is never shown a db whose only contents are verdicts for detections nobody recorded.
     absent = tmp_path / "no_session.db"
     assert record_verdicts(alerts, absent) == 0
     solo = make_alert(5, "ddos")

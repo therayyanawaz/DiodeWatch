@@ -1,4 +1,5 @@
-# Run the same tool versions as CI. Install with:
+# Run the same tool versions as CI.
+# Install with:
 #   pip install pre-commit
 #   pre-commit install --hook-type pre-push
 # The claim guardrail runs on pre-push because it collects the test suite.

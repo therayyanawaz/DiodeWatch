@@ -2,13 +2,9 @@
 
 Three claims:
 
-  * every HTTP request lands in a rotating access log, and the query string
-    never does (the wall token rides ?token=, so a full URL would put the
-    token in a file);
-  * /api/health is computed, not constant: a degraded store turns it red with
-    the reason, and the deep probe reads every page;
-  * /metrics speaks the Prometheus text format with counters that agree with
-    the store.
+  * every HTTP request lands in a rotating access log, and the query string never does (the wall token rides ?token=, so a full URL would put the token in a file);
+  * /api/health is computed, not constant: a degraded store turns it red with the reason, and the deep probe reads every page;
+  * /metrics speaks the Prometheus text format with counters that agree with the store.
 """
 from __future__ import annotations
 

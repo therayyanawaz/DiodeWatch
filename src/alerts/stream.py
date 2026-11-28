@@ -112,9 +112,7 @@ class StreamRun:
         """Latency percentiles over alert-bearing windows only.
 
         A window with no alert has no flow-ingest-to-alert event to measure.
-        The primary clock is first-ingest -> alert, which includes the tumbling
-        window's fill; `p95_alert_ms` is last-ingest -> alert and isolates
-        queueing plus evaluation.
+        The primary clock is first-ingest -> alert, which includes the tumbling window's fill; `p95_alert_ms` is last-ingest -> alert and isolates queueing plus evaluation.
         """
         alerts = [w for w in self.windows if w.alerts]
         e2e = sorted(v for w in alerts
@@ -161,10 +159,8 @@ class StreamRun:
 class PacedStream:
     """Feed flows at an offered rate through a bounded queue into the worker.
 
-    `rate=None` feeds as fast as the producer can copy, which is useful for
-    tests but is not an offered-rate measurement. `queue_capacity` defaults
-    to two seconds of traffic at the offered rate, enough for a sustainable
-    window evaluation to finish without stalling the producer.
+    `rate=None` feeds as fast as the producer can copy, which is useful for tests but is not an offered-rate measurement.
+    `queue_capacity` defaults to two seconds of traffic at the offered rate, enough for a sustainable window evaluation to finish without stalling the producer.
     """
 
     def __init__(self, flows: Iterable[dict], *, rate: float | None,
@@ -184,8 +180,7 @@ class PacedStream:
         q = BoundedFlowQueue(capacity)
         started = time.perf_counter()
         errors: list[BaseException] = []
-        # Batch the pace at ~20 wakeups/s: per-flow sleep overhead on Windows
-        # drifts the offered rate by tens of percent at 5k+ flows/s.
+        # Batch the pace at ~20 wakeups/s: per-flow sleep overhead on Windows drifts the offered rate by tens of percent at 5k+ flows/s.
         batch = max(1, int(self.rate / 20)) if self.rate else 1
 
         def produce() -> None:

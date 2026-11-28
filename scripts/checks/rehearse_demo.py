@@ -4,8 +4,7 @@
 Exercises exactly what the 5-minute narrated demo shows, without the UI:
 
   1. demo pack present and manifest-consistent (regenerates if missing);
-  2. every pcap replays through the real ingest + rule engine and fires its
-     expected detector on the expected entity (ddos / scan / exfil);
+  2. every pcap replays through the real ingest + rule engine and fires its expected detector on the expected entity (ddos / scan / exfil);
   3. the C2 pcap's NetFlow sidecar fires the trained beacon model;
   4. the DGA sidecar fires the trained lexical model, benign names stay quiet;
   5. alerts carry the SOC-ready schema (severity, alert_id, evidence, 5-tuple);
@@ -134,8 +133,7 @@ def main() -> int:
     problems = [p for a in session_alerts for p in validate_alert(a)]
     check("all alerts schema-valid", not problems, f"{len(problems)} problems")
     sample = session_alerts[-1]
-    # rule alerts aggregate per-side, so exactly the entity side is set
-    # (ddos/slowdos -> dst, scan/exfil -> src); ML flow alerts carry both
+    # rule alerts aggregate per-side, so exactly the entity side is set (ddos/slowdos -> dst, scan/exfil -> src); ML flow alerts carry both
     check("alert carries severity + alert_id + evidence + entity endpoint",
           bool(sample.severity and sample.alert_id and sample.evidence
                and (sample.src_ip or sample.dst_ip)),

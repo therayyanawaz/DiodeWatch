@@ -1,7 +1,7 @@
 """Flow-level LightGBM classifier over the frozen 38-feature matrix.
 
-Training splits by day and imputes from training rows only. Saved models
-carry a feature fingerprint so registry drift fails at load time."""
+Training splits by day and imputes from training rows only.
+Saved models carry a feature fingerprint so registry drift fails at load time."""
 from __future__ import annotations
 
 import json
@@ -92,9 +92,7 @@ class SupervisedModel:
     def score(self, df: pd.DataFrame, threshold: float = 0.9) -> list[Alert]:
         """Emit alerts for flows whose predicted threat probability ≥ threshold.
 
-        BENIGN wins ties by design: a flow is alerted only when a *threat*
-        class is the argmax AND exceeds the threshold, so an ambiguous 0.55
-        bot / 0.45 benign never fires.
+        BENIGN wins ties by design: a flow is alerted only when a *threat* class is the argmax AND exceeds the threshold, so an ambiguous 0.55 bot / 0.45 benign never fires.
         """
         proba = self.predict_proba(df)
         alerts: list[Alert] = []
@@ -110,8 +108,7 @@ class SupervisedModel:
 
     def _alert(self, row: pd.Series, cls: str, p: float) -> Alert:
         ts = str(row.get("timestamp") or "")
-        # evidence: top-3 features by the model's global importance, with the
-        # observed value; per-flow SHAP attribution is a future upgrade.
+        # evidence: top-3 features by the model's global importance, with the observed value; per-flow SHAP attribution is a future upgrade.
         imp = self.booster.feature_importances_
         top = np.argsort(imp)[::-1][:3]
         evidence = [
@@ -165,10 +162,7 @@ def _per_day_split(df: pd.DataFrame, day_col: str, test_frac: float = 0.2,
                    ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Chronological split within each (day, class) group, then concatenate.
 
-    Per DAY keeps every corpus day in both sides; per CLASS within the day
-    guarantees every attack class has both a train portion and an honest
-    out-of-sample tail (attacks cluster in short morning windows, so a plain
-    per-day tail can leave a class with zero test support).
+    Per DAY keeps every corpus day in both sides; per CLASS within the day guarantees every attack class has both a train portion and an honest out-of-sample tail (attacks cluster in short morning windows, so a plain per-day tail can leave a class with zero test support).
     """
     from .features import split_temporal
 
@@ -187,8 +181,8 @@ def train_supervised(corpus_parquets: list[str | Path],
                      params: dict | None = None) -> tuple[SupervisedModel, dict]:
     """Train on the given features parquets; evaluate honestly; save artifacts.
 
-    Returns (model, metrics dict). The metrics dict is also written to
-    results/ml/supervised_metrics.json and mirrored into the model card.
+    Returns (model, metrics dict).
+    The metrics dict is also written to results/ml/supervised_metrics.json and mirrored into the model card.
     """
     frames = []
     for p in corpus_parquets:
@@ -205,8 +199,7 @@ def train_supervised(corpus_parquets: list[str | Path],
 
     train, test = _per_day_split(df, "__corpus", test_frac=test_frac)
 
-    # Benign downsampling, TRAIN ONLY (test keeps natural prevalence): 2:1
-    # benign-vs-attack is enough contrast for balanced weighting to work with.
+    # Benign downsampling, TRAIN ONLY (test keeps natural prevalence): 2:1 benign-vs-attack is enough contrast for balanced weighting to work with.
     benign = train[train["__class"] == "benign"]
     attack = train[train["__class"] != "benign"]
     if len(attack) and len(benign) > 2 * len(attack):
@@ -218,8 +211,7 @@ def train_supervised(corpus_parquets: list[str | Path],
     ytr = train["__class"].cat.codes.to_numpy()
     yte = test["__class"].cat.codes.to_numpy()
 
-    # Cap inverse-frequency weights at 30x: unlimited balanced weighting gave
-    # rare classes ~270x weight and pulled 23% of benign rows into them.
+    # Cap inverse-frequency weights at 30x: unlimited balanced weighting gave rare classes ~270x weight and pulled 23% of benign rows into them.
     counts = np.bincount(ytr, minlength=len(CLASSES))
     w = np.where(counts > 0, counts.max() / np.maximum(counts, 1), 1.0)
     w = np.minimum(w, 30.0)

@@ -1,19 +1,13 @@
 #!/usr/bin/env python3
 """Generate a synthetic demo pcap for the judge walkthrough.
 
-One self-contained capture (~1.5 min of traffic) with a realistic benign
-background and two mixed battlespace windows: a volumetric DDoS flood
-under a simultaneous port sweep, then a slow-rate DoS under a
-simultaneous bulk-exfiltration burst, the exact shapes the rule layer
-is calibrated to fire on, overlapping the way real incidents do. The
-dashboard's Live tab replays it and shows paired signatures alerting in
-the same windows.
+One self-contained capture (~1.5 min of traffic) with a realistic benign background and two mixed battlespace windows: a volumetric DDoS flood under a simultaneous port sweep, then a slow-rate DoS under a simultaneous bulk-exfiltration burst, the exact shapes the rule layer is calibrated to fire on, overlapping the way real incidents do.
+The dashboard's Live tab replays it and shows paired signatures alerting in the same windows.
 
     python scripts/generators/make_demo_pcap.py                 # data/pcaps/demo_threats.pcap
     python scripts/generators/make_demo_pcap.py --out other.pcap --seed 7
 
-Scapy builds the packets; ground truth is printed as a scenario schedule so
-the demo narration can point at the timeline.
+Scapy builds the packets; ground truth is printed as a scenario schedule so the demo narration can point at the timeline.
 """
 from __future__ import annotations
 
@@ -28,11 +22,8 @@ DEFAULT_OUT = REPO / "data" / "pcaps" / "demo_threats.pcap"
 
 BASE_TS = 1_700_000_000.0          # fixed epoch for determinism
 
-# Seeded realistic background: jittered multi-packet downloads, mixed
-# ports/sizes, DNS underlay. Stays under every rule gate (per-dst ~0.5/s,
-# per-src <= 3 flows/ports per window, download-heavy, short-lived) and
-# never touches victim subnets, attack aggregates keep their shape,
-# only interleaved with background like a real capture.
+# Seeded realistic background: jittered multi-packet downloads, mixed ports/sizes, DNS underlay.
+# Stays under every rule gate (per-dst ~0.5/s, per-src <= 3 flows/ports per window, download-heavy, short-lived) and never touches victim subnets, attack aggregates keep their shape, only interleaved with background like a real capture.
 BG_SERVERS = ([f"93.184.0.{10 + i}" for i in range(4)]
               + [f"93.184.1.{20 + i}" for i in range(4)])
 BG_CLIENTS = [f"10.0.{(i // 250) % 5}.{11 + i * 7 % 200}" for i in range(12)]
@@ -116,11 +107,8 @@ def ddos_flood(i: int, ts: float):
 def slowdos_packets(t_start: float) -> list:
     """Slow-rate DoS: 40 long-held conversations, tiny dribbled requests.
 
-    The rule needs, per (10 s window, dst): flows >= 30, fwd/bwd pkt ratio
-    >= 2, mean fwd packet 10-160 B, and >= 5 flows still open past the window
-    (duration > 10 s). 40 conversations open at t_start and receive a
-    header-only dribble every 0.3 s for 13.2 s; the server answers every
-    second dribble with a small reply (ratio 2:1, starvation shape).
+    The rule needs, per (10 s window, dst): flows >= 30, fwd/bwd pkt ratio >= 2, mean fwd packet 10-160 B, and >= 5 flows still open past the window (duration > 10 s).
+    40 conversations open at t_start and receive a header-only dribble every 0.3 s for 13.2 s; the server answers every second dribble with a small reply (ratio 2:1, starvation shape).
     """
     pkts: list = []
     n_convs, n_calls = 40, 44
@@ -146,9 +134,8 @@ def scan_probe(i: int, ts: float):
 
 def exfil_burst(i: int, ts: float):
     """Bulk upload: one host pushing megabytes outward in one window."""
-    # 24 x 200 kB segments x 40 flows = ~192 MB total... too big; keep it at
-    # 40 flows x 24 packets x 60 kB = ~57 MB? No, the rule needs >= 5 MB in
-    # ONE 10 s window per source; 40 flows x 8 x 60 kB = 19.2 MB is plenty.
+    # 24 x 200 kB segments x 40 flows = ~192 MB total... too big; keep it at 40 flows x 24 packets x 60 kB = ~57 MB?
+    # No, the rule needs >= 5 MB in ONE 10 s window per source; 40 flows x 8 x 60 kB = 19.2 MB is plenty.
     pkts = []
     for seg in range(8):
         pkts.append(_tcp_pkt("10.20.0.9", 46000 + i, "93.184.200.9", 443,

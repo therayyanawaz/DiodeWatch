@@ -1,7 +1,8 @@
 """Frozen feature registry shared by the builder, docs, and detectors.
 
-Columns are grouped by family. Meta fields are carried for joins and never
-used as model inputs. Active numeric features are null-safe."""
+Columns are grouped by family.
+Meta fields are carried for joins and never used as model inputs.
+Active numeric features are null-safe."""
 from __future__ import annotations
 
 from typing import Literal
@@ -57,8 +58,8 @@ FEATURES: list[dict] = [
     _f("ack_flags", "tcpflags", "int", "TCP ACK packets"),
     _f("urg_flags", "tcpflags", "int", "TCP URG packets"),
     _f("is_dns", "dns", "bool", "either endpoint port is 53 (DNS-shaped flow)"),
-    # Pure passthrough of the canonical record's measured/aliased statistics, so
-    # a pcap row and a CIC-table row carry the same definition. Null in, NaN out.
+    # Pure passthrough of the canonical record's measured/aliased statistics, so a pcap row and a CIC-table row carry the same definition.
+    # Null in, NaN out.
     _f("iat_us_mean", "iat", "float", "mean gap between consecutive packets of the flow",
        source="iat_us_mean"),
     _f("iat_us_std", "iat", "float", "sample std (n-1) of those gaps",
