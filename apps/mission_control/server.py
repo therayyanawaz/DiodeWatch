@@ -1,6 +1,6 @@
 """DiodeWatch mission-control web server: FastAPI backend + offline analyst wall.
 
-    python apps/mission_control/server.py [--port 8530]
+    python -m apps.mission_control.server [--port 8530]
     (or) .venv\\Scripts\\python.exe -m uvicorn apps.mission_control.server:app --port 8530
 
 Serves `apps/mission_control/static/`: `/` is the home page and the analyst
@@ -99,13 +99,14 @@ async def _warm_pack_once() -> None:
 
 
 # --------------------------------------------------------------------------- #
-# scheduled maintenance lands with src/alerts/maintenance.py (next commit);
+# Scheduled maintenance is not implemented in this build. These values feed
+# /api/health and a future scheduler; src/alerts/maintenance.py is a one-shot
+# CLI that an external timer owns.
 # --------------------------------------------------------------------------- #
-# Interval 0 (DIODE_MAINTENANCE_INTERVAL_S=0) disables the loop entirely; the
-# CLI still does a one-shot run. Runs only land between replays: a VACUUM or a
-# backup taken mid-window is safe (SQLite serialises it) but can hold the
-# store's lock long enough to stall a live tick, so the scheduler waits for
-# idle/finished/error and retries on the next tick of the interval.
+# Interval 0 (DIODE_MAINTENANCE_INTERVAL_S=0) makes the absent loop explicit;
+# the CLI still does a one-shot run. A future scheduler should run only between
+# replays: a VACUUM or backup taken mid-window is safe (SQLite serialises it)
+# but can hold the store's lock long enough to stall a live tick.
 MAINT_INTERVAL_S = max(0, int(os.environ.get("DIODE_MAINTENANCE_INTERVAL_S")
                               or 21_600))
 MAINT_KEEP = max(1, int(os.environ.get("DIODE_BACKUP_KEEP") or 8))
@@ -836,6 +837,9 @@ def main(argv: list[str] | None = None) -> None:
                     help=f"bearer token for /api (default: ${security.TOKEN_ENV})")
     ap.add_argument("--allow-unauthenticated", action="store_true",
                     help="permit a non-loopback bind with no token")
+    ap.add_argument("--workers", type=int, choices=(1,), default=1,
+                    help="must stay 1: the live session and its websocket set "
+                         "are process-local, so more workers would fragment it")
     args = ap.parse_args(argv)
     if args.token:
         os.environ[security.TOKEN_ENV] = args.token
@@ -851,7 +855,8 @@ def main(argv: list[str] | None = None) -> None:
         print(f"wall: /api requires {security.TOKEN_HEADER} ({len(token)} chars)")
     elif args.host not in security.LOOPBACK:
         print("wall: WARNING unauthenticated on a reachable interface")
-    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    uvicorn.run(app, host=args.host, port=args.port, workers=args.workers,
+                log_level="warning")
 
 
 if __name__ == "__main__":

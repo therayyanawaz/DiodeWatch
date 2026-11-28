@@ -5,6 +5,16 @@ All notable changes to DiodeWatch are documented here.
 ## [Unreleased]
 
 ### Added
+- Deployment bundle for the wall: `deploy/nginx/diodewatch.conf` terminates
+  TLS 1.2/1.3, redirects port 80, proxies one `127.0.0.1:8530` upstream with the
+  WebSocket upgrade, and writes a query-string-free access log;
+  `deploy/systemd/diodewatch-wall.service` runs as an unprivileged user with a
+  systemd sandbox, keeps the live db and logs under `/var/lib/diodewatch`, and
+  pins `--workers 1`. The server now rejects any other worker count with
+  argparse, because the session and WebSocket set are process-local.
+  `scripts/checks/check_deployment.py` guards the file contract, and
+  `docs/deployment.md` records install, certificate, verification, operations
+  and the authentication limit.
 - OCSF 1.10.0 Detection Finding export: `src/alerts/export_ocsf.py` maps one
   alert to one `class_uid=2004` Create event (`type_uid=200401`) and writes a
   deterministic JSONL stream, one compact object per line. `time` is the
@@ -84,26 +94,29 @@ All notable changes to DiodeWatch are documented here.
   `max_results.json` per run, and the run records the byte count and SHA256 of
   every artifact it loaded, so a cell can be traced to the model that produced it.
 - The wall logs structured JSON lines under `data/logs/`: application events in
-  `mission_control.log` (session lifecycle, websocket handshakes, maintenance,
-  replay failures) and one record per request in `access.log`. Rotation is
+  `mission_control.log` (session lifecycle, websocket handshakes, replay
+  failures) and one record per request in `access.log`. Rotation is
   size-based (5 MB, 5 files, `DIODE_LOG_MAX_BYTES` / `DIODE_LOG_BACKUPS`), and
   the query string is never logged, because the wall token rides `?token=`.
 - `/api/health` is now computed, not constant: it touches the evidence store
   with a real query (row count, chain length, optionally `PRAGMA quick_check`
   under `?deep=true`), proves the data directory writable, and reports the
-  version, uptime and the last scheduled maintenance run. A degraded store
+  version, uptime and the configured maintenance interval. A degraded store
   answers `ok: false` with the reason, which the status board renders.
 - `/metrics` exposes process-local counters in the Prometheus text format:
   session state, alerts inserted and rejected, chain links, live socket clients,
-  alerts by class, maintenance runs. Outside `/api`, like the read-only pages.
+  alerts by class, and maintenance counters, which stay zero because this build
+  does not schedule maintenance. Outside `/api`, like the read-only pages.
 - `src/alerts/maintenance.py` (also a CLI) backs the evidence db up online
   through SQLite's backup API, copies the append-only ledger with it, and then
   verifies the copy: a backup that does not itself verify is reported failed,
   not shelved. It prunes whole stamped families past a retention count
-  (`DIODE_BACKUP_KEEP`), vacuums the WAL's freed pages, and the server runs it
-  on a schedule (`DIODE_MAINTENANCE_INTERVAL_S`, default 6 h) between replays.
-  Row deletion is deliberately absent: the chain hashes every row in append
-  order, so retention happens by rotating and pruning whole dbs, never rows.
+  (`DIODE_BACKUP_KEEP`), and vacuums the WAL's freed pages. The CLI runs one
+  maintenance pass; this build does not schedule it, so the wall's
+  `DIODE_MAINTENANCE_INTERVAL_S` only feeds health output until a timer or
+  other external schedule calls the CLI. Row deletion is deliberately absent:
+  the chain hashes every row in append order, so retention happens by rotating
+  and pruning whole dbs, never rows.
 - `.pre-commit-config.yaml`: ruff over CI's exact scope and the claim guardrail,
   as pre-push hooks. Both call the tools from this repository's own pins rather
   than pinning their own, so a hook cannot agree with a laptop and disagree with
@@ -183,6 +196,10 @@ All notable changes to DiodeWatch are documented here.
   silently dropped or mislabelled most of the rows.
 
 ### Fixed
+- `run_web.sh`, `run_web.bat` and the launch examples now invoke the wall as
+  `python -m apps.mission_control.server`. Running the file path directly could
+  not satisfy the server's package-relative imports and failed before binding,
+  so the documented one-line launch was broken.
 - Rule evaluation no longer paints every flow of an alerted entity for a whole
   capture. An alert labels only flows on its own entity inside its own 10-second
   window, unmapped truth is excluded instead of entering the benign denominator,
