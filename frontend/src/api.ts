@@ -23,8 +23,7 @@ export const api = {
   diode: () => getJson<Diode>("/api/diode"),
   mlMetrics: () => getJson<MlMetrics>("/api/ml_metrics"),
   chain: () => getJson<Chain>("/api/chain"),
-  /* Re-hashing the whole session is deliberately not on a poll: the board asks
-     for it when an operator presses RE-VERIFY, and /api/chain stays cheap. */
+  // Re-hashing the session is expensive, so it runs on demand.
   chainVerify: () => getJson<ChainVerify>("/api/chain/verify"),
   health: () => getJson<{ ok: boolean }>("/api/health"),
   start: (params: { source: string; window_s: number; tick_ms: number }) =>

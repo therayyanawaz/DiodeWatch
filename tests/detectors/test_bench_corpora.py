@@ -1,9 +1,6 @@
 """Max-scale driver tests (synthetic frames, no corpus downloads).
 
-Covers the properties the full-corpus pass depends on: official CIC headers
-mapping to real counters, microsecond durations surviving normalization, the
-parquet microsecond timestamp trap, unmapped truth staying out of every metric,
-and the streamed driver reproducing bench_transfer.evaluate_corpus exactly.
+Covers the properties the full-corpus pass depends on: official CIC headers mapping to real counters, microsecond durations surviving normalization, the parquet microsecond timestamp trap, unmapped truth staying out of every metric, and the streamed driver reproducing bench_transfer.evaluate_corpus exactly.
 """
 from __future__ import annotations
 
@@ -33,7 +30,6 @@ bc = _load("bench_corpora", REPO / "scripts" / "benchmarks" / "bench_corpora.py"
 from src.detectors.ml.labels import LABEL_MAPS
 
 
-# --------------------------------------------------- corpus column mapping
 def test_official_cic_headers_map_to_real_counters():
     """The 85-column official schema must not fall back to fabricated defaults."""
     df = pd.DataFrame({
@@ -75,7 +71,6 @@ def test_missing_clock_becomes_flagged_synthetic_clock():
     assert parsed.timestamp() == pytest.approx(1_499_268_000.0)
 
 
-# --------------------------------------------------- truth handling
 def test_unsw_truth_uses_attack_cat_and_keeps_unmapped_off_benign():
     df = pd.DataFrame({"attack_cat": ["Normal", "DoS", "Reconnaissance", "Worms"],
                        "label": [0, 1, 1, 1]})
@@ -85,16 +80,14 @@ def test_unsw_truth_uses_attack_cat_and_keeps_unmapped_off_benign():
 
 
 def test_mapped_unmapped_vs_absent_label_are_different_events():
-    """A map value 'unmapped' means known-but-unscorable; an absent key means
-    the corpus has a label the register has never seen. Both are excluded from
-    metrics, but only the absent label is reported as a coverage gap."""
+    """A map value 'unmapped' means known-but-unscorable; an absent key means the corpus has a label the register has never seen.
+    Both are excluded from metrics, but only the absent label is reported as a coverage gap."""
     df = pd.DataFrame({"attack_cat": ["Normal", "Worms", "Mystery"]})
     y, unmapped = bc.label_truth(df, "unsw-nb15", LABEL_MAPS["unsw-nb15"])
     assert list(y) == ["benign", "unmapped", "unmapped"]
     assert unmapped == {"Mystery": 1}
 
 
-# --------------------------------------------------- metrics math
 def test_benign_fpr_counts_benign_flows_called_attack():
     c = bc.Counts()
     y = np.array(["benign"] * 10 + ["ddos"] * 10, dtype=object)
@@ -115,7 +108,6 @@ def test_counts_round_trip_through_json():
     assert back.metrics() == c.metrics()
 
 
-# --------------------------------------------------- driver == transfer bench
 def _job(path: Path, family: str = "cic-ddos2019-selftest") -> dict:
     return {"name": path.stem, "family": family, "map_key": "cic-ddos2019-selftest",
             "path": str(path), "rules": True, "ml": False, "chunk": 100_000,
@@ -164,8 +156,7 @@ def test_attribution_matches_bench_rule_predictions():
     assert any(p != "benign" for p in mine)
 
 def test_from_json_preserves_archived_artifact_provenance(tmp_path):
-    """A re-render must not swap the archived model digests for whatever is in
-    the local models/ directory; only an explicit --model-dir may replace them."""
+    """A re-render must not swap the archived model digests for whatever is in the local models/ directory; only an explicit --model-dir may replace them."""
     src = tmp_path / "old.json"
     src.write_text(json.dumps({
         "meta": {"chunk": 250_000, "ml_rows": 200_000,
@@ -180,7 +171,6 @@ def test_from_json_preserves_archived_artifact_provenance(tmp_path):
     assert "`keep.joblib` aaaaaaaaaaaa" in summary
 
 
-# --------------------------------------------------- structural padding rows
 def test_blank_mask_flags_only_all_null_rows():
     df = pd.DataFrame({
         "label": pd.Series(["BENIGN", None, "DDoS", None], dtype=str),
@@ -188,8 +178,7 @@ def test_blank_mask_flags_only_all_null_rows():
         "src_ip": pd.Series(["10.0.0.1", None, "10.0.0.2", None], dtype=str),
     })
     assert list(bc.blank_mask(df)) == [False, True, False, True]
-    # one populated column keeps the row: unlabelled traffic is reported as
-    # unmapped truth, never silently dropped as padding
+    # one populated column keeps the row: unlabelled traffic is reported as unmapped truth, never silently dropped as padding
     partial = pd.DataFrame({"label": [None], "timestamp": ["2026-01-01"],
                             "src_ip": ["10.0.0.9"]})
     assert list(bc.blank_mask(partial)) == [False]

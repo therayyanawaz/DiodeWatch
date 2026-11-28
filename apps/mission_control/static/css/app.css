@@ -1,11 +1,4 @@
-/* ══════════════════════════════════════════════════════════════════════
-   DiodeWatch · MISSION CONTROL, Vercel design set
-   Typeset terminal on white paper: #fafafa canvas, #171717 ink, hairline
-   borders, Geist Sans/Mono (system fallbacks, fully offline). Monochrome
-   except terminal-green (OK) and functional severity states. Depth comes
-   from hairline rings, never drop-shadow. Radii: 6px / pills.
-   Light is the default; [data-theme="dark"] is the Vercel-dark inversion.
-   ══════════════════════════════════════════════════════════════════════ */
+/* DiodeWatch mission-control palette and layout. Light by default; [data-theme="dark"] inverts it. */
 
 :root {
   --font-ui: "Geist Sans", "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, -apple-system, Roboto, sans-serif;
@@ -29,11 +22,9 @@
   --accent: #171717;
   --accent-2: #383838;
   --accent-soft: rgba(0, 0, 0, 0.05);
-  --grad-accent: #171717;
   --ink: #171717;
   --on-accent: #ffffff;
   --carbon: #000000;
-  --pill-active-bg: transparent;
   --pill-active-text: #171717;
 
   /* state, functional color only */
@@ -46,7 +37,6 @@
 
   /* charts (read by canvas code) */
   --chart-grid: #ebebeb;
-  --chart-ink: #171717;
   --chart-sub: #737373;
   --chart-accent: #171717;
   --chart-accent-soft: rgba(23, 23, 23, 0.07);
@@ -55,10 +45,7 @@
   /* depth: hairline rings only, never drop-shadow */
   --ring: 0 0 0 1px var(--stroke);
   --ring-lift: 0 0 0 1px var(--stroke-2);
-  --shadow: var(--ring);
-  --shadow-lift: var(--ring-lift);
   --r: 6px;
-  --r-sm: 6px;
 }
 
 [data-theme="dark"] {
@@ -76,11 +63,9 @@
   --accent: #ededed;
   --accent-2: #ffffff;
   --accent-soft: rgba(255, 255, 255, 0.07);
-  --grad-accent: #ededed;
   --ink: #ededed;
   --on-accent: #111111;
   --carbon: #ededed;
-  --pill-active-bg: transparent;
   --pill-active-text: #ededed;
 
   --up: #4ade80;
@@ -91,7 +76,6 @@
   --sev-low: #4ade80;
 
   --chart-grid: #262626;
-  --chart-ink: #ededed;
   --chart-sub: #8f8f8f;
   --chart-accent: #ededed;
   --chart-accent-soft: rgba(237, 237, 237, 0.09);
@@ -101,7 +85,6 @@
   --ring-lift: 0 0 0 1px #444444;
 }
 
-/* ── base ────────────────────────────────────────────────────────────── */
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body {
@@ -134,7 +117,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; }
 }
 .skip:focus { left: 0; }
 
-/* ── top nav (Vercel: 64px sticky, blur, hairline on scroll) ─────────── */
 .topbar {
   position: sticky; top: 0; z-index: 50;
   display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
@@ -180,12 +162,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; }
 #themeToggle .ic-sun { display: none; }
 [data-theme="dark"] #themeToggle .ic-sun { display: block; }
 [data-theme="dark"] #themeToggle .ic-moon { display: none; }
-.bell-dot {
-  position: absolute; top: 6px; right: 6px; width: 6px; height: 6px;
-  border-radius: 50%; background: var(--down); border: 1.5px solid var(--bg);
-}
-
-/* ── content scaffolding ─────────────────────────────────────────────── */
 .content { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 48px 32px 10px; }
 .greeting { margin-bottom: 40px; }
 .greeting h1 {
@@ -234,7 +210,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; }
 
 section[id] { scroll-margin-top: 88px; }
 
-/* ── hero (threat level) ─────────────────────────────────────────────── */
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 .pillselect {
@@ -248,8 +223,6 @@ section[id] { scroll-margin-top: 88px; }
 .pillselect svg { width: 13px; height: 13px; color: var(--muted); flex: none; }
 
 /* custom source dropdown, floating listbox */
-.vh { position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap; }
 .pillselect-btn {
   display: inline-flex; align-items: center; gap: 8px;
   background: none; border: 0; padding: 0; cursor: pointer;
@@ -284,8 +257,7 @@ section[id] { scroll-margin-top: 88px; }
 .source-option[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .source-option[aria-selected="true"] svg { color: var(--accent); }
 
-/* generic custom select, any native <select> rendered as the same floating
-   listbox; the <select> stays in the DOM as a visually-hidden state holder */
+/* Native select styled as a floating listbox. */
 .customsel { position: relative; display: inline-flex; max-width: 100%; }
 .customsel-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -358,7 +330,6 @@ section[id] { scroll-margin-top: 88px; }
 .miniselect select:focus { outline: none; box-shadow: inset 0 0 0 1px var(--text); }
 .miniselect select option { background: var(--card); color: var(--text); }
 
-/* ── progress bars ───────────────────────────────────────────────────── */
 .progress { height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--stroke) 60%, transparent); margin: 14px 0 10px; overflow: hidden; }
 .progress i {
   display: block; height: 100%; width: 0%; border-radius: 999px;
@@ -367,7 +338,6 @@ section[id] { scroll-margin-top: 88px; }
 }
 .replay-progress { margin: 14px 0 0; height: 4px; }
 
-/* ── detectors mini-grid ─────────────────────────────────────────────── */
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .mini-card {
   position: relative; display: flex; flex-direction: column; gap: 4px;
@@ -389,12 +359,10 @@ section[id] { scroll-margin-top: 88px; }
 .st-off { color: var(--muted); box-shadow: inset 0 0 0 1px var(--stroke); }
 .st-bad { color: var(--down); box-shadow: inset 0 0 0 1px var(--down); }
 
-/* ── capacity ────────────────────────────────────────────────────────── */
 .cap-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: var(--muted); }
 .cap-line b { color: var(--text); font: 500 15px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .cap-target { font: 500 15px/1 var(--font-mono); }
 
-/* ── threat class tiles, value scale, not color ─────────────────────── */
 .tilegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tile {
   position: relative; overflow: hidden; border-radius: 6px;
@@ -420,7 +388,6 @@ section[id] { scroll-margin-top: 88px; }
 .tile-sev { font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.071em; text-transform: uppercase; opacity: 0.75; }
 .tile-empty { opacity: 0.4; }
 
-/* ── radar ───────────────────────────────────────────────────────────── */
 #radar { display: block; width: 100%; height: auto; margin-top: 14px; }
 .radar-legend {
   display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 10px;
@@ -428,7 +395,6 @@ section[id] { scroll-margin-top: 88px; }
 }
 .radar-legend b { color: var(--text); font-weight: 500; }
 
-/* ── stat cards ──────────────────────────────────────────────────────── */
 .statrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .stat { padding: 16px; }
 .stat b {
@@ -442,14 +408,12 @@ section[id] { scroll-margin-top: 88px; }
 .stat--accent .delta { color: color-mix(in srgb, var(--on-accent) 85%, transparent); }
 .stat--accent b { color: var(--on-accent); }
 
-/* ── timeline chart ──────────────────────────────────────────────────── */
 .chartcard canvas { display: block; width: 100%; height: auto; }
 .legend { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
 .lg { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .lg--orange { background: var(--chart-accent); }
 .lg--gray { background: var(--chart-peak); margin-left: 8px; }
 
-/* ── alert feed ──────────────────────────────────────────────────────── */
 .feed-tools { display: flex; gap: 8px; align-items: center; }
 .searchbox {
   display: flex; align-items: center; gap: 7px;
@@ -496,11 +460,6 @@ section[id] { scroll-margin-top: 88px; }
   transition: box-shadow 0.13s ease;
 }
 .alert-card:hover { box-shadow: inset 0 0 0 1px var(--text); }
-.alert-card.is-new { animation: row-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes row-in {
-  from { opacity: 0; transform: translateY(-6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
 .ac-bar { width: 3px; flex: none; background: var(--faint); }
 .sev--critical .ac-bar { background: var(--sev-critical); }
 .sev--high .ac-bar     { background: var(--sev-high); }
@@ -531,7 +490,6 @@ section[id] { scroll-margin-top: 88px; }
   border-radius: 999px; padding: 3px 7px;
 }
 
-/* ── diode + quality ─────────────────────────────────────────────────── */
 .below { display: grid; grid-template-columns: 1fr 1.35fr; gap: 24px; margin-top: 24px; }
 .diode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dcell { border-radius: 6px; background: var(--card); padding: 12px 13px; box-shadow: inset 0 0 0 1px var(--stroke); }
@@ -609,14 +567,12 @@ tbody td:nth-child(n+3) { font-family: var(--font-mono); font-variant-numeric: t
   background: var(--row); box-shadow: inset 0 0 0 1px var(--stroke); padding: 1px 5px; border-radius: 4px;
 }
 
-/* ── footer ──────────────────────────────────────────────────────────── */
 .foot {
   display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
   padding: 24px 20px 32px; font: 400 12px/1 var(--font-mono); letter-spacing: 0.02em; color: var(--muted);
 }
 .foot-sep { color: var(--stroke-2); }
 
-/* ── evidence drawer ─────────────────────────────────────────────────── */
 .drawer-overlay {
   position: fixed; inset: 0; z-index: 70; background: rgba(23, 23, 23, 0.5);
   opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
@@ -677,7 +633,6 @@ tbody td:nth-child(n+3) { font-family: var(--font-mono); font-variant-numeric: t
 .ev-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .ev-actions .btn-dark, .ev-actions .btn-outline { padding: 11px 16px; font-size: 13px; }
 
-/* ── status page (/status), the all-services board ─────────────────── */
 .statusbar {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   margin: 16px 0 24px;
@@ -708,8 +663,7 @@ tbody td:nth-child(n+3) { font-family: var(--font-mono); font-variant-numeric: t
   font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.071em; text-transform: uppercase;
   padding: 3px 7px; border-radius: 999px;
 }
-/* the board's one action: re-hashing the chain is the only proof a polled row
-   cannot make for itself, so it is asked for rather than assumed (svcChain) */
+/* Re-verify is the only proof a polled row cannot supply. */
 .sr-verify {
   flex: none; cursor: pointer;
   font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.071em; text-transform: uppercase;
@@ -724,7 +678,6 @@ tbody td:nth-child(n+3) { font-family: var(--font-mono); font-variant-numeric: t
   overflow-wrap: anywhere;
 }
 
-/* ── toast ───────────────────────────────────────────────────────────── */
 #toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 99;
   padding: 11px 18px; border-radius: 6px;
@@ -734,7 +687,6 @@ tbody td:nth-child(n+3) { font-family: var(--font-mono); font-variant-numeric: t
 }
 #toast.err { background: var(--down); color: #fff; }
 
-/* ── responsive ──────────────────────────────────────────────────────── */
 @media (max-width: 1180px) {
   .cols { grid-template-columns: 1fr; }
   .col-right { grid-template-rows: none; }
@@ -757,7 +709,6 @@ tbody td:nth-child(n+3) { font-family: var(--font-mono); font-variant-numeric: t
   .ac-attack { display: none; }
 }
 
-/* ── accessibility: reduced motion ───────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
@@ -767,9 +718,7 @@ tbody td:nth-child(n+3) { font-family: var(--font-mono); font-variant-numeric: t
   }
 }
 
-/* ── contextual help (?), hover/focus tooltip beside panel titles ──────
-   Pure CSS: no JS, no network. The tip is a visual aid; the button's
-   aria-label carries the meaning for assistive tech. */
+/* CSS-only tooltip; the button's aria-label carries the meaning. */
 .help {
   position: relative; top: -0.124em; display: inline-flex; align-items: center;
   justify-content: center; flex: none; vertical-align: middle;
@@ -792,7 +741,6 @@ tbody td:nth-child(n+3) { font-family: var(--font-mono); font-variant-numeric: t
 .help:hover .help-tip, .help:focus-visible .help-tip {
   opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0);
 }
-/* edge triggers (right column): pin the bubble to the icon's right edge */
 .help--edge .help-tip { left: auto; right: -8px; transform: translateY(-3px); }
 .help--edge:hover .help-tip, .help--edge:focus-visible .help-tip { transform: translateY(0); }
 @media (max-width: 640px) {

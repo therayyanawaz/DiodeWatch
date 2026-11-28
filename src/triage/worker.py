@@ -1,19 +1,7 @@
-"""Background triage worker: alerts -> verdicts off the hot path.
+"""Drain alerts through Laya triage on a background thread.
 
-The rule/ML detectors are the real-time layer (10,000 flows/s); Laya triage
-is post-detection decision support whose latency is hardware-bound (0.1-0.2 s
-per alert on Apple-silicon-class CPUs, seconds on weak boxes). This module
-makes that latency invisible to the feed:
-
-  * one daemon thread drains a bounded priority queue (critical first, then
-    newest-first) so the alerts an analyst is watching get verdicts first;
-  * `drain()` returns finished verdicts for the UI to attach, the replay
-    loop never blocks on the model;
-  * engine unavailable => the worker reports `degraded` with the actionable
-    reason and the feed runs triage-free (never silent junk).
-
-Streamlit-free; the dashboard keeps one worker in st.session_state.
-"""
+The queue is bounded and ordered by severity then recency, so the feed never blocks on the model.
+An unavailable engine leaves the worker degraded with a reason, and the feed runs triage-free."""
 from __future__ import annotations
 
 import threading
@@ -57,11 +45,10 @@ class TriageWorker:
             self.degraded = str(self.engine.status().get("reason") or
                                 "Laya triage channel unavailable")
 
-    # ------------------------------------------------------------------ api
     def submit(self, alerts: list[Alert]) -> int:
         """Queue alerts for triage (already-done/queued ids are skipped).
-        Returns the number newly queued. Full queue => lowest-priority
-        insertions are dropped and counted (never blocks the replay)."""
+        Returns the number newly queued.
+        Full queue => lowest-priority insertions are dropped and counted (never blocks the replay)."""
         if self._thread is None:
             return 0
         n = 0
@@ -125,7 +112,6 @@ class TriageWorker:
         if self._thread is not None:
             self._thread.join(timeout=2.0)
 
-    # -------------------------------------------------------------- internals
     @staticmethod
     def _priority_key(a: Alert) -> tuple[int, float]:
         return (_SEV_RANK.get(a.severity or "medium", 2),
@@ -171,8 +157,7 @@ def attach_verdicts(alerts: list[Alert],
                     verdicts: dict[str, dict[str, Any]]) -> int:
     """Attach drained verdicts onto session alerts (advisory, idempotent).
 
-    Mutates the Alert objects in place, the same objects the Live feed and
-    Evidence tab render, so verdicts pop in without any re-ingest.
+    Mutates the Alert objects in place, the same objects the Live feed and Evidence tab render, so verdicts pop in without any re-ingest.
     """
     if not verdicts:
         return 0
@@ -189,14 +174,9 @@ def attach_verdicts(alerts: list[Alert],
 
 
 def tick(alerts: list[Alert], tw: TriageWorker, db: str | Path) -> int:
-    """One non-blocking triage cycle for a live session.
+    """Submit new alerts, collect verdicts, and persist them beside the chain.
 
-    Submits the newest alerts that have no verdict yet, attaches whatever the
-    worker finished, and persists those verdicts to the side table beside the
-    evidence chain. The write is the point: a verdict that only lives in this
-    browser session is why one `alert_id` exported two different incident
-    reports. `db` is the live session's evidence db, with no chained session to
-    write into, `record_verdicts` stores nothing rather than inventing one.
+    Persisting the verdict matters: one that lives only in a browser session lets the same alert export two different reports.
     """
     tw.submit([a for a in alerts[-20:] if a.triage is None])
     verdicts = tw.drain()

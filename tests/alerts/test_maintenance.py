@@ -1,10 +1,6 @@
-"""Backup, vacuum and retention do their jobs and report honestly.
+"""Backup, vacuum, and retention behave correctly.
 
-The bar for a backup here is higher than "a file appeared": the copy must
-verify with its ledger, a tampered source must produce a backup that admits
-it, and retention must move stamped families whole, never a db without its
-anchor. Row deletion is deliberately absent, the chain makes it impossible to
-do honestly.
+A backup must verify with its ledger, a tampered source must produce a backup that admits it, and retention moves stamped families with their anchor.
 """
 from __future__ import annotations
 
@@ -102,8 +98,7 @@ def test_prune_moves_families_whole_and_never_touches_the_live_pair(tmp_path):
     assert result["ok"] is True
     assert len(result["removed"]) == 6, "3 whole families, 2 files each"
     kept = sorted(p.name for p in bdir.iterdir())
-    # ASCII order: stamped names (digits) first, then the live ledger, the
-    # live db, then the file with the wrong stem
+    # ASCII order: stamped names (digits) first, then the live ledger, the live db, then the file with the wrong stem
     assert kept == ["live_session.20261104T000000Z.chain-ledger.ndjson",
                     "live_session.20261104T000000Z.db",
                     "live_session.20261105T000000Z.chain-ledger.ndjson",

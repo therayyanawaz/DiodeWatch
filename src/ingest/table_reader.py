@@ -1,13 +1,6 @@
-"""Stream CICFlowMeter-style flow tables (CSV or parquet) as canonical records.
+"""Stream CICFlowMeter CSV and parquet tables as canonical records.
 
-One source row is one flow, so this is a row-wise standardization pass:
-
-    raw table  ->  canonical record dict (see src.ingest.schema.FLOW_FIELDS)
-
-Reads in bounded batches (never the whole corpus in memory) so it holds up at
-IDS scale, and resolves header dialects through schema.COLUMN_ALIASES so any
-CIC mirror (official names, dropped spaces, decimal IPs) standardizes the same.
-"""
+Reads in bounded batches and resolves header dialects through schema.COLUMN_ALIASES."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -68,8 +61,8 @@ def stream_records(path: Path, *, limit: int | None = None,
                    batch_size: int = 100_000, missing_ok: bool = False):
     """Yield canonical per-flow records from a CICFlowMeter-style table.
 
-    Yields dicts with exactly schema.FLOW_FIELDS keys. `missing_ok` silences the
-    warning about absent identity columns (some public mirrors strip them).
+    Yields dicts with exactly schema.FLOW_FIELDS keys.
+    `missing_ok` silences the warning about absent identity columns (some public mirrors strip them).
     """
 
     needed = (set(CORE_FIELDS) | set(STAT_FIELDS)) - {"proto", "ts_epoch"}
@@ -129,8 +122,7 @@ def stream_records(path: Path, *, limit: int | None = None,
                 "urg_flags": to_int(cell["urg_flags"]),
                 "label": to_label(cell["label"]),
             }
-            # CIC publishes these verbatim; pass them through untouched,
-            # including the source's own sentinels (-1, negative IAT Min).
+            # CIC publishes these verbatim; pass them through untouched, including the source's own sentinels (-1, negative IAT Min).
             for name in STAT_FIELDS:
                 record[name] = to_float(cell[name])
             yield record

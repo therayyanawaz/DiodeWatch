@@ -14,8 +14,6 @@ import Topbar from "./components/Topbar";
 import { useEased } from "./useEased";
 import { useWall } from "./useWall";
 
-/* The wall's own time-of-day greeting, and it rolls over at noon and 18:00
-   without a reload for the same reason the shipped one does. */
 const greeting = () => {
   const h = new Date().getHours();
   return `${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}, Analyst`;
@@ -31,8 +29,7 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  /* One eased object for every animated figure, so the tiles, the capacity bar
-     and the hero cannot print three versions of the same flow rate. */
+  // One eased object feeds every animated figure.
   const kpi = useEased({
     replay: wall.metrics.replay_fps || 0,
     alertRate: wall.metrics.alerts_per_sec || 0,

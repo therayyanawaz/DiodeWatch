@@ -1,10 +1,6 @@
-"""Pinned ML evaluation metrics, read the same way by every panel.
+"""Read pinned ML metrics from results/ml or the committed snapshot.
 
-`results/ml/` is git-ignored training output, so a fresh clone falls back to
-the committed snapshot under `docs/evaluation/runs/`. Both surfaces (the
-Streamlit metrics tab and the mission-control /api/ml_metrics route) call
-this one loader, so a channel's numbers cannot differ between the two apps.
-"""
+The Streamlit tab and the mission-control route share this loader so their numbers cannot disagree."""
 from __future__ import annotations
 
 import json

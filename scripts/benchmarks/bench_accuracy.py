@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """Accuracy benchmark: consolidate the out-of-sample metrics.
 
-Every number here is produced by the training/eval harness
-(scripts/checks/check_ml.py) and stored in results/ml/*.json. This script does NOT
-recompute metrics, it gathers the already-measured values into one file
-(results/benchmarks/accuracy.json) and re-asserts the documented gates so the
-benchmarks document can cite a single source of truth:
+Every number here is produced by the training/eval harness (scripts/checks/check_ml.py) and stored in results/ml/*.json.
+This script does NOT recompute metrics, it gathers the already-measured values into one file (results/benchmarks/accuracy.json) and re-asserts the documented gates so the benchmarks document can cite a single source of truth:
 
   * window ensemble (ddos/scan)     stratified per-day holdout
   * beacon pair model               leave-one-scenario-out (CTU-13)

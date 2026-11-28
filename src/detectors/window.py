@@ -1,23 +1,7 @@
-"""Time-window aggregation for rule-based detectors.
+"""Tumbling-window aggregation for the rule detectors.
 
-Rules never look at raw flows one-by-one: threats are *rate and cardinality*
-phenomena, so the engine buckets canonical flow records into tumbling windows
-(`window_s`, default 10 s) and aggregates per
-
-  * destination, one row per (window, dst_ip): DDoS signals live here;
-  * source, one row per (window, src_ip): scan / exfil signals live here.
-
-The engine is a thin, vectorized pandas shim over `features.engine`-style
-canonical records (same required columns). Null-safe: timestamps that cannot
-be coerced are dropped (and counted); counts are NaN-safe; sentinel durations
-(-1 µs, CIC quirk) are excluded from duration statistics.
-
-Threshold defaults are calibrated on the pinned CIC-IDS2017 Wednesday
-working-hours corpus: `scripts/checks/check_thresholds.py` re-measures every
-figure in this package against that corpus and exits non-zero on drift,
-`scripts/checks/check_rules.py` is the labelled-slice acceptance check, and
-`docs/rules.md` holds the rationale for each constant.
-"""
+Builds per-destination and per-source frames every `window_s` seconds.
+Unusable timestamps are dropped and counted; sentinel durations are ignored."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -62,8 +46,8 @@ def _num(df: pd.DataFrame, col: str) -> pd.Series:
 def _is_private_fast(ip_str: str) -> float:
     """RFC1918/loopback/link-local check without ipaddress module (~20x faster).
 
-    Covers 99%+ of prototype traffic (IPv4 dotted-quad). Falls back to
-    ipaddress only for non-IPv4 shapes.
+    Covers 99%+ of prototype traffic (IPv4 dotted-quad).
+    Falls back to ipaddress only for non-IPv4 shapes.
     """
     try:
         if ip_str.startswith(("10.", "192.168.")):
@@ -101,7 +85,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     if window_s <= 0:
         raise ValueError("window_s must be a positive number of seconds")
 
-    # ---- time axis (fast path: skip to_numeric when already numeric) ------
     _ts_col = flows["ts_epoch"]
     if pd.api.types.is_numeric_dtype(_ts_col.dtype):
         ts = _ts_col.fillna(float("nan")).astype("float64")
@@ -114,7 +97,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     ts = ts.loc[keep] if n_dropped else ts
     win = (ts // window_s).astype("int64")
 
-    # ---- numeric core ---------------------------------------------------------
     fwd_pkts = _num(df, "fwd_pkts")
     bwd_pkts = _num(df, "bwd_pkts")
     fwd_bytes = _num(df, "fwd_bytes")
@@ -146,15 +128,12 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
         "has_bwd": (bwd_pkts > 0).astype("int64"),
         "is_tcp": (proto_num == 6).astype("int64"),
         "is_udp": (proto_num == 17).astype("int64"),
-        # kept as raw columns: label rollup happens vectorized below (a
-        # per-group Python lambda here forces the WHOLE groupby off the fast
-        # C aggregation path, measured 4x slowdown on 50k-row windows)
+        # kept as raw columns: label rollup happens vectorized below (a per-group Python lambda here forces the WHOLE groupby off the fast C aggregation path, measured 4x slowdown on 50k-row windows)
         "label": df["label"] if "label" in df.columns else None,
     })
     for col in FLAG_COLS:
         frame[col] = _num(df, col)
 
-    # ---- direction-of-connection helpers -------------------------------------
     # RFC1918/loopback/link-local = internal; anything else = external.
     # Fast prefix check + module-level cache (was: ipaddress per unique IP).
     dst_ips = frame["dst_ip"].astype(str)
@@ -164,15 +143,11 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     for ip in missing:
         _PRIVATE_CACHE[ip] = _is_private_fast(ip)
     frame["__dst_internal"] = dst_ips.map(_PRIVATE_CACHE)
-    # a flow whose SOURCE port is a well-known service port is a server reply
-    # (response traffic), not a connection initiated by this host
+    # a flow whose SOURCE port is a well-known service port is a server reply (response traffic), not a connection initiated by this host
     frame["__src_service"] = ((frame["src_port"] > 0) &
                                (frame["src_port"] < 1024)).astype(float)
 
-    # ---- per-destination frame (DDoS signals) --------------------------------
-    # held_conns / no_resp as boolean-sum aggregations stay on the fast C path
-    # (a Python lambda per group would serialize the whole agg); n_dports
-    # keeps nunique semantics via a NaN-masked column (nunique skips NaN).
+    # held_conns / no_resp as boolean-sum aggregations stay on the fast C path (a Python lambda per group would serialize the whole agg); n_dports keeps nunique semantics via a NaN-masked column (nunique skips NaN).
     frame["__held"] = (dur > window_s).astype("float64")
     frame["__dp_gt0"] = frame["dst_port"].where(frame["dst_port"] > 0)
     frame["__no_bwd"] = (frame["has_bwd"] == 0).astype("float64")
@@ -202,7 +177,6 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     dst["src_conc"] = np.where(dst["flows"] > 0, dst["n_src"] / dst["flows"], np.nan)
     dst["n_dports"] = dst["n_dports"].astype("float64")
 
-    # ---- per-source frame (scan / exfil signals) ------------------------------
     src = frame.groupby(["__win", "src_ip"], sort=False).agg(
         flows=("flow_id", "size"),
         n_dips=("dst_ip", "nunique"),
@@ -217,8 +191,7 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
         internal_dst_flows=("__dst_internal", "sum"),
         service_src_flows=("__src_service", "sum"),
     )
-    # dtype parity with the previous per-group lambda (float64) so downstream
-    # consumers (rules, ML feature frames, stored parquets) see no change
+    # dtype parity with the previous per-group lambda (float64) so downstream consumers (rules, ML feature frames, stored parquets) see no change
     src["n_dports"] = src["n_dports"].astype("float64")
     src["tot_bytes"] = src["fwd_bytes"] + src["bwd_bytes"]
     src["bytes_per_flow"] = src["tot_bytes"] / src["flows"].replace(0, np.nan)
@@ -230,11 +203,7 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     src["server_share"] = (src["service_src_flows"] /
                            src["flows"].replace(0, np.nan))
 
-    # ---- label rollup (vectorized) -------------------------------------------
-    # Semantics identical to the former per-group _first_label: attack labels
-    # win over BENIGN (mixed windows are attack windows), ties keep the first
-    # occurrence in flow order, and windows with NO label at all stay None
-    # (pcap-sourced flows are unlabelled, never 'BENIGN').
+    # Semantics identical to the former per-group _first_label: attack labels win over BENIGN (mixed windows are attack windows), ties keep the first occurrence in flow order, and windows with NO label at all stay None (pcap-sourced flows are unlabelled, never 'BENIGN').
     if "label" in frame.columns and frame["label"].notna().any():
         lab = frame["label"].astype(str).where(frame["label"].notna(), "")
         frame["__is_attack"] = lab.ne("") & lab.ne("BENIGN")
@@ -259,9 +228,7 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
         dst["label"] = dst["label"].astype(object).where(dst["label"].notna(), None)
         src["label"] = src["label"].astype(object).where(src["label"].notna(), None)
     else:
-        # unlabeled input (pcap replay): keep the column present (detectors
-        # read row["label"]) with the same all-None values the per-group
-        # _first_label agg produced before the vectorized rollup
+        # unlabeled input (pcap replay): keep the column present (detectors read row["label"]) with the same all-None values the per-group _first_label agg produced before the vectorized rollup
         dst["label"] = None
         src["label"] = None
 

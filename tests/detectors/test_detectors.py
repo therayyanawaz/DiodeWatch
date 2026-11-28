@@ -1,8 +1,6 @@
 """Rule-detector tests: alert envelope, window engine, and rule-based detectors.
 
-Detector tests use hand-built synthetic scenarios with known ground truth
-(attack slices must alert, benign slices must stay silent), plus a slice
-regression block that runs the real CIC flows.ndjson when present.
+Detector tests use hand-built synthetic scenarios with known ground truth (attack slices must alert, benign slices must stay silent), plus a slice regression block that runs the real CIC flows.ndjson when present.
 """
 from __future__ import annotations
 
@@ -23,9 +21,7 @@ FLOWS_NDJSON = REPO / "data" / "slices" / "flows.ndjson"
 BASE_TS = 1_499_268_000.0  # 2017-07-05T12:20:00Z; arbitrary fixed epoch
 
 
-# --------------------------------------------------------------------------- #
 # canonical record helper
-# --------------------------------------------------------------------------- #
 
 def rec(i=0, *, src="10.0.0.1", dst="10.0.0.99", sport=None, dport=80,
         proto=6, ts=None, dur=1.0, fwd_pkts=4, bwd_pkts=4, fwd_bytes=800,
@@ -49,9 +45,7 @@ def rec(i=0, *, src="10.0.0.1", dst="10.0.0.99", sport=None, dport=80,
     return base
 
 
-# --------------------------------------------------------------------------- #
 # alert envelope
-# --------------------------------------------------------------------------- #
 
 def test_alert_envelope_roundtrip_and_validation():
     a = Alert(timestamp="2026-09-04T00:00:00", threat_class="ddos",
@@ -80,9 +74,7 @@ def test_validate_alert_flags_problems():
     assert any("evidence" in p for p in problems)
 
 
-# --------------------------------------------------------------------------- #
 # window engine
-# --------------------------------------------------------------------------- #
 
 def test_build_windows_groups_and_rates():
     flows = pd.DataFrame([
@@ -127,9 +119,7 @@ def test_sentinel_duration_excluded_from_held_conns():
     assert wf.dst["held_conns"].sum() == 1.0
 
 
-# --------------------------------------------------------------------------- #
 # synthetic threat scenarios (ground truth known by construction)
-# --------------------------------------------------------------------------- #
 
 def benign_mix(n=40) -> list[dict]:
     """Unremarkable web traffic spread over clients, servers and 40 s."""
@@ -164,8 +154,7 @@ def test_volumetric_ddos_fires_and_benign_does_not():
 
 
 def test_port_sweep_is_not_a_volumetric_ddos():
-    # High flow rate but spread over 100 destination ports: this is sweep
-    # shape, so the DDoS volume branch must abstain.
+    # High flow rate but spread over 100 destination ports: this is sweep shape, so the DDoS volume branch must abstain.
     sweep = [rec(i, src=f"10.1.1.{i % 3}", dst="10.9.9.9", sport=20000 + i,
                  dport=1000 + i % 100, ts=BASE_TS + i * 0.0036, dur=0.05,
                  fwd_pkts=3, bwd_pkts=1, fwd_bytes=120, bwd_bytes=60,
@@ -177,8 +166,8 @@ def test_port_sweep_is_not_a_volumetric_ddos():
 
 
 def test_random_port_flood_is_ddos_not_scan():
-    # 6,000 flows over 6,000 ports in one 7.2 s window: a random-port
-    # SYN-style flood. The scan rule caps at 5,000 ports; DDoS must claim it.
+    # 6,000 flows over 6,000 ports in one 7.2 s window: a random-port SYN-style flood.
+    # The scan rule caps at 5,000 ports; DDoS must claim it.
     flood = [rec(i, src=f"10.1.2.{i % 3}", dst="10.9.9.8", sport=20000 + i,
                  dport=1000 + i, ts=BASE_TS + i * 0.0012, dur=0.0,
                  fwd_pkts=1, bwd_pkts=0, fwd_bytes=0, bwd_bytes=0,
@@ -192,8 +181,8 @@ def test_random_port_flood_is_ddos_not_scan():
 
 
 def test_isolated_rate_spike_does_not_alert():
-    # 1,200 flows in one 8.4 s window is 143 flows/s, but the next window is
-    # quiet. A busy server spike is not a sustained flood.
+    # 1,200 flows in one 8.4 s window is 143 flows/s, but the next window is quiet.
+    # A busy server spike is not a sustained flood.
     burst = [rec(i, src=f"10.1.1.{i % 3}", dst="10.9.9.9", sport=20000 + i,
                  ts=BASE_TS + i * 0.007, dur=0.05, fwd_pkts=3, bwd_pkts=1,
                  fwd_bytes=400, bwd_bytes=60, label="BENIGN")
@@ -241,8 +230,8 @@ def test_slowdos_fires_on_slowloris_shape_only():
                if a.detector == "slowdos" and a.key == "10.6.6.6"]
     assert alerts2 == []
 
-    # CIC slowloris dribbles average 100-160 B per forward packet, so the
-    # 80 B demo cap missed them. 140 B is still a header-only request.
+    # CIC slowloris dribbles average 100-160 B per forward packet, so the 80 B demo cap missed them.
+    # 140 B is still a header-only request.
     cic = [rec(i, src="10.3.0.8", dst="10.7.7.8", sport=42000 + i,
                ts=BASE_TS + i * 0.15, dur=45.0, fwd_pkts=6, bwd_pkts=2,
                fwd_bytes=840, bwd_bytes=120, label="DoS slowloris")
@@ -251,8 +240,8 @@ def test_slowdos_fires_on_slowloris_shape_only():
                if a.detector == "slowdos" and a.key == "10.7.7.8"]
     assert alerts3, "the CIC 140 B slowloris shape must alert"
 
-    # Slowhttptest requests reach 169-296 B, above the old 160 B cap. The
-    # shape is still tiny for a request, held, and one-sided.
+    # Slowhttptest requests reach 169-296 B, above the old 160 B cap.
+    # The shape is still tiny for a request, held, and one-sided.
     slowhttptest = [rec(i, src="10.3.0.9", dst="10.7.7.9", sport=43000 + i,
                         ts=BASE_TS + i * 0.15, dur=45.0, fwd_pkts=6,
                         bwd_pkts=2, fwd_bytes=1440, bwd_bytes=120,
@@ -262,8 +251,7 @@ def test_slowdos_fires_on_slowloris_shape_only():
                if a.detector == "slowdos" and a.key == "10.7.7.9"]
     assert alerts4, "the CIC 240 B Slowhttptest shape must alert"
 
-    # A normal 400 B body is outside the slow-request band even when the
-    # connection is held; the cap is what keeps ordinary HTTP out.
+    # A normal 400 B body is outside the slow-request band even when the connection is held; the cap is what keeps ordinary HTTP out.
     oversized = [rec(i, src="10.3.0.10", dst="10.7.7.10", sport=44000 + i,
                      ts=BASE_TS + i * 0.15, dur=45.0, fwd_pkts=6,
                      bwd_pkts=2, fwd_bytes=2400, bwd_bytes=120,
@@ -275,8 +263,7 @@ def test_slowdos_fires_on_slowloris_shape_only():
 
 
 def test_slowdos_held_dominant_profile_accepts_a_lower_ratio():
-    # Mixed windows dilute the all-flow ratio below 2.0 while the victim still
-    # has 50+ connections open; held connections are direct starvation evidence.
+    # Mixed windows dilute the all-flow ratio below 2.0 while the victim still has 50+ connections open; held connections are direct starvation evidence.
     held = [rec(i, src="10.3.0.11", dst="10.7.7.11", sport=45000 + i,
                 ts=BASE_TS + i * 0.15, dur=45.0, fwd_pkts=17, bwd_pkts=10,
                 fwd_bytes=1700, bwd_bytes=1200, label="DoS slowloris")
@@ -298,9 +285,8 @@ def test_slowdos_held_dominant_profile_accepts_a_lower_ratio():
 
 
 def test_narrow_five_port_sweep_is_scan():
-    # A short boundary fragment of a port sweep: 35 answered probes over five
-    # ports, 18 B per flow, all in one window. Cardinality alone is small, but
-    # the probe shape and volume are not a page load.
+    # A short boundary fragment of a port sweep: 35 answered probes over five ports, 18 B per flow, all in one window.
+    # Cardinality alone is small, but the probe shape and volume are not a page load.
     sweep = [rec(i, src="10.5.0.8", dst="10.9.9.7", sport=50000 + i,
                  dport=1000 + i % 5, ts=BASE_TS + i * 0.1, dur=0.05,
                  fwd_pkts=2, bwd_pkts=1, fwd_bytes=12, bwd_bytes=6,
@@ -313,8 +299,7 @@ def test_narrow_five_port_sweep_is_scan():
     assert evidence["cardinality"].observed == "ports=5/hosts=1"
     assert evidence["bytes_per_flow"].threshold == 50.0
 
-    # No reply at all is the incomplete-handshake branch, not this one; with
-    # only five ports it stays below the broad cardinality floor.
+    # No reply at all is the incomplete-handshake branch, not this one; with only five ports it stays below the broad cardinality floor.
     unanswered = [rec(i, src="10.5.0.9", dst="10.9.9.7", sport=51000 + i,
                       dport=1000 + i % 5, ts=BASE_TS + i * 0.1, dur=0.05,
                       fwd_pkts=2, bwd_pkts=0, fwd_bytes=12, bwd_bytes=0,
@@ -325,8 +310,8 @@ def test_narrow_five_port_sweep_is_scan():
 
 
 def test_low_rate_flood_needs_real_bytes():
-    # 125 flows/s for three windows is a persistent rate, but 6 KB/s of tiny
-    # polls is normal chatter. The same rate carrying 50 KB/s is a flood.
+    # 125 flows/s for three windows is a persistent rate, but 6 KB/s of tiny polls is normal chatter.
+    # The same rate carrying 50 KB/s is a flood.
     def burst(src, fwd_bytes):
         return [rec(i, src=f"{src}.{i % 3}", dst="10.9.9.9", sport=20000 + i,
                     ts=BASE_TS + i * 0.008, dur=0.05, fwd_pkts=3, bwd_pkts=1,
@@ -342,9 +327,8 @@ def test_low_rate_flood_needs_real_bytes():
 
 
 def test_fanin_over_many_ports_is_not_ddos():
-    # 60 sources fan in over 100 ports at 50 flows/s. This is distributed
-    # background scanning, not a service flood; the fan-in branch must
-    # require the destination to look like a service.
+    # 60 sources fan in over 100 ports at 50 flows/s.
+    # This is distributed background scanning, not a service flood; the fan-in branch must require the destination to look like a service.
     scan = [rec(i, src=f"10.13.0.{i % 60}", dst="10.8.8.10",
                 sport=30000 + i, dport=1000 + i % 100,
                 ts=BASE_TS + i * 0.02, dur=0.02, fwd_pkts=2, bwd_pkts=1,
@@ -356,10 +340,8 @@ def test_fanin_over_many_ports_is_not_ddos():
 
 
 def test_answered_single_source_high_port_burst_is_not_ddos():
-    # One source sends 5 KB to 1,100 destination ports for three windows
-    # at 555 KB/s, and every flow gets four replies. That is a high-port
-    # transfer, not a random-port flood: the single-source carve-out also
-    # needs the traffic to be unanswered.
+    # One source sends 5 KB to 1,100 destination ports for three windows at 555 KB/s, and every flow gets four replies.
+    # That is a high-port transfer, not a random-port flood: the single-source carve-out also needs the traffic to be unanswered.
     burst = [rec(i, src="10.14.0.7", dst="10.9.9.10", sport=20000 + i,
                  dport=1000 + i % 1100, ts=BASE_TS + i * 0.009, dur=0.0,
                  fwd_pkts=5, bwd_pkts=4, fwd_bytes=5000, bwd_bytes=800,
@@ -371,8 +353,7 @@ def test_answered_single_source_high_port_burst_is_not_ddos():
 
 
 def test_unanswered_single_source_random_port_flood_is_ddos():
-    # Same shape with no replies: 555 KB/s across 1,100 ports for three
-    # windows is the single-source random-port flood CIC-DDoS2019 shows.
+    # Same shape with no replies: 555 KB/s across 1,100 ports for three windows is the single-source random-port flood CIC-DDoS2019 shows.
     flood = [rec(i, src="10.14.0.8", dst="10.9.9.13", sport=20000 + i,
                   dport=1000 + i % 1100, ts=BASE_TS + i * 0.009, dur=0.0,
                   fwd_pkts=5, bwd_pkts=0, fwd_bytes=5000, bwd_bytes=0,
@@ -384,9 +365,7 @@ def test_unanswered_single_source_random_port_flood_is_ddos():
 
 
 def test_rate_200_to_250_needs_real_bytes():
-    # 210 flows/s across two windows is below the 250/s immediate rate,
-    # so it is still server-chatter territory: 10.5 KB/s must stay quiet
-    # while the same rate carrying 21 KB/s is a flood.
+    # 210 flows/s across two windows is below the 250/s immediate rate, so it is still server-chatter territory: 10.5 KB/s must stay quiet while the same rate carrying 21 KB/s is a flood.
     def burst(src, dst, fwd_bytes):
         return [rec(i, src=f"{src}.{i % 3}", dst=dst, sport=20000 + i,
                     ts=BASE_TS + i * 0.0048, dur=0.05, fwd_pkts=3,
@@ -471,8 +450,7 @@ def test_exfil_ratio_and_bulk_signatures_fire():
 
 def test_broad_host_and_port_enumeration_is_not_scan():
     # 35 hosts x 30 ports is the diagonal benign internal enumerators occupy.
-    # A focused sweep is many ports on <=3 hosts; host cardinality alone is not
-    # enough, because ordinary discovery walks 30-43 hosts on 2-6 ports.
+    # A focused sweep is many ports on <=3 hosts; host cardinality alone is not enough, because ordinary discovery walks 30-43 hosts on 2-6 ports.
     broad = [rec(i, src="10.5.0.9", dst=f"10.63.{i % 35}.1",
                  sport=43000 + i, dport=100 + i % 30,
                  ts=BASE_TS + i * 0.01, dur=0.0, fwd_pkts=1, bwd_pkts=0,
@@ -493,9 +471,8 @@ def test_broad_host_and_port_enumeration_is_not_scan():
 
 
 def test_slowdos_strong_first_window_survives_corroboration():
-    # Corroboration normally drops the first window of a run because a single
-    # held-connection window can be a backup. 100 flows plus 100 held
-    # connections is the starvation shape itself and keeps that window.
+    # Corroboration normally drops the first window of a run because a single held-connection window can be a backup.
+    # 100 flows plus 100 held connections is the starvation shape itself and keeps that window.
     from src.detectors.rules import _corroborate_slowdos
 
     def slow_alert(offset: int, flows: int, held: int) -> Alert:
@@ -523,8 +500,7 @@ def test_slowdos_strong_first_window_survives_corroboration():
 
 
 def test_slowdos_yields_to_ddos_on_same_victim_window():
-    # A fast flood and a slow-rate claim on the same destination/window are one
-    # incident; the volume alert keeps the stronger class.
+    # A fast flood and a slow-rate claim on the same destination/window are one incident; the volume alert keeps the stronger class.
     ts = "2026-11-27T00:00:00"
     ddos = Alert(timestamp=ts, threat_class="ddos", confidence=1.0,
                  evidence=[], flow_id="10.9.9.9/*", key="10.9.9.9",
@@ -537,11 +513,9 @@ def test_slowdos_yields_to_ddos_on_same_victim_window():
 
 
 def test_scan_claim_inside_ddos_flood_is_suppressed():
-    # A SYN flood and a port sweep look identical from one source: tiny flows
-    # to many ports, no replies. The victim's DDoS alert owns that traffic.
-    # 833 KB/s from 100 sources also satisfies the multi-port carve-out
-    # once the victim is swept, so the DDoS claim is independent of the
-    # fan-in shape being tested.
+    # A SYN flood and a port sweep look identical from one source: tiny flows to many ports, no replies.
+    # The victim's DDoS alert owns that traffic.
+    # 833 KB/s from 100 sources also satisfies the multi-port carve-out once the victim is swept, so the DDoS claim is independent of the fan-in shape being tested.
     flood = [rec(i, src=f"10.1.0.{i % 100}", dst="10.9.9.9", sport=20000 + i,
                  ts=BASE_TS + i * 0.006, dur=0.05, fwd_pkts=5, bwd_pkts=1,
                  fwd_bytes=5000, bwd_bytes=60, label="DoS Hulk")
@@ -572,8 +546,7 @@ def test_scan_claim_inside_ddos_flood_is_suppressed():
 
 
 def test_rules_respect_param_overrides():
-    # with a huge rate threshold the volumetric branch goes quiet
-    # (the independent fan-in signature may still fire, that is correct)
+    # with a huge rate threshold the volumetric branch goes quiet (the independent fan-in signature may still fire, that is correct)
     rules = make_rules({"ddos": {"flows_per_sec": 10_000.0}})
     atk = [rec(i, src=f"10.1.0.{i % 50}", dst="10.9.9.9", sport=20000 + i,
                ts=BASE_TS + i * 0.004, dur=0.05, fwd_pkts=3, bwd_pkts=1,
@@ -604,9 +577,7 @@ def test_every_alert_is_valid_and_serializable():
         assert a.window_start and a.window_end
 
 
-# --------------------------------------------------------------------------- #
 # slice regression (real data when downloaded)
-# --------------------------------------------------------------------------- #
 
 @pytest.mark.skipif(not FLOWS_NDJSON.exists(),
                     reason="flows.ndjson not downloaded (run unify first)")
@@ -628,9 +599,7 @@ def test_slice_ddos_fires_and_benign_stays_quiet():
     assert all(a.label != "BENIGN" for a in scans)
 
 
-# --------------------------------------------------------------------------- #
 # rules CLI
-# --------------------------------------------------------------------------- #
 
 def test_rules_cli_writes_ndjson(tmp_path):
     from src.detectors.rules import main as rules_main

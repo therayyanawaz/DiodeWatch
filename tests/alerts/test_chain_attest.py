@@ -1,15 +1,10 @@
 """Tamper-evident evidence chain (C1) + offline attestation bundle (C5).
 
 Covered:
-  * hash chain, links append in insertion order, head advances, idempotent
-    re-ingest does NOT add duplicate links;
-  * verify_chain, PASS on an intact store; names the first broken link when
-    a payload is edited after insertion; detects chain-row edits and
-    alert-row deletion; graceful on pre-chain stores (0 links);
+  * hash chain, links append in insertion order, head advances, idempotent re-ingest does NOT add duplicate links;
+  * verify_chain, PASS on an intact store; names the first broken link when a payload is edited after insertion; detects chain-row edits and alert-row deletion; graceful on pre-chain stores (0 links);
   * CLI, `verify-chain` exit 0 on PASS, exit 1 on tamper;
-  * attestation bundle, deterministic manifest hash for a fixed tree,
-    --verify exit 0 on an untouched tree and exit 1 after any file changes,
-    ATTESTATION.md renders the identity + chain sections.
+  * attestation bundle, deterministic manifest hash for a fixed tree, --verify exit 0 on an untouched tree and exit 1 after any file changes, ATTESTATION.md renders the identity + chain sections.
 """
 from __future__ import annotations
 
@@ -33,9 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tests.alerts.test_alerts import make_alert
 
 
-# --------------------------------------------------------------------------- #
 # C1, chain writes
-# --------------------------------------------------------------------------- #
 def test_chain_links_append_and_head_advances(tmp_path):
     db = tmp_path / "a.db"
     with AlertStore(db) as store:
@@ -71,9 +64,7 @@ def test_verify_passes_on_intact_store(tmp_path):
     assert r["links"] == 50 and r["head"]["link_no"] == 50
 
 
-# --------------------------------------------------------------------------- #
 # custody gaps: unchained rows, truncated tails, rewritten history
-# --------------------------------------------------------------------------- #
 def test_ledger_mirrors_the_chain_and_marks_the_store_anchored(tmp_path):
     db = tmp_path / "a.db"
     with AlertStore(db) as store:
@@ -208,8 +199,7 @@ def test_verify_graceful_on_pre_chain_and_empty_stores(tmp_path):
     r = verify_chain(db)
     assert r["ok"] is False and "no chain links" in r["error"]
 
-    # an empty store verifies trivially, and every result carries every key,
-    # so a caller can never read a missing one as an accidental pass
+    # an empty store verifies trivially, and every result carries every key, so a caller can never read a missing one as an accidental pass
     with AlertStore(tmp_path / "empty.db"):
         pass
     r2 = verify_chain(tmp_path / "empty.db")
@@ -246,9 +236,7 @@ def test_stats_includes_chain(tmp_path):
         assert s["chain"]["head"]["link_no"] == 3
 
 
-# --------------------------------------------------------------------------- #
 # C5, attestation bundle
-# --------------------------------------------------------------------------- #
 @pytest.fixture()
 def attest_mod():
     import importlib.util

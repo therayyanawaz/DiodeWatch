@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { fmtLocal } from "../format";
 
-/* The header clock, on both page entries: the viewer's own time, labelled
-   LOCAL, while every alert timestamp on screen is the evidence clock in UTC.
-   It comes through format.ts, so no page keeps a second formatter that could
-   read a zone-less timestamp as local. */
+// Header clock is LOCAL; alert timestamps stay on the UTC evidence clock.
 export default function Clock() {
   const [now, setNow] = useState(fmtLocal());
 

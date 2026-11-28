@@ -1,26 +1,6 @@
-"""DiodeWatch mission-control web server: FastAPI backend + offline analyst wall.
+"""Mission-control FastAPI server and analyst wall.
 
-    python -m apps.mission_control.server [--port 8530]
-    (or) .venv\\Scripts\\python.exe -m uvicorn apps.mission_control.server:app --port 8530
-
-Serves `apps/mission_control/static/`: `/` is the home page and the analyst
-wall in one, `/status` its service board, both rendered by the React client in
-`frontend/` and committed as its built bundle, so the host needs no Node, no
-registry and no CDN and nothing on either page is fetched. The stylesheet and
-the formatter module the bundle is built against are hand-written and sit
-beside it. It streams the REAL rule-engine replay through a WebSocket, using
-the same building blocks as the Streamlit dashboard (`src.alerts.watch`,
-`src.alerts.pack`):
-
-* one shared replay session (a "mission-control wall"): POST /api/session
-  starts it on a chosen source; every connected browser receives each closed
-  window's alerts + running performance counters live;
-* REST: sources list, alert evidence envelopes, STIX 2.1 / OCSF 1.10 /
-  incident-report export, held-out ML quality metrics, diode egress status.
-
-The replay advances one tumbling window per tick (default 1 s) in a worker
-thread so pandas work never blocks the event loop.
-"""
+Serves the committed React bundle, streams rule-engine replay over a WebSocket, and exposes REST endpoints for alerts, exports, metrics, and diode status."""
 from __future__ import annotations
 
 import argparse
@@ -39,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Response, WebSocket, WebSocketDiscon
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import logging_setup, security
+from . import limits, logging_setup, security
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -76,17 +56,14 @@ from src.diode.monitor import ProofReader
 from src.ingest.pcap_reader import stream_flows
 
 WEB_DIR = Path(__file__).resolve().parent
-# The built client ships inside this tree: `frontend/` emits both pages and
-# their chunks here with `base: "/"`, so a page served at `/` or `/status`
-# references `/assets/…` and the mount at the bottom of this file already walks
-# what it needs. Nothing about the bundle needs its own route or mount.
+# The built client ships inside this tree: `frontend/` emits both pages and their chunks here with `base: "/"`, so a page served at `/` or `/status` references `/assets/…` and the mount at the bottom of this file already walks what it needs.
+# Nothing about the bundle needs its own route or mount.
 STATIC_DIR = WEB_DIR / "static"
 
 # ML channels (C2 beacon / DGA) need trained artifacts under models/
 ML_CHANNELS_AVAILABLE = any((REPO_ROOT / "models").glob("*.joblib"))
 
-# Newest alerts only on the wire: a snapshot is rebroadcast on every window
-# tick, so the feed carries what the browser can re-render, not the session.
+# Newest alerts only on the wire: a snapshot is rebroadcast on every window tick, so the feed carries what the browser can re-render, not the session.
 FEED_CAP = 400
 
 
@@ -98,15 +75,10 @@ async def _warm_pack_once() -> None:
         print(f"[web] demo pack warm-up skipped: {e}", flush=True)
 
 
-# --------------------------------------------------------------------------- #
-# Scheduled maintenance is not implemented in this build. These values feed
-# /api/health and a future scheduler; src/alerts/maintenance.py is a one-shot
-# CLI that an external timer owns.
-# --------------------------------------------------------------------------- #
-# Interval 0 (DIODE_MAINTENANCE_INTERVAL_S=0) makes the absent loop explicit;
-# the CLI still does a one-shot run. A future scheduler should run only between
-# replays: a VACUUM or backup taken mid-window is safe (SQLite serialises it)
-# but can hold the store's lock long enough to stall a live tick.
+# Scheduled maintenance is not implemented in this build.
+# These values feed /api/health and a future scheduler; src/alerts/maintenance.py is a one-shot CLI that an external timer owns.
+# Interval 0 (DIODE_MAINTENANCE_INTERVAL_S=0) makes the absent loop explicit; the CLI still does a one-shot run.
+# A future scheduler should run only between replays: a VACUUM or backup taken mid-window is safe (SQLite serialises it) but can hold the store's lock long enough to stall a live tick.
 MAINT_INTERVAL_S = max(0, int(os.environ.get("DIODE_MAINTENANCE_INTERVAL_S")
                               or 21_600))
 MAINT_KEEP = max(1, int(os.environ.get("DIODE_BACKUP_KEEP") or 8))
@@ -125,13 +97,12 @@ app = FastAPI(title="DiodeWatch Mission Control", docs_url=None, redoc_url=None,
               lifespan=_lifespan)
 
 
-# Hardened before the first route is registered: a response that skips the
-# header pass would be the one an attacker frames.
+# Limits go in first so the token/header layer is outermost: a 400, 413 or 429 from the limits still needs the hardening headers.
+LIMITS = limits.install(app)
 security.install(app)
 
 
-# Both spellings of each page, because the static mount answers `/index.html`
-# as readily as the route that serves the same bytes at `/`.
+# Both spellings of each page, because the static mount answers `/index.html` as readily as the route that serves the same bytes at `/`.
 _UI_SHELLS = ("/", "/status", "/index.html", "/status.html")
 
 
@@ -139,11 +110,9 @@ _UI_SHELLS = ("/", "/status", "/index.html", "/status.html")
 async def _revalidate_ui_assets(request, call_next):
     """Make browsers revalidate the UI shell instead of serving a stale copy.
 
-    StaticFiles emits ETag/Last-Modified but no Cache-Control, so a fresh disk
-    cache would mask an edited stylesheet, a rebuilt bundle or a replaced wall
-    index. `no-cache` forces the conditional request on every load (cheap 304s).
-    The bundle's chunks deliberately miss this: Vite names them after their own
-    bytes, so a rebuilt client is a different URL and cannot be served stale."""
+    StaticFiles emits ETag/Last-Modified but no Cache-Control, so a fresh disk cache would mask an edited stylesheet, a rebuilt bundle or a replaced wall index.
+    `no-cache` forces the conditional request on every load (cheap 304s).
+    The bundle's chunks skip this: Vite names them after their own bytes, so a rebuilt client is a different URL and cannot be served stale."""
     response = await call_next(request)
     path = request.url.path
     if path.startswith(("/css/", "/js/")) or path in _UI_SHELLS:
@@ -151,9 +120,7 @@ async def _revalidate_ui_assets(request, call_next):
     return response
 
 
-# --------------------------------------------------------------------------- #
 # replay session (one shared "wall"; every viewer sees the same feed)
-# --------------------------------------------------------------------------- #
 class ReplaySession:
     """Singleton live-replay session driving the WebSocket broadcast."""
 
@@ -175,11 +142,9 @@ class ReplaySession:
         self._pause_evt.set()
         self._epoch = 0            # bumped per session; stale loops bail out
 
-    # -- session lifecycle -------------------------------------------------- #
     async def start(self, params: dict) -> None:
-        # Hold the lock for the whole lifecycle: two overlapping starts must
-        # never both reach "running" (two tasks iterating one generator →
-        # "generator already executing"). Starts are serialized on the wall.
+        # Hold the lock for the whole lifecycle: two overlapping starts must never both reach "running" (two tasks iterating one generator → "generator already executing").
+        # Starts are serialized on the wall.
         async with self.lock:
             await self._stop_task()
             self._apply_params(params)
@@ -270,8 +235,7 @@ class ReplaySession:
                        store: LiveEvidenceStore) -> list[Alert]:
         """Release ML-channel sidecar alerts due at this replay clock.
 
-        Takes explicit references so a stale loop thread can never touch a
-        newer session's store/channel objects.
+        Takes explicit references so a stale loop thread can never touch a newer session's store/channel objects.
         """
         if ml_replay is None:
             return []
@@ -281,22 +245,17 @@ class ReplaySession:
         else:
             due = ml_replay.due(capture_end)
             samples = ml_replay.due_samples(capture_end)
-        # Return what the store accepted, not what the channel emitted: an alert
-        # the chain refused must not reach the wall either.
+        # Return what the store accepted, not what the channel emitted: an alert the chain refused must not reach the wall either.
         return store.absorb_alerts(due, samples) if (due or samples) else []
 
     async def _loop(self, gen, epoch: int) -> None:
         """Advance one window per tick (pandas work in a thread), broadcast.
 
-        `gen`, the store and the ML replay are captured as locals; if a newer
-        session supersedes this one, the epoch check makes this loop exit
-        instead of iterating a generator it no longer owns.
+        `gen`, the store and the ML replay are captured as locals; if a newer session supersedes this one, the epoch check makes this loop exit instead of iterating a generator it no longer owns.
         """
         store, ml_replay = self.store, self.ml_replay
         try:
-            # "paused" keeps the consumer alive: `_pause_evt` is the gate that
-            # stops the replay, and a loop that exited on the state label would
-            # leave resume() restoring a label with no worker behind it.
+            # "paused" keeps the consumer alive: `_pause_evt` is the gate that stops the replay, and a loop that exited on the state label would leave resume() restoring a label with no worker behind it.
             while self.state in ("running", "paused") and self._epoch == epoch:
                 await self._pause_evt.wait()
                 if self._epoch != epoch:
@@ -373,15 +332,13 @@ class ReplaySession:
         self._task = None
         self._pause_evt.set()
 
-    # -- payloads ----------------------------------------------------------- #
     async def _broadcast(self, msg: dict) -> None:
         await _broadcast(msg)
 
     def _progress(self) -> float | None:
         """Fraction of this capture's own time span that the replay has reached.
 
-        Dividing absolute capture epochs read 100% from the first window of any
-        capture that does not start at the epoch, which is every capture.
+        Dividing absolute capture epochs read 100% from the first window of any capture that does not start at the epoch, which is every capture.
         """
         if self.span and self.last_capture_end is not None:
             first, last = self.span
@@ -412,15 +369,12 @@ class ReplaySession:
             "source": {"label": self.source_label, "story": self.source_story},
             "progress": self._progress(),
             "metrics": self.store.metrics(),
-            # shortcut: transport caps the feed at the last FEED_CAP while
-            # `metrics` reports the whole session, so the UI labels the list
-            # "last N of M" rather than contradicting the hero count.
+            # shortcut: transport caps the feed at the last FEED_CAP while `metrics` reports the whole session, so the UI labels the list "last N of M" rather than contradicting the hero count.
             # Upgrade: paginate the feed instead of truncating it.
             "alerts": [a.to_dict() for a in self.store.alerts[-FEED_CAP:]],
             "timeline": self.store.timeline,
             "class_stats": self.store.class_stats,
-            # display names ride the snapshot so the wall cannot call an alert
-            # something the Streamlit feed does not (schema.CLASS_NAMES owns them)
+            # display names ride the snapshot so the wall cannot call an alert something the Streamlit feed does not (schema.CLASS_NAMES owns them)
             "class_names": CLASS_NAMES,
             "threat_levels": THREAT_LEVELS,
             "evidence": self.store.evidence(),
@@ -432,9 +386,7 @@ class ReplaySession:
 SESSION = ReplaySession()
 
 
-# --------------------------------------------------------------------------- #
 # websocket clients
-# --------------------------------------------------------------------------- #
 CLIENTS: set[WebSocket] = set()
 
 
@@ -450,9 +402,7 @@ async def _broadcast(msg: dict) -> None:
         CLIENTS.discard(ws)
 
 
-# --------------------------------------------------------------------------- #
 # REST API
-# --------------------------------------------------------------------------- #
 def _sources_list() -> list[dict]:
     out = [{"key": "demo", "label": "Demo capture, mixed threats",
             "story": "benign mix → DDoS flood → slow-DoS → port sweep → bulk exfil",
@@ -510,8 +460,7 @@ async def api_session_reset() -> dict:
 def _live_alert(alert_id: str) -> Alert:
     """Look an alert up in the live session, or refuse with the same 404.
 
-    Four handlers each re-implemented this lookup and each raised an identical
-    refusal; a fifth would have had three ways to forget the refusal.
+    Four handlers each re-implemented this lookup and each raised an identical refusal; a fifth would have had three ways to forget the refusal.
     """
     alert = next((a for a in SESSION.store.alerts if a.alert_id == alert_id),
                  None)
@@ -521,24 +470,18 @@ def _live_alert(alert_id: str) -> Alert:
 
 
 def _alert_for_reader(alert_id: str) -> Alert:
-    """The session alert plus the advisory verdict recorded for that id.
+    """Return a copy of the session alert with its stored triage verdict.
 
-    Laya triage runs on the Streamlit surface and in the batch CLI, and both
-    write the verdict to the side table beside the chain. Without the join the
-    same `alert_id` answered two different ways: the report route had no verdict
-    to print, so the ADVISORY line was simply missing, and the JSON evidence
-    endpoint said `triage: null` while the page beside it named a disposition.
-    Every route that answers "tell me about this alert" goes through here, on a
-    copy, so nothing a judge reads can change the alert the wall broadcasts.
+    Every route that describes one alert goes through this join so the drawer, JSON endpoint, and report cannot disagree.
+    The broadcast object is unchanged.
     """
     return join_verdicts([_live_alert(alert_id)], SESSION.store.path)[0]
 
 
 @app.get("/api/evidence/{alert_id}")
 async def api_evidence(alert_id: str) -> dict:
-    """One alert for the drawer, with `triage_line` spelled by the report
-    renderer that owns the sentence. The client prints it verbatim rather than
-    keeping its own wording of what a verdict means."""
+    """One alert for the drawer, with `triage_line` spelled by the report renderer that owns the sentence.
+    The client prints it verbatim rather than keeping its own wording of what a verdict means."""
     alert = _alert_for_reader(alert_id)
     payload = alert.to_dict()
     payload["triage_line"] = triage_line(alert.triage) if alert.triage else None
@@ -560,8 +503,7 @@ async def api_export_stix(alert_id: str) -> FileResponse:
 async def api_export_ocsf(alert_id: str) -> FileResponse:
     """One OCSF 1.10.0 Detection Finding, as a single JSON document.
 
-    The CLI writes a JSONL stream for a batch; one alert is one line, which is
-    also one complete JSON document, so the browser download needs no envelope.
+    The CLI writes a JSONL stream for a batch; one alert is one line, which is also one complete JSON document, so the browser download needs no envelope.
     """
     alert = _live_alert(alert_id)
     out = (REPO_ROOT / "data" / "alerts"
@@ -597,17 +539,14 @@ async def report_page(alert_id: str) -> HTMLResponse:
 async def wall_page() -> FileResponse:
     """The home page and the analyst wall, one page, at the root.
 
-    The client is built in `frontend/` and shipped as its committed bundle, so
-    the page is a file and every number on it arrives over the routes below."""
+    The client is built in `frontend/` and shipped as its committed bundle, so the page is a file and every number on it arrives over the routes below."""
     return FileResponse(STATIC_DIR / "index.html", media_type="text/html")
 
 
 @app.get("/status")
 async def status_page() -> FileResponse:
-    """The all-services status board, the build's second page, so no route is
-    invented for it. It reads the same live APIs (/api/health, /api/diode,
-    /api/chain, /api/ml_metrics, /api/sources) and the /ws/live snapshot, so it
-    always reflects real state."""
+    """The all-services status board, the build's second page, so no route is invented for it.
+    It reads the same live APIs (/api/health, /api/diode, /api/chain, /api/ml_metrics, /api/sources) and the /ws/live snapshot, so it always reflects real state."""
     return FileResponse(STATIC_DIR / "status.html", media_type="text/html")
 
 
@@ -621,14 +560,10 @@ _DIODE = ProofReader()
 
 @app.get("/api/diode")
 async def api_diode() -> dict:
-    """Egress status plus the server's verdict, the only proof a client may show.
+    """Return diode status together with the server's proof verdict.
 
-    `data/diode_status.json` is written by the very host whose innocence it
-    attests, so its fields are allegations. `proof` is computed here from
-    heartbeat freshness, counter monotonicity and whether byte accounting
-    actually ran; clients render it instead of re-deriving a verdict from
-    whatever the file happened to say. The reader is the one every surface
-    shares, so a monitor cannot be STALE on the wall and FRESH on a tab.
+    The status fields are self-reported.
+    `proof` is derived here from heartbeat age, counter monotonicity, and whether byte accounting ran, so every surface shows the same verdict.
     """
     return _DIODE.read()
 
@@ -641,15 +576,10 @@ async def api_chain() -> dict:
 
 @app.get("/api/chain/verify")
 async def api_chain_verify() -> dict:
-    """Re-hash every alert row and re-walk the chain, the proof `/api/chain`
-    cannot give.
+    """Recompute every chain hash and cross-check the ledger.
 
-    `chain()` describes what the session appended (link count, head, ledger
-    present), so a row edited underneath an intact-looking chain still reads
-    INTACT. This route recomputes every hash and cross-checks the append-only
-    ledger, which is the only thing that catches the edit. It walks the whole
-    session, so it runs on demand off the status board rather than on the
-    board's 5 s poll, and on a thread so a long chain cannot stall the wall.
+    `/api/chain` describes the session; this route is the on-demand proof that its rows were not edited.
+    It runs off the polling path and on a worker thread.
     """
     store = SESSION.store
     verdict = await asyncio.to_thread(store.verify)
@@ -657,13 +587,11 @@ async def api_chain_verify() -> dict:
             **verdict}
 
 
-# --------------------------------------------------------------------------- #
 # websocket
-# --------------------------------------------------------------------------- #
 @app.websocket("/ws/live")
 async def ws_live(ws: WebSocket) -> None:
-    # Middleware never runs for a handshake, so the token is checked here. Close
-    # before accept: a refused client must not observe a live socket.
+    # Middleware never runs for a handshake, so the token is checked here.
+    # Close before accept: a refused client must not observe a live socket.
     if security.ws_token_denied(ws):
         await ws.close(code=1008)
         return
@@ -686,12 +614,9 @@ async def ws_live(ws: WebSocket) -> None:
 async def api_health(deep: bool = False) -> JSONResponse:
     """A health answer with evidence behind it, not a constant.
 
-    `ok` is computed: the store is touched with a real query (row count and
-    chain length), the data directory is probed for writability, and a failed
-    check says so in `checks`. The status board only reads `ok`; the rest is
-    for an operator who wants to know WHY a wall is red. `?deep=true` adds
-    `PRAGMA quick_check` (every page read), which is a real cost, so the 5 s
-    board poll stays shallow and deep checks are asked for on demand.
+    `ok` is computed: the store is touched with a real query (row count and chain length), the data directory is probed for writability, and a failed check says so in `checks`.
+    The status board only reads `ok`; the rest is for an operator who wants to know WHY a wall is red.
+    `?deep=true` adds `PRAGMA quick_check` (every page read), which is a real cost, so the 5 s board poll stays shallow and deep checks are asked for on demand.
     """
     checks: dict = {"store": await asyncio.to_thread(SESSION.store.probe, deep)}
 
@@ -715,6 +640,7 @@ async def api_health(deep: bool = False) -> JSONResponse:
         "state": SESSION.state,
         "ws_clients": len(CLIENTS),
         "checks": checks,
+        "limits": LIMITS.as_dict(),
         "maintenance": {"last_ran_at": MAINT_LAST["ran_at"],
                         "last_ok": MAINT_LAST["ok"],
                         "runs_ok": MAINT_COUNTS["ok"],
@@ -739,8 +665,7 @@ def _metrics_line(name: str, value: float, *, help_: str | None = None,
 def _metrics_text() -> str:
     """Prometheus text format, process-local counters, no dependencies.
 
-    Everything reads through try/except: a metrics endpoint must render with
-    the numbers it has rather than 500 because one store went away.
+    Everything reads through try/except: a metrics endpoint must render with the numbers it has rather than 500 because one store went away.
     """
     out: list[str] = []
 
@@ -792,8 +717,7 @@ def _metrics_text() -> str:
 async def metrics() -> Response:
     """Process-local counters in the Prometheus text format.
 
-    Deliberately outside /api, like the read-only pages: a scraper should not
-    need the token, and the numbers it gets are counts, not evidence.
+    Deliberately outside /api, like the read-only pages: a scraper should not need the token, and the numbers it gets are counts, not evidence.
     """
     return Response(_metrics_text(), media_type="text/plain; charset=utf-8")
 
@@ -808,9 +732,7 @@ async def api_demo_script() -> FileResponse:
                         filename="demo_script.md")
 
 
-# --------------------------------------------------------------------------- #
 # static SPA (mounted last so API routes win)
-# --------------------------------------------------------------------------- #
 _FAVICON_SVG = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
                 "<text y='.9em' font-size='90'>\U0001F6E1\uFE0F</text></svg>")
 
@@ -824,8 +746,7 @@ app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True),
           name="static")
 
 
-# Last, so the access log is the outermost middleware and records the status
-# every inner layer (headers, cache policy, 401s) settled on.
+# Last, so the access log is the outermost middleware and records the status every inner layer (headers, cache policy, 401s) settled on.
 logging_setup.access_middleware(app)
 
 
@@ -850,6 +771,11 @@ def main(argv: list[str] | None = None) -> None:
         "app_log": loginfo.get("app_log"),
         "access_log": loginfo.get("access_log"),
         "maintenance_interval_s": MAINT_INTERVAL_S,
+        "allowed_hosts": list(LIMITS.allowed_hosts),
+        "api_rate_limit": LIMITS.api_limit,
+        "write_rate_limit": LIMITS.write_limit,
+        "rate_window_s": LIMITS.window_s,
+        "max_body_bytes": LIMITS.max_body_bytes,
         "version": _app_version()})
     if token:
         print(f"wall: /api requires {security.TOKEN_HEADER} ({len(token)} chars)")

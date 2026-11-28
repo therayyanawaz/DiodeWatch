@@ -5,18 +5,13 @@ Machine-checks what the sandbox report promised for ``waf/modsecurity.conf``:
 1. Every SecRule parses: target, @rx operator, action string.
 2. Rule IDs are unique and strictly monotonic.
 3. Every rule declares ``phase:``, ``deny``, and ``status:``.
-4. Every @rx regex compiles under Python's ``re`` (the PCRE-compatible
-   subset actually used: ``\\x00`` and inline ``(?i)`` both work).
+4. Every @rx regex compiles under Python's ``re`` (the PCRE-compatible subset actually used: ``\\x00`` and inline ``(?i)`` both work).
 5. No unescaped interior double-quotes inside rule strings.
 6. Required engine directives are present and SecRuleEngine is On.
 
-The shadow validator (§5.3 of the report) runs the corpus through the same
-regexes in Python and asserts every case's expected verdict. It cannot
-replace a live ModSecurity engine (transformations and target extraction
-differ), so it validates the *match layer only*: verdicts must agree with
-expectations when the rules are applied to the corpus fields the rules
-target. A mismatch here means the ruleset or corpus drifted and the
-live-replay expectation table in waf/WAF_README.md is stale.
+The shadow validator (§5.3 of the report) runs the corpus through the same regexes in Python and asserts every case's expected verdict.
+It cannot replace a live ModSecurity engine (transformations and target extraction differ), so it validates the *match layer only*: verdicts must agree with expectations when the rules are applied to the corpus fields the rules target.
+A mismatch here means the ruleset or corpus drifted and the live-replay expectation table in waf/WAF_README.md is stale.
 """
 
 from __future__ import annotations
@@ -36,9 +31,7 @@ RULE_RE = re.compile(
     r'"(?P<actions>(?:[^"\\]|\\.)*)"\s*$'
 )
 
-# ---------------------------------------------------------------------------
 # Ruleset parsing
-# ---------------------------------------------------------------------------
 
 
 def load_rules_text() -> str:
@@ -59,9 +52,8 @@ def parse_rules(text: str) -> list[dict]:
         if not m:
             pytest.fail(f"line {lineno}: unparseable SecRule: {line[:100]}...")
         actions = m.group("actions")
-        # Unescaped interior double-quote check (report §5.1). ModSecurity
-        # action strings quote parameter values with '...' so a bare " inside
-        # is always a syntax error.
+        # Unescaped interior double-quote check (report §5.1).
+        # ModSecurity action strings quote parameter values with '...' so a bare " inside is always a syntax error.
         assert '"' not in actions, (
             f"line {lineno}: unescaped interior double-quote in actions"
         )
@@ -86,9 +78,7 @@ def rule_id(actions: str) -> int:
     return int(m.group(1))
 
 
-# ---------------------------------------------------------------------------
 # Structural audit (report §5.1)
-# ---------------------------------------------------------------------------
 
 
 def test_ruleset_has_16_rules():
@@ -131,9 +121,7 @@ def test_engine_directives_present():
     assert "SecRemoteRules" not in live, "ruleset must be standalone (no SecRemoteRules)"
 
 
-# ---------------------------------------------------------------------------
 # Python shadow validation (report §5.3 analogue)
-# ---------------------------------------------------------------------------
 
 
 def load_corpus() -> list[dict]:
@@ -182,8 +170,7 @@ def test_long_uri_case_actually_exceeds_the_limit():
 # We map ModSecurity variables onto the corpus record fields the harness sends:
 #   REQUEST_URI/REQUEST_FILENAME -> uri (decoded)
 #   REQUEST_METHOD      -> method
-#   ARGS/ARGS_NAMES/REQUEST_BODY -> uri query params + body (decoded, lowercased
-#   per each rule's declared t:lowercase / t:urlDecodeUni chain)
+#   ARGS/ARGS_NAMES/REQUEST_BODY -> uri query params + body (decoded, lowercased per each rule's declared t:lowercase / t:urlDecodeUni chain)
 #   REQUEST_HEADERS:X -> headers[x]
 
 
@@ -215,18 +202,14 @@ def _rule_fires(rule: dict, rec: dict) -> bool:
         elif t.startswith("REQUEST_HEADERS:"):
             subjects.append(dec["headers"].get(t.split(":", 1)[1].lower(), ""))
     rx = re.compile(rule["pattern"], re.IGNORECASE if lower else 0)
-    # Method guards: rules like TRACE only fire on the right method via the
-    # pattern itself, so nothing extra needed here.
+    # Method guards: rules like TRACE only fire on the right method via the pattern itself, so nothing extra needed here.
     return any(rx.search(s) for s in subjects if s)
 
 
-# Every case in the corpus is modelled here. Earlier revisions excluded
-# atk-long-uri ("engine-side length check") and atk-trace ("method match"),
-# but rule 100140 is a plain regex on REQUEST_URI and 100130 a plain regex on
-# REQUEST_METHOD once the method is mapped. Those exclusions hid a corpus bug:
-# atk-long-uri shipped as the placeholder "/?pad=<2048+chars>", 18 characters,
-# which no rule can block. Nothing is excluded now, so that class of drift
-# fails the suite instead of silently costing a false negative in a live run.
+# Every case in the corpus is modelled here.
+# Earlier revisions excluded atk-long-uri ("engine-side length check") and atk-trace ("method match"), but rule 100140 is a plain regex on REQUEST_URI and 100130 a plain regex on REQUEST_METHOD once the method is mapped.
+# Those exclusions hid a corpus bug: atk-long-uri shipped as the placeholder "/?pad=<2048+chars>", 18 characters, which no rule can block.
+# Nothing is excluded now, so that class of drift fails the suite instead of silently costing a false negative in a live run.
 
 
 @pytest.mark.parametrize("rec", load_corpus() if CORPUS_PATH.exists() else [],

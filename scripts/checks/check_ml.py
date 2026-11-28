@@ -8,11 +8,8 @@
     python scripts/checks/check_ml.py train-tls
     python scripts/checks/check_ml.py engine       # ml_engine on the feature slice
 
-Honest-metrics discipline: every metric below is computed OUT of sample
-(stratified per-day holdout for the supervised models, leave-one-scenario-out
-for the beacon detector, family-holdout for DGA, synthetic-plant (labelled as
-such) for TLS) and written to results/ml/*.json. Gates are documented
-targets; missing one fails the script rather than being quietly ignored.
+Metrics discipline: every metric below is computed out of sample (stratified per-day holdout for the supervised models, leave-one-scenario-out for the beacon detector, family-holdout for DGA, synthetic-plant (labelled as such) for TLS) and written to results/ml/*.json.
+Gates are documented targets; missing one fails the script rather than being quietly ignored.
 """
 from __future__ import annotations
 
@@ -29,10 +26,9 @@ RESULTS = REPO / "results" / "ml"
 MODELS = REPO / "models"
 DAY_FEATURES = sorted(glob.glob(str(REPO / "data/slices/ml/features__*.parquet")))
 
-# Documented out-of-sample gates. Beacon and DGA use threshold-free ranking
-# metrics (ROC-AUC) because a single pooled operating threshold does not
-# transfer across CTU scenarios / benign corpora; their chosen thresholds and
-# precision/F1 are still logged. TLS is the synthetic-plant experiment.
+# Documented out-of-sample gates.
+# Beacon and DGA use threshold-free ranking metrics (ROC-AUC) because a single pooled operating threshold does not transfer across CTU scenarios / benign corpora; their chosen thresholds and precision/F1 are still logged.
+# TLS is the synthetic-plant experiment.
 GATES = {
     "windows": {"ddos_f1": 0.90, "scan_f1": 0.90},
     "beacon": {"roc_auc": 0.85},
@@ -118,10 +114,8 @@ def train_tls() -> dict:
 def _synthetic_ssl_baseline() -> object:
     """Benign-shaped TLS client workload for the novelty baseline.
 
-    HONESTY NOTE: this lab has no Zeek and no pcap of real TLS sessions, so
-    the novelty channel is fit on a generated benign-shaped workload and the
-    evaluation is the labelled synthetic-plant experiment. The watchlist
-    channel, by contrast, is fully real (97 pinned abuse.ch hashes).
+    HONESTY NOTE: this lab has no Zeek and no pcap of real TLS sessions, so the novelty channel is fit on a generated benign-shaped workload and the evaluation is the labelled synthetic-plant experiment.
+    The watchlist channel, by contrast, is fully real (97 pinned abuse.ch hashes).
     """
     import numpy as np
     import pandas as pd
@@ -149,11 +143,8 @@ def _synthetic_ssl_baseline() -> object:
 def run_engine() -> int:
     from src.detectors.ml_engine import main as engine_main
 
-    # Score a FULL corpus day: the flowctx models learn per-flow aggregates
-    # (src_flow_count, dst_src_port_count, ...) whose reference horizon is a
-    # full day, so a subsampled slice (200k of 692k rows) shifts every
-    # aggregate down and pushes true DoS below threshold (documented in
-    # docs/ml.md). Use the subsampled slice only as a fallback.
+    # Score a FULL corpus day: the flowctx models learn per-flow aggregates (src_flow_count, dst_src_port_count, ...) whose reference horizon is a full day, so a subsampled slice (200k of 692k rows) shifts every aggregate down and pushes true DoS below threshold (documented in docs/ml.md).
+    # Use the subsampled slice only as a fallback.
     full_day = (REPO / "data/slices/ml/"
                 "features__Wednesday-workingHours.pcap_ISCX.csv.parquet")
     if full_day.exists():
@@ -246,7 +237,6 @@ def main() -> int:
     if args.step == "gates":
         return 0 if gates() else 1
 
-    # ---- all --------------------------------------------------------------
     steps = ["train-windows", "train-supervised", "train-beacon",
              "train-dga", "train-tls"]
     for s in steps:

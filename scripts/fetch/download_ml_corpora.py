@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
 """ML corpora: download + verify + manifest.
 
-Every corpus is pinned (URL + SHA256 recorded in data/raw/manifest.json before
-it is used in training), per the quality gates in
-docs/history/project-context.md. Files that
-already exist (any size > 0) are skipped, so the script is resumable.
+Every corpus is pinned (URL + SHA256 recorded in data/raw/manifest.json before it is used in training), per the quality gates in docs/history/project-context.md.
+Files that already exist (any size > 0) are skipped, so the script is resumable.
 
 Corpora:
-  * CIC-IDS2017, six days as parquet (HF bvsam traffic_labels mirror, the same
-    mirror pinned in docs/datasets.md) -> data/raw/cic2017/
-  * CTU-13 scenarios 42/43/51/52/53, detailed-bidirectional labeled NetFlows
-    (mcfp.felk.cvut.cz) -> data/raw/ctu13/
-  * DGA corpus: harpomaxx/dga-detection argencon.csv.gz (CC-BY-2.0; 1.0M benign
-    incl. Bambenek suspicious-normal + 1.9M DGA from 51 malware families)
-    -> data/raw/dga/
+  * CIC-IDS2017, six days as parquet (HF bvsam traffic_labels mirror, the same mirror pinned in docs/datasets.md) -> data/raw/cic2017/
+  * CTU-13 scenarios 42/43/51/52/53, detailed-bidirectional labeled NetFlows (mcfp.felk.cvut.cz) -> data/raw/ctu13/
+  * DGA corpus: harpomaxx/dga-detection argencon.csv.gz (CC-BY-2.0; 1.0M benign incl.
+    Bambenek suspicious-normal + 1.9M DGA from 51 malware families) -> data/raw/dga/
   * Cisco Umbrella top-1m (independent benign domain list) -> data/raw/dns/
 
 Usage:
@@ -41,7 +36,6 @@ CTU = "https://mcfp.felk.cvut.cz/publicDatasets"
 
 # (group, relpath, url)
 FILES: list[tuple[str, str, str]] = [
-    # --- CIC-IDS2017 days (parquet, full official schema + Label) ---------
     ("cic2017", "cic2017/Monday-WorkingHours.pcap_ISCX.csv.parquet",
      f"{CIC}/Monday-WorkingHours.pcap_ISCX.csv.parquet"),
     ("cic2017", "cic2017/Tuesday-WorkingHours.pcap_ISCX.csv.parquet",
@@ -58,7 +52,6 @@ FILES: list[tuple[str, str, str]] = [
      f"{CIC}/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.parquet"),
     ("cic2017", "cic2017/Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.parquet",
      f"{CIC}/Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.parquet"),
-    # --- CTU-13 botnet captures (detailed-bidirectional labeled NetFlow) --
     ("ctu13", "ctu13/CTU-42-capture20110810.binetflow",
      (f"{CTU}/CTU-Malware-Capture-Botnet-42/detailed-bidirectional-flow-labels/"
       "capture20110810.binetflow")),
@@ -74,7 +67,6 @@ FILES: list[tuple[str, str, str]] = [
     ("ctu13", "ctu13/CTU-53-capture20110819.binetflow",
      (f"{CTU}/CTU-Malware-Capture-Botnet-53/detailed-bidirectional-flow-labels/"
       "capture20110819.binetflow")),
-    # --- DGA + benign domains --------------------------------------------
     ("dga", "dga/argencon.csv.gz",
      "https://huggingface.co/datasets/harpomaxx/dga-detection/resolve/main/argencon.csv.gz"),
     ("dga", "dns/top-1m.csv.zip",
@@ -125,11 +117,8 @@ def main() -> int:
         dest = RAW / rel
         if dest.exists() and dest.stat().st_size > 0:
             print(f"[skip] {rel} (exists)")
-            # A skipped file keeps the provenance it was first pinned with:
-            # re-running the fetcher must not rewrite sha256/fetched_at for
-            # bytes it did not download this time. If the entry is missing
-            # (fetched by an older script revision), backfill it from the
-            # file itself, using its mtime as the fetch time.
+            # A skipped file keeps the provenance it was first pinned with: re-running the fetcher must not rewrite sha256/fetched_at for bytes it did not download this time.
+            # If the entry is missing (fetched by an older script revision), backfill it from the file itself, using its mtime as the fetch time.
             manifest.setdefault(rel, {
                 "url": url,
                 "sha256": sha256_of(dest),

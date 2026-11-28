@@ -1,39 +1,7 @@
-"""Supervised detector: one-vs-rest binary ensemble on flow + window context.
+"""One-vs-rest classifiers over flow features plus window context.
 
-Why this design (documented honestly):
-
-* Pure per-flow features overlap between benign and attack flows -> the
-  flow-level multiclass model plateaus at macro-F1 ~0.30 (`supervised.py`,
-  kept as reference). Merging rule-layer window aggregates onto every flow as
-  context is the discriminative signal (flows/s, distinct sources, SYN share,
-  upload ratio, ...).
-* Why BINARY one-vs-rest instead of one multiclass model: at production scale
-  (2.26M protocol-A train rows) the 7-class LightGBM fit silently collapses
-  in this environment, in-sample recall 0.97 (ddos) but 0.00 (scan) unweighted,
-  and 0.02/0.00 with capped class weights via EITHER the sklearn `class_weight`
-  dict or row-wise `sample_weight`; the identical code learns perfectly
-  (scan in-sample recall 0.99) on a 400k stratified subsample. Binary
-  objective is stable at all tested scales (scan-vs-rest control: in-sample
-  recall 1.0).
-
-Training (per threat class with usable support):
-  * protocol A per-day stratified 80/20 flow split; the train side is further
-    carved 75/25 into fit / threshold-tuning slices (test stays untouched);
-  * each binary model trains positives-of-class vs (all other-attack rows as
-    hard negatives + benign subsample capped at max(300k, 20x positives));
-  * an in-sample self-check guards every fit (log + one negative-halved retry);
-  * per-class decision thresholds tuned on the tuning slice (max F1 with a
-    precision>=0.5 preference); a class for which NO tuning-slice threshold
-    reaches precision>=0.5 has its alerting channel DISABLED (threshold=None,
-    ranking diagnostics still reported), a junk operating point must never
-    reach production just because the curve was uniformly bad;
-  * benign negatives are guaranteed independently of the hard-negative count
-    (max(NEG_CAP, NEG_MULT*n_pos) benign rows even when other-attack hard
-    negatives already exceed that), the earlier subtraction starved
-    bot/webattack/bruteforce of benign negatives (0 benign rows when hard-negs
-    > cap) and produced degenerate binaries that fired on benign traffic;
-  * protocol B: leave-one-day-out for ddos (strict cross-day number).
-"""
+Window aggregates carry most of the signal; the per-flow multiclass model plateaus without them.
+Thresholds are tuned per class, and a class that cannot reach usable precision stays disabled."""
 from __future__ import annotations
 
 import json
@@ -63,8 +31,7 @@ MODEL_FEATURES_CTX = (MODEL_FEATURES
                       + [f"wdst_{c}" for c in DST_CTX]
                       + [f"wsrc_{c}" for c in SRC_CTX])
 
-# classes trained as one-vs-rest binaries (infiltration: 29 flows corpus-wide,
-# far too few to train or evaluate honestly -> excluded, see caveats)
+# classes trained as one-vs-rest binaries (infiltration: 29 flows corpus-wide, far too few to train or evaluate honestly -> excluded, see caveats)
 THREAT_CLASSES = ["ddos", "scan", "bruteforce", "webattack", "bot"]
 
 NEG_CAP = 300_000          # min total negatives per binary fit
@@ -159,7 +126,6 @@ class FlowContextModel:
                              "scripts/checks/check_ml.py train-windows")
         return cls(**blob)
 
-    # -------------------------------------------------------------- inference
     def context_matrix(self, flows: pd.DataFrame
                        ) -> tuple[pd.DataFrame, np.ndarray]:
         """The exact context frame and design matrix the detectors score."""
@@ -175,8 +141,7 @@ class FlowContextModel:
         return {c: m.predict_proba(X)[:, 1] for c, m in self.models.items()}
 
     def predict_proba(self, flows: pd.DataFrame) -> np.ndarray:
-        """(n, len(CLASSES)) matrix: threat columns hold their binary
-        probability, benign column = 1 - max threat p, excluded classes 0."""
+        """(n, len(CLASSES)) matrix: threat columns hold their binary probability, benign column = 1 - max threat p, excluded classes 0."""
         _, X = self.context_matrix(flows)
         return self.predict_proba_matrix(X)
 
@@ -192,16 +157,10 @@ class FlowContextModel:
         return out
 
     def score(self, flows: pd.DataFrame) -> list[Alert]:
-        """Alert every (flow, class) whose p >= the class's tuned threshold.
+        """Alert every (flow, class) whose probability clears its tuned threshold.
 
-        There is no operator threshold here on purpose: these are the
-        per-class values tuned on the held-out slice, and a hand-set override
-        would bypass the precision gate that disabled a class in the first
-        place.
-
-        Classes whose tuning slice could not reach precision>=0.5 were stored
-        WITHOUT a threshold and do not alert here (their models still back
-        predict_proba/threat_proba for ranking and analysis).
+        Thresholds come from the held-out slice, and a class without one stays silent.
+        An operator override would bypass that gate.
         """
         ctx, X = self.context_matrix(flows)
         return self.score_matrix(ctx, X)
@@ -272,7 +231,6 @@ def _p(row: pd.Series, c: str) -> int | None:
         return None
 
 
-# --------------------------------------------------------------------- training
 def _log(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
@@ -304,9 +262,8 @@ def _split_flows(ctx: pd.DataFrame, test_frac: float, seed: int = 42
                  ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Stratified random flow split within a day (protocol A).
 
-    Vectorized: uniform random ranks within each class, lowest `test_frac`
-    fraction becomes test. Avoids groupby.apply (pandas 3 excludes grouping
-    columns from the applied frames, which silently dropped `__class`).
+    Vectorized: uniform random ranks within each class, lowest `test_frac` fraction becomes test.
+    Avoids groupby.apply (pandas 3 excludes grouping columns from the applied frames, which silently dropped `__class`).
     """
     if not len(ctx):
         return ctx, ctx.iloc[0:0]
@@ -318,15 +275,12 @@ def _split_flows(ctx: pd.DataFrame, test_frac: float, seed: int = 42
 
 def _binary_train_set(train: pd.DataFrame, cls: str,
                       seed: int = 42) -> pd.DataFrame:
-    """Positives of `cls` vs hard negatives (other attacks, all kept) plus a
-    benign subsample so total negatives <= max(NEG_CAP, NEG_MULT * n_pos)."""
+    """Positives of `cls` vs hard negatives (other attacks, all kept) plus a benign subsample so total negatives <= max(NEG_CAP, NEG_MULT * n_pos)."""
     pos = train[train["__class"] == cls]
     hard = train[(train["__class"] != "benign") & (train["__class"] != cls)]
     ben = train[train["__class"] == "benign"]
-    # Benign budget is INDEPENDENT of the hard-negative count. The earlier
-    # `target - len(hard)` arithmetic starved classes whose hard negatives
-    # already exceeded the cap (bot/webattack/bruteforce trained with ZERO
-    # benign rows -> degenerate binaries firing p~1.0 on benign traffic).
+    # Benign budget is INDEPENDENT of the hard-negative count.
+    # The earlier `target - len(hard)` arithmetic starved classes whose hard negatives already exceeded the cap (bot/webattack/bruteforce trained with ZERO benign rows -> degenerate binaries firing p~1.0 on benign traffic).
     n_ben = min(max(NEG_CAP, NEG_MULT * len(pos)), len(ben))
     if len(ben) > n_ben:
         ben = ben.sample(n=n_ben, random_state=seed)
@@ -340,9 +294,7 @@ def _binary_train_set(train: pd.DataFrame, cls: str,
 
 
 def _fit_binary(cls: str, Xtr: np.ndarray, ytr: np.ndarray) -> lgb.LGBMClassifier:
-    """Fit one binary booster; raises _SelfCheckFailed when the in-sample
-    self-check shows positive recall < 0.5 (the caller retries with halved
-    benign negatives, the documented guard against the scale collapse)."""
+    """Fit one binary booster; raises _SelfCheckFailed when the in-sample self-check shows positive recall < 0.5 (the caller retries with halved benign negatives, the documented guard against the scale collapse)."""
     yb = (ytr == CLASSES.index(cls)).astype(int)
     clf = lgb.LGBMClassifier(**{**LGBM_PARAMS, "objective": "binary"})
     clf.fit(Xtr, yb)
@@ -366,14 +318,10 @@ class _SelfCheckFailed(RuntimeError):
 
 
 def _tune_threshold(y_true: np.ndarray, p: np.ndarray) -> tuple[float | None, dict]:
-    """Max-F1 threshold under a HARD precision>=0.5 gate (returns threshold,
-    diagnostics).
+    """Return the best F1 threshold that still meets precision >= 0.5.
 
-    Contract: the returned threshold satisfies precision>=0.5 on this slice,
-    or is None when NO operating point does. The previous silent max-F1
-    fallback broke the contract and put a P=0.0103 bot operating point into
-    production (19,891 junk alerts on the demo slice). Diagnostics always
-    report the best the curve can do, so a disabled channel stays visible.
+    Returns None when no point meets the gate.
+    Diagnostics always report the best F1 point, so a disabled class stays visible.
     """
     from sklearn.metrics import precision_recall_curve
 
@@ -471,8 +419,7 @@ def train_windows(flows_parquets: list[str | Path],
         yt = (ytune == CLASSES.index(cls)).astype(int)
         thr, diag = _tune_threshold(yt, pt)
         if thr is None:
-            # hard precision gate failed: keep the booster for ranking/AUC but
-            # disable its alerting channel (score() skips None thresholds)
+            # hard precision gate failed: keep the booster for ranking/AUC but disable its alerting channel (score() skips None thresholds)
             thresholds.pop(cls, None)
             _log(f"[flowctx]   {cls}: ALERTING DISABLED, {diag.get('note')}")
         else:
@@ -481,7 +428,6 @@ def train_windows(flows_parquets: list[str | Path],
         per_class[cls] = {"threshold": (round(thr, 4) if thr is not None else None),
                           **diag}
 
-    # ---- protocol A: per-class metrics on the untouched test split ----------
     te_all = pd.concat([te for _, te in tests], ignore_index=True)
     te_days = [d for d, te in tests for _ in range(len(te))]
     Xte, _ = _matrix(te_all, medians)
@@ -499,8 +445,7 @@ def train_windows(flows_parquets: list[str | Path],
         auc = (round(float(roc_auc_score(is_pos.astype(int), tp_by[cls])), 4)
                if is_pos.any() and (~is_pos).any() else None)
         if pred_pos is None:
-            # alerting disabled on the tuning slice: threshold-free ranking
-            # quality is still reported, alert metrics honestly read zero
+            # alerting disabled on the tuning slice: threshold-free ranking quality is still reported, alert metrics honestly read zero
             per_class[cls].update({
                 "precision": 0.0, "recall": 0.0, "f1": 0.0,
                 "support": int(is_pos.sum()), "false_positives": 0,
@@ -562,7 +507,6 @@ def train_windows(flows_parquets: list[str | Path],
                         "n": int(g["pred"].sum()), "fp": fp}
         return out
 
-    # ---- protocol B: leave-one-day-out for ddos (binary, strict) ------------
     loso: dict[str, dict] = {}
     ddos_days = [d for d, ctx in day_ctx.items()
                  if (ctx["__class"] == "ddos").sum() >= 1000]
@@ -570,8 +514,7 @@ def train_windows(flows_parquets: list[str | Path],
         other = pd.concat([ctx for d, ctx in day_ctx.items() if d != held],
                           ignore_index=True)
         btr = _binary_train_set(other, "ddos")
-        # carve a tuning slice for the fold's OWN operating threshold (the
-        # protocol-A threshold does not transfer across day score scales)
+        # carve a tuning slice for the fold's OWN operating threshold (the protocol-A threshold does not transfer across day score scales)
         tmask = np.random.default_rng(42).random(len(btr)) < 0.1
         tune_b = btr[tmask]
         fit_b = btr[~tmask]
@@ -584,13 +527,8 @@ def train_windows(flows_parquets: list[str | Path],
         clf_h.fit(Xb, (yc == CLASSES.index("ddos")).astype(int))
         Xtune_h, _ = _matrix(tune_b, m_loso)
         ytune_h = (tune_b["__class"] == "ddos").astype(int).to_numpy()
-        # Threshold transfer across days is the finding: in-sample scores
-        # saturate at 1.0 (near-separable fit), so any train-tuned threshold
-        # fails on the held-out day. The transferable cross-day number is the
-        # ROC-AUC; we additionally report an explicitly-labelled ORACLE
-        # operating point (max-F1 threshold chosen on the held-out day -
-        # diagnostic only, never used for training or model selection) to
-        # show what the ranking quality is worth once calibrated locally.
+        # Threshold transfer across days is the finding: in-sample scores saturate at 1.0 (near-separable fit), so any train-tuned threshold fails on the held-out day.
+        # The transferable cross-day number is the ROC-AUC; we additionally report an explicitly-labelled ORACLE operating point (max-F1 threshold chosen on the held-out day - diagnostic only, never used for training or model selection) to show what the ranking quality is worth once calibrated locally.
         pscore_pos = clf_h.predict_proba(Xtune_h)[ytune_h == 1, 1]
         thr_train = (float(np.quantile(pscore_pos, 0.05))
                      if len(pscore_pos) else 0.5)

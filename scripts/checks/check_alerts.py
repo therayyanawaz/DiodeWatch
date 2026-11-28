@@ -3,17 +3,10 @@
 
 Acceptance criteria (exit 0 = met):
 
-  1. insert THOUSANDS of real alerts into the SQLite store error-free
-     (primary corpus: the ml_engine full-day output at
-     data/slices/ml_alerts__Wednesday.jsonl, up to 50,000 ingested;
-     fallback: a deterministic synthetic set so the check still runs on a
-     machine without the corpus);
-  2. every ingested alert carries the SOC-schema fields (severity,
-     alert_id, att&ck_techniques) and re-ingestion is idempotent;
-  3. "recent" queries answer in milliseconds (recency/class/severity
-     filters over the indexed ts_epoch) and return newest-first;
-  4. a STIX 2.1 bundle exports cleanly (structural validation passes) for a
-     class-balanced subset;
+  1. insert THOUSANDS of real alerts into the SQLite store error-free (primary corpus: the ml_engine full-day output at data/slices/ml_alerts__Wednesday.jsonl, up to 50,000 ingested; fallback: a deterministic synthetic set so the check still runs on a machine without the corpus);
+  2. every ingested alert carries the SOC-schema fields (severity, alert_id, att&ck_techniques) and re-ingestion is idempotent;
+  3. "recent" queries answer in milliseconds (recency/class/severity filters over the indexed ts_epoch) and return newest-first;
+  4. a STIX 2.1 bundle exports cleanly (structural validation passes) for a class-balanced subset;
   5. OCSF 1.10.0 Detection Finding JSONL exports cleanly for the same subset;
   6. an incident report renders every evidence field and the 5-tuple.
 
@@ -86,7 +79,6 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     ok = True
 
-    # ------------------------------------------------------------- 1. corpus
     corpus = PRIMARY_CORPUS if PRIMARY_CORPUS.exists() else None
     tag = f"ml_engine full-day output ({PRIMARY_CORPUS.name})" if corpus \
         else "deterministic synthetic stand-in"
@@ -102,7 +94,6 @@ def main() -> int:
         print("[FAIL] no alerts available to ingest", file=sys.stderr)
         return 1
 
-    # -------------------------------------------------------- 2. insert many
     db = out / "alert_store_acceptance.db"
     if db.exists():                     # fresh run, not incremental state
         db.unlink()
@@ -131,7 +122,6 @@ def main() -> int:
         print(f"[store ] re-ingest of first 5,000: {d2:,} duplicates, "
               f"{i2} inserted (idempotent) [ok]")
 
-    # ----------------------------------------------- 3. schema field audit
     with AlertStore(db) as store:
         sample = store.recent(limit=2_000)
     missing = 0
@@ -152,7 +142,6 @@ def main() -> int:
     print(f"[schema] {n_ep:,}/{len(sample):,} sampled alerts carry the flow "
           f"5-tuple (endpoints)")
 
-    # --------------------------------------------------- 4. quick queries
     with AlertStore(db) as store:
         t0 = time.perf_counter()
         recent = store.recent(limit=20)
@@ -178,7 +167,6 @@ def main() -> int:
     print(f"[stats ] {stats['alerts']:,} alerts total; "
           f"classes={stats['by_threat_class']}; severities={stats['by_severity']}")
 
-    # -------------------------------------------------- 5. STIX 2.1 export
     picked = _class_sample(records, per_class=30)
     stix_alerts = [alert_from_dict(d) for d in picked]
     stix_path = out / "incident_bundle.json"
@@ -194,7 +182,6 @@ def main() -> int:
     else:
         print("  stix validation: clean [ok]")
 
-    # ------------------------------------------ 5. OCSF Detection Findings
     ocsf_path = out / "ocsf_detection_findings.jsonl"
     t0 = time.perf_counter()
     events, ocsf_problems = write_ocsf(stix_alerts, ocsf_path)
@@ -208,7 +195,6 @@ def main() -> int:
     else:
         print("  ocsf validation: clean [ok]")
 
-    # ------------------------------------------------- 6. incident report
     with AlertStore(db) as store:
         report_alerts = store.recent(limit=50)
     report_path = out / "incident_report.html"

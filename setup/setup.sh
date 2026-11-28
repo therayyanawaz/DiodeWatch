@@ -1,20 +1,7 @@
 #!/usr/bin/env bash
-# =============================================================================
-# DiodeWatch, offline environment setup
-#
-#   bash setup/setup.sh              # online: pip installs from PyPI
-#   bash setup/setup.sh --offline    # air-gapped: install from setup/wheels/
-#   bash setup/setup.sh --check      # verify the env only (no changes)
-#
-# What it does, in order:
-#   1. find a usable system Python (3.11+ preferred, 3.10 tolerated)
-#   2. create/refresh the local .venv (no sudo, no system packages touched)
-#   3. install requirements.txt, offline from setup/wheels/ when asked, or
-#      when no network is reachable (auto-fallback)
-#   4. verify the toolchain imports and print a summary
-#
-# No step needs root. Nothing outside the repo directory is modified.
-# =============================================================================
+# Create the local virtualenv and install dependencies without root.
+# Usage: bash setup/setup.sh [--offline|--check]
+# With --offline, install from setup/wheels/ instead of PyPI.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +9,7 @@ VENV="$REPO/.venv"
 WHEELS="$REPO/setup/wheels"
 REQ="$REPO/requirements.txt"
 
-# --- Windows Git-Bash quirk: venv python is Scripts/python.exe, not bin/ -----
+# Windows venv path.
 IS_WINDOWS=0
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;;
@@ -31,8 +18,7 @@ PY_BIN="$VENV/bin/python"
 [ "$IS_WINDOWS" = "1" ] && PY_BIN="$VENV/Scripts/python.exe"
 
 # uv-managed venvs ship without pip; fall back to `uv pip install` when present.
-# (--python belongs to the `install` subcommand on uv >= 0.12, so the prefix
-# below already includes `install`; call sites must NOT repeat it.)
+# (--python belongs to the `install` subcommand on uv >= 0.12, so the prefix below already includes `install`; call sites must NOT repeat it.)
 PIP=($PY_BIN -m pip install)
 if ! "$PY_BIN" -m pip --version >/dev/null 2>&1; then
   if command -v uv >/dev/null 2>&1; then
@@ -61,10 +47,8 @@ ok()   { printf '\033[1;32m  ✓ %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31m  ✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
-# --- 1. find python ----------------------------------------------------------
-# The wheelhouse is built for CPython 3.11 (README §Offline bundle), so when
-# --offline is requested the interpreter MUST be 3.11 (any launcher name -
-# on Windows versioned exes are often not on PATH, so also probe `python`).
+# Find a usable Python.
+# The wheelhouse is built for CPython 3.11 (README §Offline bundle), so when --offline is requested the interpreter MUST be 3.11 (any launcher name - on Windows versioned exes are often not on PATH, so also probe `python`).
 find_python() {
   local cands=("python3.11" "py -3.11" "python3" "python" "py" \
                "python3.12" "py -3.12" "python3.13" "py -3.13" "py -3.10")
@@ -77,7 +61,7 @@ find_python() {
   return 1
 }
 
-# --- 2/3. create venv + install ----------------------------------------------
+# Create the venv and install dependencies.
 if [ "$CHECK_ONLY" = "1" ]; then
   [ -x "$PY_BIN" ] || die "no venv found at $VENV, run: bash setup/setup.sh"
 else
@@ -85,8 +69,7 @@ else
   PY="$(find_python)" || die "no suitable Python found on PATH, install Python 3.11 first (see README §Offline bundle)"
   ok "using $($PY -c 'import sys; print(sys.executable, sys.version.split()[0])')"
 
-  # a venv built with a different minor than the chosen interpreter cannot use
-  # the wheelhouse, recreate it rather than fail deep inside pip
+  # a venv built with a different minor than the chosen interpreter cannot use the wheelhouse, recreate it rather than fail deep inside pip
   if [ -x "$PY_BIN" ]; then
     VENV_MINOR="$($PY_BIN -c 'import sys; print(sys.version_info[1])' 2>/dev/null || echo '?')"
     PY_MINOR="$($PY -c 'import sys; print(sys.version_info[1])')"
@@ -140,12 +123,12 @@ else
   fi
 fi
 
-# --- 4. verify ----------------------------------------------------------------
+# Verify the environment.
 say "Verifying the toolchain imports"
 "$PY_BIN" - <<'EOF' || die "import verification failed"
 import importlib.util
 import sys
-missing = [m for m in ("pandas", "numpy", "polars", "sklearn", "lightgbm",
+missing = [m for m in ("pandas", "numpy", "sklearn", "lightgbm",
                        "scapy", "streamlit", "fastapi", "pyarrow")
            if importlib.util.find_spec(m) is None]
 print("  core imports: " + ("OK" if not missing else f"MISSING {missing}"))

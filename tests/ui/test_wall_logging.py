@@ -2,9 +2,7 @@
 
 Three claims:
 
-  * every HTTP request lands in a rotating access log, and the query string
-    never does (the wall token rides ?token=, so a full URL would put the
-    token in a file with a 5 MB retention window);
+  * every HTTP request lands in a rotating access log, and the query string never does (the wall token rides ?token=, so a full URL would put the token in a file with a 5 MB retention window);
   * rotation really caps the number of files and the base size;
   * application events are one JSON object per line, extras on top level.
 """
@@ -23,7 +21,7 @@ def _client(tmp_path, monkeypatch):
 
     import apps.mission_control.server as srv
     monkeypatch.setenv("DIODE_LIVE_DB", str(tmp_path / "wall_ops.db"))
-    return TestClient(srv.app), srv
+    return TestClient(srv.app, base_url="http://127.0.0.1:8530"), srv
 
 
 def _point_logs_at(tmp_path, monkeypatch):

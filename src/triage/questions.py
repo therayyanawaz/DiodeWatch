@@ -1,20 +1,7 @@
-"""Laya System-1 triage channel for DiodeWatch alerts.
+"""Map an alert envelope to Laya questions and read back triage guidance.
 
-Detection decides THAT something is suspicious; triage decides WHAT TO DO
-about it. This module maps a fully-populated `alerts.schema.Alert` envelope
-into Laya's state + typed questions and turns the calibrated answers back
-into analyst-facing fields:
-
-  * disposition (choice), escalate / investigate / monitor / false-positive
-  * urgency    (score), 0..3 on a rubric; expected level, not a hard bucket
-  * corroborate (noul), calibrated P(true) that the evidence genuinely
-                             supports the assigned threat class
-
-The state passed to Laya is the alert's own JSON dict, the same
-observed-vs-threshold evidence a SOC analyst reads, so the model's decision
-surface is exactly the envelope that later lands in the store and exports.
-Nothing here talks to the network; the only input is the alert itself.
-"""
+The state is the alert's own JSON, so the model sees the same evidence an analyst does.
+Disposition, urgency, and corroboration are advisory."""
 from __future__ import annotations
 
 from typing import Any
@@ -32,17 +19,14 @@ URGENCY_LEVELS = (
     "drop everything: probable active attack",
 )
 
-# threat classes where "false_positive" is a plausible first disposition
-# (window-shape rules misfire more often than the ML channels' tuned gates)
+# threat classes where "false_positive" is a plausible first disposition (window-shape rules misfire more often than the ML channels' tuned gates)
 _NOISY_CLASSES = {"scan", "ddos", "slowdos", "exfil"}
 
 
 def state_of(a: Alert) -> dict[str, Any]:
     """The analyst-readable state: alert envelope minus free-text noise.
 
-    Window bookkeeping and alert ids stay out (they carry no decision
-    signal and eat the 512-token budget); the 5-tuple, class, confidence,
-    severity, detector, key and every evidence item stay in.
+    Window bookkeeping and alert ids stay out (they carry no decision signal and eat the 512-token budget); the 5-tuple, class, confidence, severity, detector, key and every evidence item stay in.
     """
     return {
         "threat_class": a.threat_class,
@@ -104,9 +88,7 @@ def triage_questions(a: Alert) -> dict[str, Question]:
 def answer_summary(answers: dict[str, Answer]) -> dict[str, Any]:
     """Analyst-facing triage dict: short names, no model internals.
 
-    `recommended` echoes the choice's argmax; `p_false_positive` pulls the
-    calibrated probability of the false-positive option; urgency is the
-    expected level (0..3) with its legend so exports stay self-describing.
+    `recommended` echoes the choice's argmax; `p_false_positive` pulls the calibrated probability of the false-positive option; urgency is the expected level (0..3) with its legend so exports stay self-describing.
     """
     d = answers.get("disposition")
     u = answers.get("urgency")

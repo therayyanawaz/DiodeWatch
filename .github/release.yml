@@ -1,5 +1,4 @@
-# Release notes are generated from the commit subjects this repository actually
-# uses (Conventional Commits), so a release page never has to be hand-written.
+# Release notes are generated from the commit subjects this repository actually uses (Conventional Commits), so a release page never has to be hand-written.
 changelog:
   exclude:
     labels:

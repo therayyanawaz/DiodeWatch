@@ -29,8 +29,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Topic :: Security",
 ]
-# Runtime dependencies stay single-sourced in requirements.txt (also consumed
-# verbatim by CI and the air-gapped wheelhouse build).
+# Runtime dependencies come from requirements.txt.
 dynamic = ["dependencies"]
 
 [project.optional-dependencies]
@@ -45,10 +44,7 @@ Changelog = "https://github.com/therayyanawaz/DiodeWatch/blob/main/CHANGELOG.md"
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
 
-# The codebase's import contract is the `src.`-prefixed namespace
-# (`from src.alerts.schema import Alert`), so `src` itself is the distributed
-# package, NOT a src-layout root (that would strip the prefix and expose
-# generic top-level names like `alerts`).
+# Keep the `src.` import prefix; this is not a src-layout root.
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["src", "src.*"]
@@ -56,10 +52,7 @@ include = ["src", "src.*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
-# The suite is the only thing that proves a detector still detects, so it has to
-# fail when new code arrives untested. The floor is deliberately below the
-# measured figure (81 percent at 1.0.0): a refactor may move a few lines without
-# a test, an entire new detector may not.
+# Allow small refactors to move coverage without hiding an untested detector.
 [tool.coverage.run]
 source = ["src"]
 branch = false

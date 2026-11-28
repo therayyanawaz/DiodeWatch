@@ -5,6 +5,28 @@ All notable changes to DiodeWatch are documented here.
 ## [Unreleased]
 
 ### Added
+- Streamlit dashboard authentication: `apps/dashboard/auth.py` locks the
+  dashboard and the standalone Diode Proof panel before either reads a store,
+  capture or status file. A shared password comes from
+  `DIODE_DASHBOARD_PASSWORD` (12+ characters) or
+  `DIODE_DASHBOARD_PASSWORD_FILE` (UTF-8, mode 0600 on POSIX); the comparison
+  is constant-time and five failures pause that browser session for 30 s.
+  `DIODE_DASHBOARD_ALLOW_ANONYMOUS=1` is the explicit local-demo opt-out and
+  is refused off loopback. The repository `.streamlit/config.toml` binds
+  Streamlit to `127.0.0.1` instead of its every-interface default, the demo
+  launchers opt in explicitly, and a changed password invalidates an open
+  session on its next rerun. This is one shared secret, not identity: no
+  usernames, RBAC or per-user audit, and remote access needs TLS in front.
+  Tests: `tests/ui/test_dashboard_auth.py`.
+- Wall request guards: `apps/mission_control/limits.py` adds a `TrustedHost`
+  allowlist (default `127.0.0.1,localhost,[::1]`, bare `*` refused) and a 1 MiB
+  ASGI body cap that counts the stream rather than trusting Content-Length.
+  Sliding-window limits admit 600 `/api` requests and 12 unsafe requests per
+  60 s, then answer 429 with `Retry-After`. A foreign Host is 400 once the
+  token layer admits it (401 first if configured and absent) and an
+  oversized body 413; the security layer stays outermost so all three keep the
+  hardening headers. The buckets are process-global, which is stated in the
+  deployment and threat model along with the nginx Host drop-in.
 - Deployment bundle for the wall: `deploy/nginx/diodewatch.conf` terminates
   TLS 1.2/1.3, redirects port 80, proxies one `127.0.0.1:8530` upstream with the
   WebSocket upgrade, and writes a query-string-free access log;
@@ -267,8 +289,8 @@ CI run.
   output drifting from its source.
 - Dependency and release automation (`.github/dependabot.yml`,
   `.github/release.yml`), and citation metadata (`CITATION.cff`).
-- `AUTHORS.md`, `.github/CODEOWNERS` and `docs/roadmap.md`: the team, the area
-  each person owns, and the thirteen-week schedule the releases were cut on.
+- `AUTHORS.md` and `.github/CODEOWNERS`: the team and the area each person
+  owns.
 
 ### Changed
 - `docs/competition/readiness.md` re-verified against this tree, with the

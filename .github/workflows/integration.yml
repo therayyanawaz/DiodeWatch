@@ -1,15 +1,7 @@
 name: integration (real corpora)
 
-# The default workflow is hermetic: it installs nothing from the network but pip
-# packages, so it can run on every push in two minutes. That leaves three cells
-# that need a corpus the repository deliberately never commits (CIC-IDS2017 slice
-# and flow export, CTU-13 bidirectional NetFlows). They skip in `ci.yml` and say
-# why. This workflow is the other half: it fetches the pinned corpora, verifies
-# their checksums, and then requires that those cells actually run.
-#
-# Not a required check, on purpose: a weekly job that depends on three upstream
-# mirrors must not be able to block a merge. When it goes red, the corpus moved
-# and the pin needs re-deriving, which is a maintenance task with its own owner.
+# Fetch pinned real corpora and run the cells that skip in ci.yml.
+# This is not a required check, so a broken upstream mirror cannot block a merge.
 
 on:
   workflow_dispatch:
@@ -43,8 +35,7 @@ jobs:
           pip install pytest ruff==0.16.6
 
       - name: Cache the downloaded corpora
-        # Keyed on the fetch scripts, so editing a pinned URL or checksum
-        # invalidates the cache instead of serving the previous corpus.
+        # A changed URL or checksum invalidates the cache.
         uses: actions/cache@v4
         with:
           path: |
@@ -65,16 +56,13 @@ jobs:
           cp docs/evaluation/models/calibration.json models/
 
       - name: Full suite with the corpora present
-        # pipefail is not on by default in the runner's bash: without it a failing
-        # suite exits 0 through `tee` and this job reports success for a red run.
+        # Without pipefail a failing suite exits 0 through tee.
         run: |
           set -o pipefail
           python -m pytest tests/ -q -rs | tee pytest-report.txt
 
       - name: The corpus cells must have run, not skipped
-        # The point of this job. A skip reason that still says "not downloaded"
-        # means the fetch above did not do what the job exists to do, and the
-        # green tick would be describing the hermetic run instead.
+        # Fail if a corpus cell still skipped.
         run: |
           if grep -E "not downloaded|not restored" pytest-report.txt; then
             echo "::error::a corpus cell still skipped; the fetch did not supply it"

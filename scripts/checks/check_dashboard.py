@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """Exit check: dashboard data plane, end to end, headless.
 
-The Streamlit UI is a thin layer over this pipeline; the acceptance criteria
-are therefore verified against the same calls the UI makes:
+The Streamlit UI is a thin layer over this pipeline; the acceptance criteria are therefore verified against the same calls the UI makes:
 
   1. demo pcap generates (or regenerates) deterministically;
-  2. replay of the demo capture fires all four rule signatures -
-     ddos, slowdos, scan, exfil, with ZERO alerts on benign windows;
+  2. replay of the demo capture fires all four rule signatures - ddos, slowdos, scan, exfil, with ZERO alerts on benign windows;
   3. performance counters populate (flows/sec, alerts/sec, p95 latency);
-  4. alert→evidence→export chain works: STIX bundle validates, incident
-     report renders, both from a session alert;
+  4. alert→evidence→export chain works: STIX bundle validates, incident report renders, both from a session alert;
   5. the diode status path the Diode Proof tab polls returns honest data;
-  6. apps/dashboard/app.py imports clean and declares the four tabs.
+  6. apps/dashboard/app.py imports clean, declares the four tabs, and gates both Streamlit surfaces before session state or a status file is read.
 
     python scripts/checks/check_dashboard.py
 """
@@ -51,7 +48,6 @@ def main() -> int:
               + (f", {detail}" if detail else ""))
         ok = ok and cond
 
-    # ---- 1. demo capture ---------------------------------------------------
     print("=== demo pcap")
     if not DEMO.exists():
         from scripts.generators.make_demo_pcap import main as gen_main
@@ -59,7 +55,6 @@ def main() -> int:
         gen_main([])
     check("demo pcap exists", DEMO.exists(), str(DEMO.name))
 
-    # ---- 2+3. replay through the engine the UI drives ----------------------
     print("=== replay (SessionStore + replay_flows, as the Live tab drives)")
     flows = list(stream_flows(DEMO))
     flows.sort(key=lambda r: r["ts_epoch"])
@@ -94,7 +89,6 @@ def main() -> int:
     check("latency counters populated", m["p95_eval_ms"] > 0)
     check("replay completes quickly", wall < 120, f"{wall:.1f}s")
 
-    # ---- 4. evidence -> exports --------------------------------------------
     print("=== evidence & exports")
     alert = store.alerts[0]
     check("session alert carries evidence", bool(alert.evidence),
@@ -113,12 +107,10 @@ def main() -> int:
           # the words the reader is shown, not the detector's identifier
           and display_class(alert.threat_class) in html)
 
-    # ---- 5. diode status path (exactly what the tab polls) ------------------
     print("=== diode proof path")
     from src.diode.monitor import ProofReader
 
-    # read through the same reader the surfaces use: a checker that opened a
-    # hardcoded path would pass while every UI reported NO-STATUS
+    # read through the same reader the surfaces use: a checker that opened a hardcoded path would pass while every UI reported NO-STATUS
     reader = ProofReader()
     status = reader.read()
     if not status["available"]:
@@ -136,7 +128,6 @@ def main() -> int:
               and "monitor_available" in status,
               f"mode={status.get('mode')} backend={status.get('backend')}")
 
-    # ---- 6. dashboard declares the four tabs -------------------------------
     print("=== dashboard module")
     src = (REPO / "apps" / "dashboard" / "app.py").read_text(encoding="utf-8")
     try:
@@ -149,8 +140,18 @@ def main() -> int:
                       if "st.tabs(" in ln and i + 1 < len(lines)), "")
     for tab in ("Live", "Evidence", "Metrics", "Diode Proof"):
         check(f"tab declared: {tab}", tab in tabs_line)
+    gate = src.find("require_auth(st")
+    check("auth gate imported",
+          "from apps.dashboard.auth import require_auth" in src)
+    check("auth gate precedes session state",
+          gate != -1 and gate < src.find("_reset_session()"))
+    panel = (REPO / "apps" / "dashboard" / "diode_panel.py").read_text(
+        encoding="utf-8")
+    panel_gate = panel.find("require_auth(st")
+    check("diode panel uses the same gate",
+          "from apps.dashboard.auth import require_auth" in panel
+          and panel_gate != -1 and panel_gate < panel.find("ProofReader()"))
 
-    # ---- 7. demo pack sources in the sidebar --------------------------------
     print("=== demo pack sources (sidebar)")
     from src.alerts.pack import MlChannelReplay, available_sources
 
@@ -178,8 +179,7 @@ def main() -> int:
             n_ml = ml.total
             check(f"{s.key}: ML channel fires ({n_ml} alerts)", n_ml > 0,
                   f"got {n_ml}")
-            # progressive release: nothing due before its first capture time,
-            # everything out by the end
+            # progressive release: nothing due before its first capture time, everything out by the end
             if n_ml and ml.alerts[0].timestamp:
                 from src.alerts.pack import pd_ts_to_epoch
                 t0 = pd_ts_to_epoch(ml.alerts[0].timestamp)
@@ -190,7 +190,6 @@ def main() -> int:
           '"Demo pack (scenario)"' in src and "available_sources" in src
           and "MlChannelReplay" in src)
 
-    # ---- 8. alert-feed filter chips (severity + detector) -------------------
     print("=== alert-feed filter chips")
     check("feed renders severity + detector pills",
           "st.pills" in src and 'key="feed_sev"' in src

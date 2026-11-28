@@ -1,17 +1,6 @@
-"""Demo pack registry: one place that knows the six scenario captures.
+"""Registry for the six demo scenarios and their expected detections.
 
-The dashboard sidebar offers the pack's pcaps as replay sources next to the
-combined demo capture. This module is the streamlit-free contract between the
-pack generator (scripts/generators/make_demo_pack.py), the manifest it writes, and the
-UI: labels, story captions, and which detector is expected to fire.
-
-The ML-channel scenarios (C2 beacon, DNS tunnel) are detected by their own
-models, not the windowed rule replay. `ml_channel_alerts` scores the sidecar
-input exactly as `python -m src.detectors.ml_engine` would (same loaders,
-same models, same thresholds), and `MlChannelReplay` releases those alerts
-progressively in capture-time order while the Live tab's rule replay
-advances, so beacon/DGA alerts appear in the alert feed as the scenario
-unfolds, alongside (or instead of) rule alerts.
+The manifest supplies labels and captions; the ML sidecar replay releases beacon and DNS-tunnel alerts in capture time order.
 """
 from __future__ import annotations
 
@@ -125,21 +114,12 @@ def available_sources() -> list[PackSource]:
     return [s for s in ensure_pack() if s.pcap.exists()]
 
 
-# --------------------------------------------------------------------------- #
 # ML-channel replay: sidecar-scoring alerts released in capture-time order
-# --------------------------------------------------------------------------- #
 def ml_channel_alerts(key: str) -> list[Alert]:
-    """Score a scenario's sidecar through its ML channel, exactly as the
-    ml_engine CLI would. Alerts come back sorted by capture time (when known).
+    """Score a demo scenario through its ML sidecar, if it has one.
 
-    * 02_c2_beacon: the NetFlow sidecar (derived from the pcap through the
-      real ingest) through the pair-periodicity BeaconModel.
-    * 03_dga_tunnel: the domains sidecar through the lexical DgaModel. Alerts
-      are back-timed from the pcap's own DNS packets so they surface while
-      the queries replay.
-
-    Every other scenario has no ML channel and returns []. Model artifacts
-    missing => [] as well: the UI already says the channel needs models.
+    Beacon and DNS-tunnel scenarios return alerts in capture-time order.
+    Other scenarios, or missing models, return an empty list.
     """
     import pandas as pd
 
@@ -178,9 +158,7 @@ def ml_channel_alerts(key: str) -> list[Alert]:
             model.threshold = 0.5
         scores = model.score_domains(domains)
         got = model.emit_alerts(domains, scores, threshold=model.threshold)
-        # Back-time each alert from the pcap's own DNS packets: the DGA alerts
-        # carry no timestamp, so give them the query time of their domain -
-        # the alert then appears while that query replays.
+        # Back-time each alert from the pcap's own DNS packets: the DGA alerts carry no timestamp, so give them the query time of their domain - the alert then appears while that query replays.
         qts = _dns_query_times()
         for a in got:
             name = str((a.key or "").strip(".").lower())
@@ -205,9 +183,8 @@ class DriftSample:
 def ml_channel_samples(key: str) -> list[DriftSample]:
     """Feature rows for the same sidecars the ML channel alerts on.
 
-    The live wall feeds these to its drift monitor before absorbing the tick's
-    alerts. A scenario with fewer rows than the policy minimum (2 beacon pairs,
-    46 domains) reports "insufficient" rather than inventing a PSI alarm.
+    The live wall feeds these to its drift monitor before absorbing the tick's alerts.
+    A scenario with fewer rows than the policy minimum (2 beacon pairs, 46 domains) reports "insufficient" rather than inventing a PSI alarm.
     """
     import numpy as np
     import pandas as pd
@@ -319,13 +296,9 @@ def pd_ts_iso(ts_epoch: float) -> str:
 
 @dataclass
 class MlChannelReplay:
-    """Progressive release of ML-channel alerts during a Live replay.
+    """Release scored ML alerts as the replay clock reaches them.
 
-    The sidecar is scored once up front (`ml_channel_alerts`); `due()` then
-    yields every alert whose capture timestamp is at or before the replay's
-    current clock, so the alert feed fills exactly when the traffic that
-    caused it replays. Stateless and streamlit-free: the UI keeps one of
-    these in st.session_state next to the window generator.
+    The sidecar is scored once; `due()` yields each alert when its capture time arrives, so the feed tracks the traffic that caused it.
     """
 
     alerts: list[Alert] = field(default_factory=list)

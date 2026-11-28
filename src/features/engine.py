@@ -1,16 +1,7 @@
-"""Vectorized feature builder: canonical flow records -> frozen feature frame.
+"""Build the feature frame declared in specs.FEATURES.
 
-Input: a pandas DataFrame of canonical records (the unify schema,
-src.ingest.schema.FLOW_FIELDS). Output: a DataFrame with exactly the active
-columns declared in specs.FEATURES, in registry order.
-
-Conventions:
-  * rates over zero/absent duration and mean sizes over zero packets are NaN
-    (never Inf), float64 columns, LightGBM/pandas handle NaN natively;
-  * TCP flag counts are 0 for non-TCP flows (matches CIC tables);
-  * context features are computed over the whole input batch (one window);
-    per-window semantics arrive with the live streaming stage.
-"""
+Rates over zero duration and mean sizes over zero packets are NaN, never Inf.
+Context features are computed over the input batch."""
 from __future__ import annotations
 
 import numpy as np
@@ -27,9 +18,8 @@ REQUIRED = {
 FLAG_COLS = ("fin_flags", "syn_flags", "rst_flags",
              "psh_flags", "ack_flags", "urg_flags")
 
-# Timing/size columns measured at ingest and carried through unchanged: the
-# table source aliases CIC's own columns, the pcap source computes the same
-# statistics from packets. Registry-driven, so adding one to specs is enough.
+# Timing/size columns measured at ingest and carried through unchanged: the table source aliases CIC's own columns, the pcap source computes the same statistics from packets.
+# Registry-driven, so adding one to specs is enough.
 _PASSTHROUGH = tuple(f["name"] for f in FEATURES if f["family"] in ("iat", "pktlen"))
 
 
@@ -70,7 +60,6 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
         )
     df = flows.copy()
 
-    # ---- typed core (null -> 0 for counts; NaN-friendly for floats) ---------
     def intcol(name: str) -> pd.Series:
         s = df[name]
         if pd.api.types.is_integer_dtype(s.dtype):
@@ -93,8 +82,7 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
     duration_s = dur_us / 1e6
 
     cols: dict[str, object] = {}
-    # meta passes through unchanged; synthesize what canonical sources guarantee
-    # (proto name) or leave null when a column is absent entirely.
+    # meta passes through unchanged; synthesize what canonical sources guarantee (proto name) or leave null when a column is absent entirely.
     for name in META_NAMES:
         if name in df.columns:
             cols[name] = df[name].astype("object")
@@ -104,7 +92,6 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
         else:
             cols[name] = None  # broadcast scalar (was: misaligned RangeIndex Series)
 
-    # ---- basic --------------------------------------------------------------
     cols["duration_s"] = duration_s
     cols["fwd_pkts"] = fwd_pkts
     cols["bwd_pkts"] = bwd_pkts
@@ -116,18 +103,15 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
     cols["avg_bwd_pkt_size"] = _safe_divide(bwd_bytes, bwd_pkts)
     cols["avg_pkt_size"] = _safe_divide(tot_bytes, tot_pkts)
 
-    # ---- rates (NaN when duration is zero/absent) ---------------------------
     for col, num in (("flow_bytes_per_s", tot_bytes), ("flow_pkts_per_s", tot_pkts),
                      ("fwd_bytes_per_s", fwd_bytes), ("bwd_bytes_per_s", bwd_bytes),
                      ("fwd_pkts_per_s", fwd_pkts), ("bwd_pkts_per_s", bwd_pkts)):
         cols[col] = _safe_divide(num, duration_s)
 
-    # ---- ratios / asymmetry ---------------------------------------------------
     cols["fwd_byte_ratio"] = _safe_divide(fwd_bytes, tot_bytes).fillna(0.0)
     cols["byte_asymmetry"] = _safe_divide(fwd_bytes - bwd_bytes, tot_bytes).fillna(0.0)
     cols["pkt_asymmetry"] = _safe_divide(fwd_pkts - bwd_pkts, tot_pkts).fillna(0.0)
 
-    # ---- protocol families ---------------------------------------------------
     _proto_col = df["protocol"]
     if pd.api.types.is_numeric_dtype(_proto_col.dtype):
         proto = _proto_col.fillna(0)
@@ -137,11 +121,9 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
     cols["is_udp"] = proto.eq(17)
     cols["is_icmp"] = proto.eq(1)
 
-    # ---- TCP flag counts (0 when not TCP / column absent) --------------------
     for name in FLAG_COLS:
         cols[name] = intcol(name) if name in df.columns else 0
 
-    # ---- DNS shape -----------------------------------------------------------
     _sport_col = df["src_port"]
     _dport_col = df["dst_port"]
     sport = _sport_col if pd.api.types.is_numeric_dtype(_sport_col.dtype) \
@@ -150,14 +132,11 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
         else pd.to_numeric(_dport_col, errors="coerce")
     cols["is_dns"] = sport.eq(53) | dport.eq(53)
 
-    # ---- per-packet timing / size (measured upstream, passed through) ---------
-    # A source that does not publish them (or a frame built before they existed)
-    # yields NaN, never 0, absence must stay distinguishable from a real zero.
+    # A source that does not publish them (or a frame built before they existed) yields NaN, never 0, absence must stay distinguishable from a real zero.
     for name in _PASSTHROUGH:
         cols[name] = (pd.to_numeric(df[name], errors="coerce")
                       if name in df.columns else np.nan)
 
-    # ---- context: group statistics over the batch window ----------------------
     src = df["src_ip"].astype(str)
     dst = df["dst_ip"].astype(str)
     ports = dport  # reuse coerced dst_port above (was: second to_numeric)
@@ -186,7 +165,6 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
     # single DataFrame construction (was: ~73 per-column insertions)
     out = pd.DataFrame(cols, index=df.index)
 
-    # ---- enforce exact registry order/typing -----------------------------------
     ordered = ACTIVE_NAMES
     out = out[ordered]
     for spec in FEATURES:

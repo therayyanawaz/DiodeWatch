@@ -1,0 +1,3 @@
+# Loopback by default. A network listener must opt in and set a password.
+[server]
+address = "127.0.0.1"

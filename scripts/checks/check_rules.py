@@ -3,11 +3,8 @@
 
 Runs the default rule set over
 
-  1. the CIC-IDS2017 Wednesday slice flows (data/slices/flows.ndjson), the
-     acceptance check: DDoS/scan alerts land on attack-labelled windows,
-     benign-labelled windows stay quiet;
-  2. three built-in synthetic scenarios (volumetric DDoS, port sweep, bulk
-     exfil) with known ground truth by construction.
+  1. the CIC-IDS2017 Wednesday slice flows (data/slices/flows.ndjson), the acceptance check: DDoS/scan alerts land on attack-labelled windows, benign-labelled windows stay quiet;
+  2. three built-in synthetic scenarios (volumetric DDoS, port sweep, bulk exfil) with known ground truth by construction.
 
 Exit code 0 = acceptance criteria met.
 

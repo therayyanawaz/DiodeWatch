@@ -1,42 +1,7 @@
-"""STIX 2.1 bundle export for alerts, fully offline, stdlib only.
+"""STIX 2.1 bundle export for alerts, stdlib only.
 
-The SOC-facing contract for the pipeline is a STIX 2.1 bundle an analyst can
-hand to a TAXII server / SIEM. The `stix2` library is intentionally NOT a
-dependency: the nodal-centre environment is offline and requirements stay
-pinned and small, so the bundle is hand-built against the 2.1 spec subset we
-emit and validated structurally before writing:
-
-* `identity`, the analytics enclave (producer), named as
-                    `created_by_ref` on everything this module emits
-* `attack-pattern`,  one per MITRE ATT&CK technique referenced, mapped the 2.1
-                    way: an external reference to the public matrix
-                    (`source_name` mitre-attack, `external_id` the technique).
-                    No network call.
-* `indicator`, one per alert: `pattern` over the alert's observable with
-                    `pattern_type` / `pattern_version` (required), `indicator_types`
-                    carrying the recommended 2.1 term for the alert's severity plus
-                    the threat class, `valid_from`, confidence 0-100,
-                    severity + evidence in the description. `pattern` is
-                    mandatory, so an alert whose key and endpoints are not
-                    observable carries a never-matching sentinel pattern and no
-                    observed-data (honest: never a fabricated observable)
-* `observed-data`, the alert as one observation: first/last observed,
-                    `number_observed = 1`, and `object_refs` naming the
-                    first-class cyber observables (ipv4-addr / ipv6-addr /
-                    domain-name) the bundle carries beside it
-
-STIX 2.1 removed `labels` and `kill_chain_phases` from indicator and deprecated
-the `indicates` relationship, so this emits none of them: the threat class is an
-indicator type, the ATT&CK mapping is an external reference, and the indicator's
-pattern and the observation's referenced observables already name the same value.
-
-IDs are deterministic (`<type>--uuid5` over stable fields), so re-exporting the
-same alert set yields byte-identical bundles, good for diffing and caching.
-
-Honest limitations (documented, not hidden): patterns are single-item equality
-patterns (no boolean composition); alerts without an observable key get the
-sentinel pattern and no observed-data; `confidence` is the detector's own score
-scaled to 0-100, not a calibrated probability of intrusion.
+Alerts without an observable key get a never-matching pattern rather than a fabricated one.
+IDs are deterministic from stable fields, so re-exporting the same alerts is byte-identical.
 """
 from __future__ import annotations
 
@@ -59,10 +24,8 @@ _DOMAIN_RE = re.compile(
 _PRODUCER_ID = f"identity--{uuid.uuid5(_NS, 'https://diodewatch/enclave-identity')}"
 # The enclave's own founding timestamp: fixed, so bundles stay byte-identical.
 _CREATED = "2026-09-01T00:00:00Z"
-# 2.1 recommends this closed list for indicator_types; a consumer that filters
-# on it should see what this detector asserted, so the severity ladder (derived
-# from threat class + confidence, never hand-set) maps onto it. The threat
-# class rides along: the property is an open vocabulary.
+# 2.1 recommends this closed list for indicator_types; a consumer that filters on it should see what this detector asserted, so the severity ladder (derived from threat class + confidence, never hand-set) maps onto it.
+# The threat class rides along: the property is an open vocabulary.
 _INDICATOR_TYPE = {"critical": "malicious-activity",
                    "high": "malicious-activity",
                    "medium": "suspicious-activity",
@@ -72,8 +35,7 @@ _INDICATOR_TYPE = {"critical": "malicious-activity",
 def _uid(kind: str, seed: str) -> str:
     """A 2.1 object id: the type names the namespace, then a stable UUID.
 
-    `<type>--<uuid>` is not cosmetic, a validator rejects a bare UUID, and
-    every reference in the bundle is matched against these strings.
+    `<type>--<uuid>` is not cosmetic, a validator rejects a bare UUID, and every reference in the bundle is matched against these strings.
     """
     return f"{kind}--{uuid.uuid5(_NS, f'diodewatch/{kind}/{seed}')}"
 
@@ -104,13 +66,10 @@ def _key_ip(key: str) -> str | None:
 
 
 def observable_of(a: Alert) -> tuple[str, str] | None:
-    """Best observable for an alert: (ipv4-addr|ipv6-addr|domain-name, value).
+    """Return the best STIX observable for an alert, or None.
 
-    Preference order: explicit endpoints (dst then src), then the alert's
-    `key` (rule/ML alerts carry the entity they fired on; beacon/TLS keys are
-    "src->dst[:port]" and their dst is used), then the flow_id. Returns None
-    when nothing is a real IP/domain (the exporter then falls back to a
-    never-matching sentinel pattern and omits observed-data).
+    Prefers destination then source, then the alert key, then the flow id.
+    None means the exporter writes a sentinel pattern rather than inventing a value.
     """
     candidates: list[str] = []
     for v in (a.dst_ip, a.src_ip):
@@ -249,10 +208,8 @@ def _describe(a: Alert) -> str:
     return " | ".join(parts)
 
 
-# Indicator.pattern is mandatory, but a rule window with no address or domain
-# anywhere has nothing to name. 0.0.0.0 (the unspecified address) is the honest
-# placeholder: no consumer matches it to a host, and the evidence lives in the
-# description instead of in an observable that was never seen.
+# Indicator.pattern is mandatory, but a rule window with no address or domain anywhere has nothing to name.
+# 0.0.0.0 (the unspecified address) is the honest placeholder: no consumer matches it to a host, and the evidence lives in the description instead of in an observable that was never seen.
 _SENTINEL_PATTERN = "[ipv4-addr:value = '0.0.0.0']"
 
 
@@ -270,8 +227,7 @@ def stix_bundle(alerts: Iterable[Alert]) -> dict[str, Any]:
         if obs:
             sco = _observable(obs)
             objects.append(_observed_data(a, sco["id"]))
-            # one observable object per distinct value, referenced by every
-            # observation that saw it: 2.1 SCOs are objects, not payload
+            # one observable object per distinct value, referenced by every observation that saw it: 2.1 SCOs are objects, not payload
             observables.setdefault(sco["id"], sco)
         if a.attack_technique and a.attack_technique not in techniques:
             techniques.add(a.attack_technique)
@@ -297,13 +253,9 @@ _REF_KEYS = ("created_by_ref", "source_ref", "target_ref", "object_refs")
 
 
 def validate_bundle(bundle: dict[str, Any]) -> list[str]:
-    """Structural self-check against what STIX 2.1 actually enforces.
+    """Check the STIX 2.1 properties a consumer will validate.
 
-    Being a Bundle of JSON objects is not the same as being ingestible: a bare
-    UUID where `<type>--<uuid>` is required, an indicator with no
-    `pattern_type`, or an observation holding a 2.0 `objects` map all parse here
-    and fail at the first TAXII server, SIEM import or `stix2` call. These are
-    the properties a consumer's validator checks, run before writing.
+    Catches malformed ids, missing pattern types, and old observation shapes before the bundle reaches a TAXII server or import.
     """
     problems: list[str] = []
     if bundle.get("type") != "bundle":
@@ -374,9 +326,8 @@ def validate_bundle(bundle: dict[str, Any]) -> list[str]:
 def write_stix(alerts: Iterable[Alert], path: str | Path) -> tuple[dict[str, Any], list[str]]:
     """Build, validate, and only then write: returns (bundle, problems).
 
-    A bundle that fails `validate_bundle` never reaches disk. Writing it and
-    letting the caller notice would leave an un-ingestible file sitting in the
-    export directory, worse than no export at all.
+    A bundle that fails `validate_bundle` never reaches disk.
+    Writing it and letting the caller notice would leave an un-ingestible file sitting in the export directory, worse than no export at all.
     """
     bundle = stix_bundle(alerts)
     problems = validate_bundle(bundle)

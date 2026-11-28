@@ -3,8 +3,6 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import Clock from "./Clock";
 import ThemeToggle from "./ThemeToggle";
 
-/* The pill tracks the section you are actually looking at, so a scroll never
-   leaves "Overview" lit while the feed is on screen. */
 const SECTIONS = [
   { nav: "overview", label: "Overview" },
   { nav: "activity", label: "Activity" },

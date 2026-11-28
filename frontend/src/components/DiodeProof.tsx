@@ -6,11 +6,8 @@ import Help from "./Help";
 
 type Cell = { text: string; cls: string };
 
-/* Everything a claim on this panel rests on is decided here, from the server's
-   own verdict object. `data/diode_status.json` is written by the host whose
-   innocence it attests, so its counters are allegations; only /api/diode knows
-   the heartbeat's age. A client that re-derived a verdict from the raw fields
-   could call a dead monitor a clean one. */
+// Use the server's verdict.
+// The status file is self-reported, so re-deriving a verdict here could call a dead monitor clean.
 function view(d: Diode) {
   const p = d.proof || {};
   const proof = p.proof || "unknown";
@@ -34,10 +31,7 @@ function view(d: Diode) {
     };
   }
 
-  // A tick from a host with no readable kernel socket table observed nothing,
-  // so its counters describe the absent observer, not an absent egress. This
-  // rule is not conditional on the verdict: when the proof is "unknown" the
-  // bytes cell reads "not observed" and these must not contradict it.
+  // No socket table means nothing was observed, so counters are not zero.
   const seen = d.monitor_available === true;
   const nv = d.violations_total || 0;
   const conns: Cell = {

@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
 """Exit check: re-derive every rule-threshold calibration number from data.
 
-The rule thresholds in src/detectors/ are justified by numbers quoted in the
-module docstrings and in docs/rules.md ("benign max 48.8 flows/s", "38 benign
-windows > 30 ports", "zero benign false positives"). Those numbers are only
-worth anything if a reader can reproduce them. This script recomputes each one
-from the pinned corpus and compares it against the value the documentation
-claims.
+The rule thresholds in src/detectors/ are justified by numbers quoted in the module docstrings and in docs/rules.md ("benign max 48.8 flows/s", "38 benign windows > 30 ports", "zero benign false positives").
+Those numbers are only worth anything if a reader can reproduce them.
+This script recomputes each one from the pinned corpus and compares it against the value the documentation claims.
 
 Exit codes:
     0  every claim reproduced (within tolerance)
@@ -119,10 +116,8 @@ def measure(df: pd.DataFrame, window_s: int) -> tuple[dict[str, float], list]:
 
 #: The claims as written in src/detectors/*.py and docs/rules.md.
 #: `documented` is what the docs say; `measured` is filled in by main().
-#: Values below were re-derived from the pinned corpus on 2026-09-10; the
-#: earlier prose figures (48.8 flows/s, 38 windows > 30 ports, >1 kB/flow,
-#: 968 kB, "zero benign false positives") did NOT reproduce and were
-#: corrected rather than kept. Re-run this script after any threshold edit.
+#: Values below were re-derived from the pinned corpus on 2026-09-10; the earlier prose figures (48.8 flows/s, 38 windows > 30 ports, >1 kB/flow, 968 kB, "zero benign false positives") did NOT reproduce and were corrected rather than kept.
+#: Re-run this script after any threshold edit.
 def build_claims(m: dict[str, float]) -> list[Claim]:
     return [
         Claim("benign_flows", "BENIGN flow rows in the slice",

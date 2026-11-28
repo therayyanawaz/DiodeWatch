@@ -3,10 +3,8 @@
 
     python scripts/checks/check_calibration.py
 
-Validates the shipped artifact (`docs/evaluation/models/calibration.json`)
-without needing corpora: schema, monotone curves, sorted conformal samples,
-policy floors, and agreement with the pinned evaluation summary. Exits non-zero
-on the first class of failure, so CI cannot ship a hand-edited curve.
+Validates the shipped artifact (`docs/evaluation/models/calibration.json`) without needing corpora: schema, monotone curves, sorted conformal samples, policy floors, and agreement with the pinned evaluation summary.
+Exits non-zero on the first class of failure, so CI cannot ship a hand-edited curve.
 """
 from __future__ import annotations
 
