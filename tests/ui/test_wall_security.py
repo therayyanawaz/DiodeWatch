@@ -2,14 +2,10 @@
 
 Two claims from `apps/mission_control/security.py` are checked here:
 
-  * every response carries the hardening headers, including 401s, because a
-    response that skips them is the one that gets framed;
-  * a configured token really stops an unauthenticated `/api` call, and the
-    startup guard refuses a reachable bind without one.
+  * every response carries the hardening headers, including 401s, because a response that skips them is the one that gets framed;
+  * a configured token really stops an unauthenticated `/api` call, and the startup guard refuses a reachable bind without one.
 
-The 401 case matters more than it looks: the wall's POST routes start, pause and
-reset a replay that writes to the evidence store, so an unauthenticated caller on
-a shared host is not a read-only nuisance.
+The 401 case matters more than it looks: the wall's POST routes start, pause and reset a replay that writes to the evidence store, so an unauthenticated caller on a shared host is not a read-only nuisance.
 """
 from __future__ import annotations
 
@@ -43,8 +39,7 @@ def test_every_response_carries_the_hardening_headers(tmp_path, monkeypatch):
 
 
 def test_a_configured_token_stops_an_unauthenticated_post(tmp_path, monkeypatch):
-    """The mutating route is the one that matters: without the token the wall
-    would let any local page start or reset a capture."""
+    """The mutating route is the one that matters: without the token the wall would let any local page start or reset a capture."""
     monkeypatch.setenv("DIODE_WALL_TOKEN", "s3cret-token")
     client = _client(tmp_path, monkeypatch)
 
@@ -71,9 +66,7 @@ def test_the_bearer_spelling_works_too(tmp_path, monkeypatch):
 
 
 def test_the_live_socket_is_refused_without_the_token(tmp_path, monkeypatch):
-    """The socket carries the whole alert stream, and HTTP middleware never sees a
-    WebSocket handshake: before this check, a token-protected wall still streamed
-    every alert to any local page."""
+    """The socket carries the whole alert stream, and HTTP middleware never sees a WebSocket handshake: before this check, a token-protected wall still streamed every alert to any local page."""
     from fastapi.testclient import TestClient
     from starlette.websockets import WebSocketDisconnect
 
@@ -90,8 +83,7 @@ def test_the_live_socket_is_refused_without_the_token(tmp_path, monkeypatch):
 
 
 def test_the_live_socket_accepts_the_token_in_the_query_string(tmp_path, monkeypatch):
-    """A browser cannot set a header on a handshake, so the query string is the
-    only way a page can present it."""
+    """A browser cannot set a header on a handshake, so the query string is the only way a page can present it."""
     from fastapi.testclient import TestClient
 
     import apps.mission_control.server as srv
@@ -107,16 +99,14 @@ def test_the_live_socket_accepts_the_token_in_the_query_string(tmp_path, monkeyp
 
 
 def test_the_policy_does_not_allow_arbitrary_websocket_origins():
-    """`connect-src 'self'` already covers ws to this origin; listing the bare
-    `ws:` scheme would let the page open a socket to any host."""
+    """`connect-src 'self'` already covers ws to this origin; listing the bare `ws:` scheme would let the page open a socket to any host."""
     from apps.mission_control import security
     connect = next(p for p in security.CSP.split(";") if "connect-src" in p)
     assert connect.strip() == "connect-src 'self'"
 
 
 def test_static_shell_stays_readable_without_a_token(tmp_path, monkeypatch):
-    """A token protects the API, not the page: the shell has to load for the
-    browser to have somewhere to put a token at all."""
+    """A token protects the API, not the page: the shell has to load for the browser to have somewhere to put a token at all."""
     monkeypatch.setenv("DIODE_WALL_TOKEN", "s3cret-token")
     client = _client(tmp_path, monkeypatch)
     assert client.get("/").status_code == 200

@@ -1,19 +1,14 @@
 #!/usr/bin/env python3
 """ML corpora: download + verify + manifest.
 
-Every corpus is pinned (URL + SHA256 recorded in data/raw/manifest.json before
-it is used in training), per the quality gates in
-docs/history/project-context.md. Files that
-already exist (any size > 0) are skipped, so the script is resumable.
+Every corpus is pinned (URL + SHA256 recorded in data/raw/manifest.json before it is used in training), per the quality gates in docs/history/project-context.md.
+Files that already exist (any size > 0) are skipped, so the script is resumable.
 
 Corpora:
-  * CIC-IDS2017, six days as parquet (HF bvsam traffic_labels mirror, the same
-    mirror pinned in docs/datasets.md) -> data/raw/cic2017/
-  * CTU-13 scenarios 42/43/51/52/53, detailed-bidirectional labeled NetFlows
-    (mcfp.felk.cvut.cz) -> data/raw/ctu13/
-  * DGA corpus: harpomaxx/dga-detection argencon.csv.gz (CC-BY-2.0; 1.0M benign
-    incl. Bambenek suspicious-normal + 1.9M DGA from 51 malware families)
-    -> data/raw/dga/
+  * CIC-IDS2017, six days as parquet (HF bvsam traffic_labels mirror, the same mirror pinned in docs/datasets.md) -> data/raw/cic2017/
+  * CTU-13 scenarios 42/43/51/52/53, detailed-bidirectional labeled NetFlows (mcfp.felk.cvut.cz) -> data/raw/ctu13/
+  * DGA corpus: harpomaxx/dga-detection argencon.csv.gz (CC-BY-2.0; 1.0M benign incl.
+    Bambenek suspicious-normal + 1.9M DGA from 51 malware families) -> data/raw/dga/
   * Cisco Umbrella top-1m (independent benign domain list) -> data/raw/dns/
 
 Usage:
@@ -122,11 +117,8 @@ def main() -> int:
         dest = RAW / rel
         if dest.exists() and dest.stat().st_size > 0:
             print(f"[skip] {rel} (exists)")
-            # A skipped file keeps the provenance it was first pinned with:
-            # re-running the fetcher must not rewrite sha256/fetched_at for
-            # bytes it did not download this time. If the entry is missing
-            # (fetched by an older script revision), backfill it from the
-            # file itself, using its mtime as the fetch time.
+            # A skipped file keeps the provenance it was first pinned with: re-running the fetcher must not rewrite sha256/fetched_at for bytes it did not download this time.
+            # If the entry is missing (fetched by an older script revision), backfill it from the file itself, using its mtime as the fetch time.
             manifest.setdefault(rel, {
                 "url": url,
                 "sha256": sha256_of(dest),

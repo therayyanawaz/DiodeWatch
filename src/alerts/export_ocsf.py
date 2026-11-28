@@ -1,8 +1,7 @@
 """OCSF 1.10 Detection Finding export, one JSON object per alert.
 
-The mapping is conservative: no fabricated lifecycle events, unobserved
-queries, or endpoints. The structural check covers the subset this exporter
-emits, not the full OCSF schema.
+The mapping is conservative: no fabricated lifecycle events, unobserved queries, or endpoints.
+The structural check covers the subset this exporter emits, not the full OCSF schema.
 """
 from __future__ import annotations
 
@@ -50,8 +49,8 @@ def _is_domain(value: str) -> bool:
     """A DNS name with an alphabetic TLD, never an address or a bare word."""
     if not _DOMAIN_RE.match(value):
         return False
-    # DNS has no all-numeric TLD. Without this, a dotted IPv4 literal passes
-    # the label grammar and is emitted as a query hostname it never was.
+    # DNS has no all-numeric TLD.
+    # Without this, a dotted IPv4 literal passes the label grammar and is emitted as a query hostname it never was.
     return any(ch.isalpha() for ch in value.rsplit(".", 1)[-1])
 
 _SEVERITY = {
@@ -76,8 +75,8 @@ _OBSERVABLE_TYPES = {1: "Hostname", 2: "IP Address"}
 def _finding_uid(a: Alert) -> str:
     """Stable finding id, the alert id when present.
 
-    Alerts normally carry that id already. The fallback keeps hand-built or
-    legacy alerts deterministic too; it never uses the export clock.
+    Alerts normally carry that id already.
+    The fallback keeps hand-built or legacy alerts deterministic too; it never uses the export clock.
     """
     if a.alert_id:
         return str(a.alert_id)
@@ -118,9 +117,8 @@ def _epoch_ms(value: Any) -> int | None:
 def _finding_time(a: Alert) -> int | None:
     """Creation time for the finding: alert time, then the window end.
 
-    The Finding class redefines `time` as creation time. Falling back to the
-    window end is explicit, and an alert with neither is refused by the
-    validator instead of being stamped with a fake epoch.
+    The Finding class redefines `time` as creation time.
+    Falling back to the window end is explicit, and an alert with neither is refused by the validator instead of being stamped with a fake epoch.
     """
     return _epoch_ms(a.timestamp) or _epoch_ms(a.window_end)
 
@@ -199,9 +197,8 @@ def _attack(a: Alert) -> list[dict[str, Any]]:
     if technique:
         name = next((t[1] for t in ATTACK_MAP.values() if t[0] == technique), "")
         if "." in technique:
-            # OCSF separates a technique from its sub-technique. Keep both ids
-            # rather than putting a dotted id in the technique field where a
-            # consumer filtering T1499 would not find it.
+            # OCSF separates a technique from its sub-technique.
+            # Keep both ids rather than putting a dotted id in the technique field where a consumer filtering T1499 would not find it.
             base = technique.split(".", 1)[0]
             base_name = next((t[1] for t in ATTACK_MAP.values()
                               if t[0] == base), "")
@@ -465,8 +462,8 @@ def _resolve_observable(event: dict[str, Any], name: str) -> tuple[Any, str] | N
 def validate_event(event: dict[str, Any]) -> list[str]:
     """Check the OCSF subset this exporter emits.
 
-    Covers required fields, class identity, labels, ATT&CK ids, endpoints, and
-    observables. It is not a full OCSF schema validator.
+    Covers required fields, class identity, labels, ATT&CK ids, endpoints, and observables.
+    It is not a full OCSF schema validator.
     """
     if not isinstance(event, dict):
         return ["event is not a JSON object"]
@@ -687,8 +684,8 @@ def write_ocsf(alerts: Iterable[Alert],
                path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
     """Validate the events, then write them atomically as JSONL.
 
-    On any validation failure nothing is written and an existing file is left
-    alone. A crash cannot leave a partial stream under the requested name.
+    On any validation failure nothing is written and an existing file is left alone.
+    A crash cannot leave a partial stream under the requested name.
     """
     events = ocsf_events(alerts)
     problems = validate_events(events)

@@ -1,30 +1,20 @@
 """Host allowlist, request-body cap and rate limits for the wall.
 
-Three controls sit between the socket and the replay routes, independent of the
-token in `security.py`:
+Three controls sit between the socket and the replay routes, independent of the token in `security.py`:
 
-  * **Trusted hosts.** A browser page can resolve its own name to 127.0.0.1 and
-    reach a loopback wall with a foreign Host header. `DIODE_ALLOWED_HOSTS`
-    defaults to `127.0.0.1,localhost,[::1]`; anything else is refused with 400
-    before a route runs (the token layer, when configured, answers 401 first if
-    the token is missing). Behind nginx the browser's Host is what arrives, so
-    a deployment adds its DNS name to this list.
-  * **A body cap.** `DIODE_MAX_BODY_BYTES` defaults to 1 MiB and is enforced by
-    counting the ASGI request stream, not by trusting Content-Length. A lying
-    header cannot carry a larger body through. The nginx template has the same
-    1 MiB transport cap.
-  * **Sliding-window rate limits.** `DIODE_API_RATE_LIMIT` requests per
-    `DIODE_RATE_WINDOW_S` apply to every /api route; unsafe methods also spend
-    `DIODE_WRITE_RATE_LIMIT` slots. The defaults are 600 API requests and 12
-    writes per 60 s. The buckets are global to the process, not per client:
-    the wall is one analyst and one session, and behind nginx every request
-    arrives from 127.0.0.1 anyway. A token holder who scripts start/reset gets
-    429s with a Retry-After instead of driving the replay forever.
+  * **Trusted hosts.** A browser page can resolve its own name to 127.0.0.1 and reach a loopback wall with a foreign Host header.
+    `DIODE_ALLOWED_HOSTS` defaults to `127.0.0.1,localhost,[::1]`; anything else is refused with 400 before a route runs (the token layer, when configured, answers 401 first if the token is missing).
+    Behind nginx the browser's Host is what arrives, so a deployment adds its DNS name to this list.
+  * **A body cap.** `DIODE_MAX_BODY_BYTES` defaults to 1 MiB and is enforced by counting the ASGI request stream, not by trusting Content-Length.
+    A lying header cannot carry a larger body through.
+    The nginx template has the same 1 MiB transport cap.
+  * **Sliding-window rate limits.** `DIODE_API_RATE_LIMIT` requests per `DIODE_RATE_WINDOW_S` apply to every /api route; unsafe methods also spend `DIODE_WRITE_RATE_LIMIT` slots.
+    The defaults are 600 API requests and 12 writes per 60 s.
+    The buckets are global to the process, not per client: the wall is one analyst and one session, and behind nginx every request arrives from 127.0.0.1 anyway.
+    A token holder who scripts start/reset gets 429s with a Retry-After instead of driving the replay forever.
 
-Rejections are JSON and carry the same hardening headers as every other
-response because `security.install` wraps this middleware. The counters that
-matter are in the access log: the logger records the path and the status, never
-the query string.
+Rejections are JSON and carry the same hardening headers as every other response because `security.install` wraps this middleware.
+The counters that matter are in the access log: the logger records the path and the status, never the query string.
 """
 from __future__ import annotations
 
@@ -221,8 +211,7 @@ class WallLimitsMiddleware:
         headers = {}
         if retry_after is not None:
             headers["Retry-After"] = str(max(1, math.ceil(retry_after)))
-        # These rejections can leave an unread request body on the wire; close
-        # rather than let the next request inherit it.
+        # These rejections can leave an unread request body on the wire; close rather than let the next request inherit it.
         if status in (400, 413, 429):
             headers["Connection"] = "close"
         response = JSONResponse({"detail": detail}, status_code=status,
@@ -233,11 +222,8 @@ class WallLimitsMiddleware:
 def _replay(body: bytes, receive: Receive) -> Receive:
     """Yield the buffered body once, then defer to the real receive.
 
-    Returning a synthetic disconnect after the body breaks FileResponse: it
-    streams the file in one task while the other reads receive to notice a
-    client that went away, and an immediate disconnect cancels the file before
-    it is sent. Forwarding the real receive lets the response layer end that
-    wait when it sends, which is exactly what an unbuffered request does.
+    Returning a synthetic disconnect after the body breaks FileResponse: it streams the file in one task while the other reads receive to notice a client that went away, and an immediate disconnect cancels the file before it is sent.
+    Forwarding the real receive lets the response layer end that wait when it sends, which is exactly what an unbuffered request does.
     """
     sent = False
 
@@ -256,12 +242,10 @@ def install(app: FastAPI,
     """Install the host allowlist and the request guard; return the config.
 
     TrustedHost is the outer of the two, so a foreign Host costs no body read.
-    `security.install` is called after this and is therefore outermost, which
-    is what puts the hardening headers on a 400, 413 or 429 as well.
+    `security.install` is called after this and is therefore outermost, which is what puts the hardening headers on a 400, 413 or 429 as well.
     """
     cfg = config or LimitsConfig.from_env()
-    # Added first, so the host check is the outer of the two and a foreign
-    # Host is refused before a byte of its body is read.
+    # Added first, so the host check is the outer of the two and a foreign Host is refused before a byte of its body is read.
     app.add_middleware(WallLimitsMiddleware, config=cfg)
     app.add_middleware(TrustedHostMiddleware,
                        allowed_hosts=list(cfg.allowed_hosts),

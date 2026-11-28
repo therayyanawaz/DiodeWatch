@@ -144,9 +144,7 @@ def test_table_reader_official_dialect(official_csv):
 def test_table_reader_passes_timing_columns_through(tmp_path, official_csv):
     """CIC publishes the per-packet timing/size columns itself.
 
-    They arrive unchanged, including the source's own sentinels (a negative
-    Flow IAT Min from an out-of-order capture is real data, not junk), and a
-    dialect that omits them still yields the whole record with those null.
+    They arrive unchanged, including the source's own sentinels (a negative Flow IAT Min from an out-of-order capture is real data, not junk), and a dialect that omits them still yields the whole record with those null.
     """
     header = OFFICIAL_HEADER + ["Flow IAT Mean", "Flow IAT Std", "Flow IAT Min",
                                 "Fwd IAT Total", "Fwd Packet Length Mean",
@@ -221,8 +219,7 @@ def _pkt(ts: float, ip_src: str, ip_dst: str, sport: int, dport: int,
 
 @pytest.fixture()
 def synthetic_pcap(tmp_path: Path) -> Path:
-    """Three flows: an HTTP-ish TCP conversation, a UDP exchange, and a second
-    TCP conversation on the *same 5-tuple* starting 30 s later (idle gap)."""
+    """Three flows: an HTTP-ish TCP conversation, a UDP exchange, and a second TCP conversation on the *same 5-tuple* starting 30 s later (idle gap)."""
     from scapy.all import wrpcap
 
     pkts = [
@@ -290,8 +287,7 @@ def test_pcap_reader_measures_packet_timing(synthetic_pcap):
     assert tcp1["fwd_iat_us_mean"] == pytest.approx(150_000, rel=1e-6)
     assert tcp1["fwd_iat_us_min"] == pytest.approx(100_000, rel=1e-6)
     assert tcp1["fwd_iat_us_max"] == pytest.approx(200_000, rel=1e-6)
-    # sample std (divided by n-1) of [100_000, 200_000], which is what CIC's own
-    # Std columns do; the population formula would give 50_000 instead.
+    # sample std (divided by n-1) of [100_000, 200_000], which is what CIC's own Std columns do; the population formula would give 50_000 instead.
     assert tcp1["fwd_iat_us_std"] == pytest.approx(70_710.678, rel=1e-6)
     # one packet in a direction leaves no population: 0.0, as CIC encodes it
     udp = recs[1]
@@ -302,8 +298,7 @@ def test_pcap_reader_measures_packet_timing(synthetic_pcap):
 
 
 def test_pcap_reader_measures_packet_sizes(synthetic_pcap):
-    """Sizes use the same byte measure as fwd_bytes/bwd_bytes, so the mean of the
-    per-packet sizes must equal bytes/packets, exactly as it does in CIC."""
+    """Sizes use the same byte measure as fwd_bytes/bwd_bytes, so the mean of the per-packet sizes must equal bytes/packets, exactly as it does in CIC."""
     import statistics
 
     recs = list(stream_flows(synthetic_pcap, flow_timeout=5.0))

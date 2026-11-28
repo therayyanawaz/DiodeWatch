@@ -1,8 +1,7 @@
 """Drain alerts through Laya triage on a background thread.
 
-The queue is bounded and ordered by severity then recency, so the feed never
-blocks on the model. An unavailable engine leaves the worker degraded with a
-reason, and the feed runs triage-free."""
+The queue is bounded and ordered by severity then recency, so the feed never blocks on the model.
+An unavailable engine leaves the worker degraded with a reason, and the feed runs triage-free."""
 from __future__ import annotations
 
 import threading
@@ -48,8 +47,8 @@ class TriageWorker:
 
     def submit(self, alerts: list[Alert]) -> int:
         """Queue alerts for triage (already-done/queued ids are skipped).
-        Returns the number newly queued. Full queue => lowest-priority
-        insertions are dropped and counted (never blocks the replay)."""
+        Returns the number newly queued.
+        Full queue => lowest-priority insertions are dropped and counted (never blocks the replay)."""
         if self._thread is None:
             return 0
         n = 0
@@ -158,8 +157,7 @@ def attach_verdicts(alerts: list[Alert],
                     verdicts: dict[str, dict[str, Any]]) -> int:
     """Attach drained verdicts onto session alerts (advisory, idempotent).
 
-    Mutates the Alert objects in place, the same objects the Live feed and
-    Evidence tab render, so verdicts pop in without any re-ingest.
+    Mutates the Alert objects in place, the same objects the Live feed and Evidence tab render, so verdicts pop in without any re-ingest.
     """
     if not verdicts:
         return 0
@@ -178,8 +176,7 @@ def attach_verdicts(alerts: list[Alert],
 def tick(alerts: list[Alert], tw: TriageWorker, db: str | Path) -> int:
     """Submit new alerts, collect verdicts, and persist them beside the chain.
 
-    Persisting the verdict matters: one that lives only in a browser session
-    lets the same alert export two different reports.
+    Persisting the verdict matters: one that lives only in a browser session lets the same alert export two different reports.
     """
     tw.submit([a for a in alerts[-20:] if a.triage is None])
     verdicts = tw.drain()

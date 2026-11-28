@@ -1,7 +1,6 @@
 """Read pinned ML metrics from results/ml or the committed snapshot.
 
-The Streamlit tab and the mission-control route share this loader so their
-numbers cannot disagree."""
+The Streamlit tab and the mission-control route share this loader so their numbers cannot disagree."""
 from __future__ import annotations
 
 import json

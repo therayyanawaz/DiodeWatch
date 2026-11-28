@@ -1,8 +1,8 @@
 """Rule-based threat detectors.
 
 Each module evaluates one window shape: DDoS, slow-rate DoS, scan, or exfil.
-`rules.run_rules` returns evidence-rich `Alert` objects. Thresholds live in
-docs/rules.md.
+`rules.run_rules` returns evidence-rich `Alert` objects.
+Thresholds live in docs/rules.md.
 """
 from .base import Rule
 from .ddos import DDoSRule

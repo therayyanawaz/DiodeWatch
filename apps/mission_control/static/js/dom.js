@@ -1,5 +1,4 @@
-/* Shared formatting helpers. frontend/src/format.ts re-exports these, so the
-   UTC handling below has one implementation. */
+/* Shared formatting helpers. frontend/src/format.ts re-exports these, so the UTC handling below has one implementation. */
 // Default to 0; call sites that need "not observed" print " -" instead.
 export const fmt = (n, d = 0) => Number(n ?? 0).toLocaleString("en-US", {
   minimumFractionDigits: d, maximumFractionDigits: d

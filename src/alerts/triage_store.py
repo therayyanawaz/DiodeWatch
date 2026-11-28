@@ -1,7 +1,7 @@
 """SQLite side table for Laya triage verdicts.
 
-Verdicts sit outside the evidence chain so a re-triage cannot look like
-tampering. The join key is the alert's stable id.
+Verdicts sit outside the evidence chain so a re-triage cannot look like tampering.
+The join key is the alert's stable id.
 """
 from __future__ import annotations
 
@@ -78,8 +78,8 @@ class TriageStore:
     def join(self, alerts: list[Alert]) -> list[Alert]:
         """Return alerts with their stored verdicts attached.
 
-        Copies are annotated, not mutated, because the wall broadcasts the same
-        objects. Alerts that already carry a verdict are left alone.
+        Copies are annotated, not mutated, because the wall broadcasts the same objects.
+        Alerts that already carry a verdict are left alone.
         """
         from src.triage.engine import attach_evidence
         for i, a in enumerate(alerts):
@@ -122,8 +122,7 @@ class TriageStore:
 def _existing_db(db: str | Path) -> Path | None:
     """The db file if a chained session already owns it, else nothing.
 
-    Creating one here would leave a db holding verdicts with no evidence chain
-    beside it, and a report reader would infer a session that never ran.
+    Creating one here would leave a db holding verdicts with no evidence chain beside it, and a report reader would infer a session that never ran.
     """
     path = Path(db)
     return path if path.exists() else None

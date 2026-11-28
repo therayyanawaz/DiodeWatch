@@ -1,8 +1,7 @@
 """ML-detector tests: supervised, beacon, DGA, TLS + ml_engine.
 
-Unit tests use tiny synthetic fixtures with known ground truth so they run in
-seconds. Slice-level regression tests run the REAL corpora when present
-(skipped otherwise): those are the honest end-to-end checks.
+Unit tests use tiny synthetic fixtures with known ground truth so they run in seconds.
+Slice-level regression tests run the REAL corpora when present (skipped otherwise): those are the honest end-to-end checks.
 """
 from __future__ import annotations
 
@@ -72,8 +71,7 @@ def test_with_epoch_parses_iso():
 
 
 def _synthetic_features(n=400, seed=7) -> pd.DataFrame:
-    """Benign-ish vs attack-ish flows, interleaved in time and separable on
-    packet size + rate (chronological splits keep both classes in train/test)."""
+    """Benign-ish vs attack-ish flows, interleaved in time and separable on packet size + rate (chronological splits keep both classes in train/test)."""
     rng = np.random.default_rng(seed)
     n2 = n // 2
     benign = pd.DataFrame({
@@ -218,16 +216,14 @@ def test_make_tunnels():
     t = dg.make_tunnels(benign, n=4, seed=1)
     assert len(t) == 4
     assert t["domain"].str.contains(r"^[a-z2-7]{15,55}\.").all()
-    # the payload hangs off a real seeded base, which is the shape the
-    # benign-subdomain augmentation is deliberately drawn against
+    # the payload hangs off a real seeded base, which is the shape the benign-subdomain augmentation is deliberately drawn against
     assert t["domain"].str.endswith(("example.com", "acme.org")).all()
 
 
 def test_dga_metrics_and_model(tmp_path, monkeypatch):
     """Tiny argencon slice -> family-holdout CV runs and beats chance.
 
-    Benign domains are word-like (vowel-rich, low entropy) exactly like the
-    real Alexa-style portion of the corpus; DGA families are consonant junk.
+    Benign domains are word-like (vowel-rich, low entropy) exactly like the real Alexa-style portion of the corpus; DGA families are consonant junk.
     """
     words = ["google", "amazon", "facebook", "wikipedia", "netflix",
              "microsoft", "apple", "spotify", "twitter", "linkedin"]
@@ -334,11 +330,8 @@ def test_tls_watchlist_and_novelty(tmp_path):
 def test_tls_metrics_artifact_is_reproducible_from_code(tmp_path):
     """The pinned tls_metrics.json must still come out of the current code.
 
-    bench_accuracy and the claim guardrail both read this artifact instead of
-    recomputing, which is how a novelty layer that could never fire kept
-    shipping a 1.000 next to it. Re-running the same deterministic fit here
-    and diffing the numbers turns the pin into evidence rather than a
-    declaration.
+    bench_accuracy and the claim guardrail both read this artifact instead of recomputing, which is how a novelty layer that could never fire kept shipping a 1.000 next to it.
+    Re-running the same deterministic fit here and diffing the numbers turns the pin into evidence rather than a declaration.
     """
     from scripts.checks.check_ml import _synthetic_ssl_baseline
 
@@ -359,9 +352,7 @@ def test_tls_metrics_artifact_is_reproducible_from_code(tmp_path):
 def test_tls_watchlist_loads_outside_the_repo_root(tmp_path, monkeypatch):
     """The pin resolves from the repo root, not from the working directory.
 
-    It was a CWD-relative path under git-ignored data/, so a fresh clone or a
-    CI runner loaded zero hashes: the watchlist channel went silent while the
-    metric still printed, and the assertion above passed as 0 == 0.
+    It was a CWD-relative path under git-ignored data/, so a fresh clone or a CI runner loaded zero hashes: the watchlist channel went silent while the metric still printed, and the assertion above passed as 0 == 0.
     """
     monkeypatch.chdir(tmp_path)
     assert tls.ABUSECH_JA3.exists()
@@ -371,8 +362,7 @@ def test_tls_watchlist_loads_outside_the_repo_root(tmp_path, monkeypatch):
 def test_tls_novelty_is_batch_independent(tmp_path):
     """A client's novelty must not depend on who else is in the batch.
 
-    The shipped scorer normalised with per-batch min/ptp, which made the same
-    client score differently in different batches and capped novelty at 0.5.
+    The shipped scorer normalised with per-batch min/ptp, which made the same client score differently in different batches and capped novelty at 0.5.
     """
     model, _ = tls.train_tls([_ssl_frame(n_clients=30, per=10)],
                              model_dir=tmp_path / "m", results_dir=tmp_path / "r")
@@ -387,9 +377,7 @@ def test_tls_novelty_is_batch_independent(tmp_path):
 
 
 def test_tls_novelty_threshold_is_reachable(tmp_path):
-    """The gate must be able to fire: under the old normalisation novelty could
-    never exceed 0.5, so `>= 0.85` was dead code and every planted client was
-    caught by the watchlist alone."""
+    """The gate must be able to fire: under the old normalisation novelty could never exceed 0.5, so `>= 0.85` was dead code and every planted client was caught by the watchlist alone."""
     frame = _ssl_frame(n_clients=30, per=10)
     model, metrics = tls.train_tls([frame], model_dir=tmp_path / "m",
                                    results_dir=tmp_path / "r")
@@ -402,9 +390,8 @@ def test_tls_novelty_threshold_is_reachable(tmp_path):
 
 
 def test_tls_novelty_disables_on_degenerate_baseline(tmp_path):
-    """One connection per unique JA3 => every aggregate is identical, so the
-    fit set has no spread. The layer must report itself unavailable instead of
-    scoring noise off a zero-width band."""
+    """One connection per unique JA3 => every aggregate is identical, so the fit set has no spread.
+    The layer must report itself unavailable instead of scoring noise off a zero-width band."""
     rows = [{"ts": 1_500_000_000.0 + i, "src_ip": f"10.0.0.{i % 250}",
              "src_port": 40000 + i, "dst_ip": f"93.1.1.{i % 50}",
              "dst_port": 443, "ja3": f"{i:032x}", "ja3s": "b" * 32,
@@ -422,8 +409,7 @@ def test_tls_novelty_disables_on_degenerate_baseline(tmp_path):
 
 
 def test_tls_model_roundtrip_and_legacy_blob(tmp_path):
-    """Saved bounds survive reload; a blob predating the frozen scale reloads
-    with the channel disabled rather than reproducing batch-relative numbers."""
+    """Saved bounds survive reload; a blob predating the frozen scale reloads with the channel disabled rather than reproducing batch-relative numbers."""
     import joblib
 
     model, _ = tls.train_tls([_ssl_frame(n_clients=20, per=8)],
@@ -442,8 +428,7 @@ def test_tls_model_roundtrip_and_legacy_blob(tmp_path):
 
 
 def test_tune_threshold_requires_precision_gate():
-    """No operating point reaches precision>=0.5 -> threshold is None (channel
-    disabled), never a silent max-F1 fallback (the P=0.0103 bot bug)."""
+    """No operating point reaches precision>=0.5 -> threshold is None (channel disabled), never a silent max-F1 fallback (the P=0.0103 bot bug)."""
     from src.detectors.ml.supervised_windows import _tune_threshold
     rng = np.random.default_rng(0)
     # 20 positives drowned inside 3980 negatives scoring HIGHER than them:
@@ -465,8 +450,7 @@ def test_tune_threshold_requires_precision_gate():
 
 
 def test_binary_train_set_keeps_benign_negatives():
-    """Benign negatives must survive even when hard negatives exceed the cap
-    (the zero-benign-negatives bot/webattack/bruteforce degenerate-fit bug)."""
+    """Benign negatives must survive even when hard negatives exceed the cap (the zero-benign-negatives bot/webattack/bruteforce degenerate-fit bug)."""
     from src.detectors.ml.supervised_windows import _binary_train_set
     n_pos, n_hard, n_ben = 50, 400, 250
     rows = []
@@ -614,9 +598,7 @@ def test_ml_engine_validates_alerts(tmp_path, monkeypatch):
 def test_beacon_on_real_ctu():
     """Regression on real CTU-13: pair framework and labels behave.
 
-    Documented reality (docs/ml.md): CTU-13 bidirectional NetFlow bot traffic
-    is mostly bursty C2/spam rather than classic periodic beacons, so the
-    assertion checks multi-flow bot pairs exist, not perfect periodicity.
+    Documented reality (docs/ml.md): CTU-13 bidirectional NetFlow bot traffic is mostly bursty C2/spam rather than classic periodic beacons, so the assertion checks multi-flow bot pairs exist, not perfect periodicity.
     """
     flows = bc.load_ctu(CTU_DIR / "CTU-53-capture20110819.binetflow")
     pairs = bc.pair_series(flows)
@@ -630,9 +612,8 @@ def test_beacon_on_real_ctu():
 
 
 # The training order is pinned in the tree, not only inside the shipped pickle.
-# A `.joblib` under a git-ignored `models/` is absent for anyone who has not
-# restored it, so on its own it could never gate the two channels whose
-# artifacts are not distributed (flowctx, tls). The pin covers all four.
+# A `.joblib` under a git-ignored `models/` is absent for anyone who has not restored it, so on its own it could never gate the two channels whose artifacts are not distributed (flowctx, tls).
+# The pin covers all four.
 FEATURE_PIN = REPO / "docs" / "models" / "feature_order.json"
 _PINNED_VECTORS = [
     pytest.param("dga", lambda: dg.DGA_FEATURES, "dga_lgbm.joblib", id="dga"),
@@ -651,28 +632,20 @@ def _feature_pin() -> dict:
 @pytest.mark.parametrize("channel,live,artifact", _PINNED_VECTORS)
 def test_a_channel_still_scores_the_columns_it_was_trained_on(channel, live,
                                                              artifact):
-    """Each channel scores with `frame.reindex(columns=FEATURES).to_numpy()`: a
-    positional matrix, so an artifact and the module must agree on column ORDER,
-    not just on the set of names. Reorder, rename, insert or drop one entry and
-    every column shifts: the shipped booster then scores the wrong features, and
-    nothing else notices. No crash, no NaN, no failing test, and every published
-    accuracy figure becomes fiction. `docs/models/feature_order.json` records the
-    training order for all four channels, so the two artifacts that are not
-    distributed are covered as well as the two that are.
+    """Each channel scores with `frame.reindex(columns=FEATURES).to_numpy()`: a positional matrix, so an artifact and the module must agree on column ORDER, not just on the set of names.
+    Reorder, rename, insert or drop one entry and every column shifts: the shipped booster then scores the wrong features, and nothing else notices.
+    No crash, no NaN, no failing test, and every published accuracy figure becomes fiction.
+    `docs/models/feature_order.json` records the training order for all four channels, so the two artifacts that are not distributed are covered as well as the two that are.
     """
     assert list(live()) == _feature_pin()[channel]
 
 
 @pytest.mark.parametrize("channel,live,artifact", _PINNED_VECTORS)
 def test_an_artifact_agrees_with_the_pin(channel, live, artifact):
-    """An artifact's own record of its training order must match the module and
-    the pin, checked against whichever copy of the bytes exists.
+    """An artifact's own record of its training order must match the module and the pin, checked against whichever copy of the bytes exists.
 
-    This used to `return` when `models/` was empty, which made it a pass that
-    asserted nothing on an ordinary checkout. Every parameter now asserts
-    something: the two distributed artifacts are read from their shipped copy in
-    `docs/evaluation/models/`, and the two that are not distributed are asserted
-    to be genuinely absent, which is precisely why the pin exists.
+    This used to `return` when `models/` was empty, which made it a pass that asserted nothing on an ordinary checkout.
+    Every parameter now asserts something: the two distributed artifacts are read from their shipped copy in `docs/evaluation/models/`, and the two that are not distributed are asserted to be genuinely absent, which is precisely why the pin exists.
     """
     joblib = pytest.importorskip("joblib")
     candidates = [REPO / "models" / artifact,
@@ -690,13 +663,10 @@ def test_an_artifact_agrees_with_the_pin(channel, live, artifact):
 
 
 def test_dga_demo_alert_is_lexical_not_tld_based():
-    """`tld_suspicious` flags a TLD outside the benign prior. The pack's tunnel
-    names end in .com/.net/.tk, all inside that prior, so the flag is 0 for every
-    domain the DGA demo alerts on: the demo proves shape/entropy/bigram
-    detection, never cheap-TLD detection. Measured on the pinned corpora the flag
-    fires on ~11% of benign names and ~3% of argencon DGA names, so it is a
-    negative indicator there, not a positive one. The second half keeps the
-    mechanism honest: the flag must still fire outside the prior.
+    """`tld_suspicious` flags a TLD outside the benign prior.
+    The pack's tunnel names end in .com/.net/.tk, all inside that prior, so the flag is 0 for every domain the DGA demo alerts on: the demo proves shape/entropy/bigram detection, never cheap-TLD detection.
+    Measured on the pinned corpora the flag fires on ~11% of benign names and ~3% of argencon DGA names, so it is a negative indicator there, not a positive one.
+    The second half keeps the mechanism honest: the flag must still fire outside the prior.
     """
     from src.alerts.pack import PACK_DIR, ensure_pack
 

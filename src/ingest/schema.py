@@ -1,7 +1,7 @@
 """Canonical flow record shared by every ingest source.
 
-FLOW_FIELDS lists the keys. Timing and length statistics follow CIC units and
-sample standard deviation; unparseable values are null, never Inf."""
+FLOW_FIELDS lists the keys.
+Timing and length statistics follow CIC units and sample standard deviation; unparseable values are null, never Inf."""
 from __future__ import annotations
 
 import ipaddress
@@ -33,9 +33,8 @@ CORE_FIELDS: tuple[str, ...] = (
     "label",
 )
 
-# Per-packet timing (microseconds) and size (bytes), collapsed per flow and per
-# direction. Both readers emit all of them: the table source aliases CIC's own
-# columns, the pcap source measures them from the packets it streams.
+# Per-packet timing (microseconds) and size (bytes), collapsed per flow and per direction.
+# Both readers emit all of them: the table source aliases CIC's own columns, the pcap source measures them from the packets it streams.
 STAT_FIELDS: tuple[str, ...] = (
     "iat_us_mean", "iat_us_std", "iat_us_max", "iat_us_min",
     "fwd_iat_us_total", "fwd_iat_us_mean", "fwd_iat_us_std",
@@ -49,10 +48,8 @@ STAT_FIELDS: tuple[str, ...] = (
 
 FLOW_FIELDS: tuple[str, ...] = CORE_FIELDS + STAT_FIELDS
 
-# Column-name normalization: CICFlowMeter CSVs exist in many dialects
-# (" Destination Port", "Total Fwd Packets" vs "Total Fwd Packet", decimal IPs,
-# renamed variants). We normalize a raw header cell to lowercase alnum and look
-# it up in COLUMN_ALIASES; unmatched columns are simply ignored.
+# Column-name normalization: CICFlowMeter CSVs exist in many dialects (" Destination Port", "Total Fwd Packets" vs "Total Fwd Packet", decimal IPs, renamed variants).
+# We normalize a raw header cell to lowercase alnum and look it up in COLUMN_ALIASES; unmatched columns are simply ignored.
 _ALNUM = re.compile(r"[^a-z0-9]")
 
 
@@ -92,8 +89,8 @@ _alias("ack_flags", "ACK Flag Count")
 _alias("urg_flags", "URG Flag Count")
 _alias("label", "Label", "Attack Type", "class")
 
-# Per-packet timing and size, as CICFlowMeter exports them. Names are matched
-# after normalization, so the leading-space dialects of the official CSVs work.
+# Per-packet timing and size, as CICFlowMeter exports them.
+# Names are matched after normalization, so the leading-space dialects of the official CSVs work.
 _alias("iat_us_mean", "Flow IAT Mean")
 _alias("iat_us_std", "Flow IAT Std")
 _alias("iat_us_max", "Flow IAT Max")
@@ -135,9 +132,8 @@ PROTO_NAMES: dict[int, str] = {
 
 _ISO_FORMAT = "%Y-%m-%dT%H:%M:%S"
 
-# The export formats dominate large runs; parse their fixed-width shape without
-# the per-call strptime regex compilation. Anything unusual still falls through
-# to the format list below.
+# The export formats dominate large runs; parse their fixed-width shape without the per-call strptime regex compilation.
+# Anything unusual still falls through to the format list below.
 _TS_FAST = re.compile(
     r"^(\d{4})[-/](\d{2})[-/](\d{2})[ T](\d{2}):(\d{2}):(\d{2})"
     r"(?:\.(\d{1,6}))?$"
@@ -183,9 +179,8 @@ def to_int(v) -> int | None:
 
 
 def to_float(v) -> float | None:
-    """Float coercion for the timing/size statistics; null on blanks, NaN and
-    infinities. Sentinels the source really published (-1, a negative IAT from
-    out-of-order capture timestamps) are passed through unchanged."""
+    """Float coercion for the timing/size statistics; null on blanks, NaN and infinities.
+    Sentinels the source really published (-1, a negative IAT from out-of-order capture timestamps) are passed through unchanged."""
     if empty(v):
         return None
     try:
@@ -195,8 +190,7 @@ def to_float(v) -> float | None:
     return f if math.isfinite(f) else None
 
 
-# Fast path for the dotted-quad strings the corpora actually contain; the
-# ipaddress fallback still validates and normalizes everything else.
+# Fast path for the dotted-quad strings the corpora actually contain; the ipaddress fallback still validates and normalizes everything else.
 _IPV4_TEXT = re.compile(
     r"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}"
     r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$"
@@ -210,8 +204,8 @@ _PROTOCOL_NAMES.update({"icmp6": 58, "icmpv6": 58, "ipv6icmp": 58,
 def to_protocol(v) -> int | None:
     """IANA protocol number from a number or a common name.
 
-    Flow exports disagree on this column: CIC and IPFIX carry 6, nfdump and
-    Argus carry TCP/tcp, and a few use 0x06. All three resolve here.
+    Flow exports disagree on this column: CIC and IPFIX carry 6, nfdump and Argus carry TCP/tcp, and a few use 0x06.
+    All three resolve here.
     """
     if isinstance(v, str):
         s = v.strip().lower()
@@ -230,8 +224,8 @@ def proto_name(proto: int | None) -> str | None:
 
 
 def to_ip(v) -> str | None:
-    """Normalize an IP cell to dotted-quad (or raw IPv6 string). Accepts dotted
-    strings and the decimal-integer form some mirrors use ("Source IP dec")."""
+    """Normalize an IP cell to dotted-quad (or raw IPv6 string).
+    Accepts dotted strings and the decimal-integer form some mirrors use ("Source IP dec")."""
     if empty(v):
         return None
     s = str(v).strip()
@@ -278,16 +272,14 @@ def to_timestamp(v) -> tuple[str | None, float | None]:
         if dt is None:
             for fmt in _TS_FORMATS:
                 try:
-                    # These formats carry no zone; assume the source clock and
-                    # tag UTC immediately so ordering/epochs stay consistent.
+                    # These formats carry no zone; assume the source clock and tag UTC immediately so ordering/epochs stay consistent.
                     dt = datetime.strptime(s, fmt).replace(tzinfo=timezone.utc)
                     break
                 except ValueError:
                     continue
         if dt is None:
             try:
-                # ISO-8601 with an offset or a trailing Z; Python 3.10's
-                # fromisoformat needs the Z normalized first.
+                # ISO-8601 with an offset or a trailing Z; Python 3.10's fromisoformat needs the Z normalized first.
                 dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
             except ValueError:
                 dt = None
@@ -300,9 +292,8 @@ def to_timestamp(v) -> tuple[str | None, float | None]:
 
 
 def iso_from_epoch(ts) -> str | None:
-    """Epoch seconds -> the canonical ISO-8601 string, same shape as
-    to_timestamp produces, so pcap-derived and table-derived records carry the
-    same timestamp format. Null for anything that is not a finite number."""
+    """Epoch seconds -> the canonical ISO-8601 string, same shape as to_timestamp produces, so pcap-derived and table-derived records carry the same timestamp format.
+    Null for anything that is not a finite number."""
     try:
         f = float(ts)
     except (TypeError, ValueError):

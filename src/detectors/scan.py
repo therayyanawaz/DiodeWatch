@@ -1,8 +1,7 @@
 """Port-scan rules. Fires per (window, source).
 
-Cardinality alone is noisy on proxies and monitors, so a scan must also have
-the recon shape or a reset-closed response pattern. Host sweeps are left to
-the behaviour layer."""
+Cardinality alone is noisy on proxies and monitors, so a scan must also have the recon shape or a reset-closed response pattern.
+Host sweeps are left to the behaviour layer."""
 
 from __future__ import annotations
 
@@ -21,9 +20,8 @@ MAX_SERVER_SHARE = 0.2
 MIN_RESET_PORTS = 100
 MAX_RESET_HOSTS = 2
 MIN_RESET_RESP_SHARE = 0.9
-# Narrow-sweep boundary fragments: a handful of ports, but enough repeated
-# probe-sized answered flows in one window to be a sweep rather than a page
-# load. Full-corpus calibration leaves zero benign windows passing this branch.
+# Narrow-sweep boundary fragments: a handful of ports, but enough repeated probe-sized answered flows in one window to be a sweep rather than a page load.
+# Full-corpus calibration leaves zero benign windows passing this branch.
 MIN_NARROW_PORTS = 5
 MAX_NARROW_PORTS = 10
 MIN_NARROW_FLOWS = 30

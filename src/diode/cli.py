@@ -1,7 +1,7 @@
 """Diode Guard command line.
 
-Subcommands: apply, remove, verify, status, monitor. Without root or firewall
-tooling, apply and monitor --enforce fall back to monitor-only and say why."""
+Subcommands: apply, remove, verify, status, monitor.
+Without root or firewall tooling, apply and monitor --enforce fall back to monitor-only and say why."""
 from __future__ import annotations
 
 import argparse

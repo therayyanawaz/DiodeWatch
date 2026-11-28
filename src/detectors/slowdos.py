@@ -1,8 +1,7 @@
 """Slow-rate asymmetric DoS rules (slowloris, slowhttptest, slow read).
 
 Fires per destination when small requests are held open across the window.
-The held-dominant profile tolerates a lower packet ratio when at least 15
-connections survive."""
+The held-dominant profile tolerates a lower packet ratio when at least 15 connections survive."""
 from __future__ import annotations
 
 from src.alerts.schema import Alert
@@ -15,16 +14,12 @@ PKT_RATIO = 2.0
 MIN_MEAN_FWD_PKT = 10.0
 MAX_MEAN_FWD_PKT = 300.0
 MIN_HELD_CONNS = 5
-# Held-dominant alternative: 15 connections still open past the window is
-# enough starvation evidence to accept a lower packet ratio. Calibrated on the
-# CIC-IDS2017 Wednesday slow-DoS windows; the full eight-day corpus keeps the
-# same single benign-only slow alert.
+# Held-dominant alternative: 15 connections still open past the window is enough starvation evidence to accept a lower packet ratio.
+# Calibrated on the CIC-IDS2017 Wednesday slow-DoS windows; the full eight-day corpus keeps the same single benign-only slow alert.
 HELD_PKT_RATIO = 1.6
 HELD_MIN_CONNS = 15
-# A single window this strong is not a benign poller or backup: 100 flows in
-# 10 s and 100 connections still open past the window is the starvation shape
-# itself. Corroboration keeps it even when no earlier slow window exists, so
-# the first window of a sustained run is no longer lost.
+# A single window this strong is not a benign poller or backup: 100 flows in 10 s and 100 connections still open past the window is the starvation shape itself.
+# Corroboration keeps it even when no earlier slow window exists, so the first window of a sustained run is no longer lost.
 STRONG_MIN_FLOWS = 100
 STRONG_HELD_CONNS = 100
 
@@ -47,8 +42,7 @@ class SlowDoSRule(Rule):
         alerts: list[Alert] = []
         for tup in wf.dst.itertuples():
             win_idx, dst_ip = tup.Index
-            # cheap pre-check (mode=all: any failure => skip ev building)
-            # NaN-safe: NaN comparisons are False, same as old explicit guards.
+            # cheap pre-check (mode=all: any failure => skip ev building) NaN-safe: NaN comparisons are False, same as old explicit guards.
             c1 = tup.flows >= min_flows
             pr = tup.pkts_ratio
             mfp = tup.mean_fwd_pkt

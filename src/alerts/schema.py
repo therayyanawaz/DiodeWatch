@@ -1,7 +1,6 @@
 """Alert envelope shared by detectors, stores, and exports.
 
-Every alert carries its evidence, ATT&CK mapping, severity, and a stable
-uuid5 so re-ingesting the same detection is idempotent.
+Every alert carries its evidence, ATT&CK mapping, severity, and a stable uuid5 so re-ingesting the same detection is idempotent.
 """
 from __future__ import annotations
 
@@ -47,15 +46,11 @@ SEVERITY_BY_CLASS: dict[str, str] = {
     "scan": "medium",
 }
 
-# The ladder, low -> critical. `SessionStore` ranks alerts against this table
-# to publish the wall's CALM/GUARDED/ELEVATED/CRITICAL headline, so the level
-# is a property of the session rather than of whatever cards survived the
-# transport cap in the browser.
+# The ladder, low -> critical. `SessionStore` ranks alerts against this table to publish the wall's CALM/GUARDED/ELEVATED/CRITICAL headline, so the level is a property of the session rather than of whatever cards survived the transport cap in the browser.
 SEVERITY_ORDER = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 
-# worst severity seen -> the posture word a surface prints. The wall's hero and
-# the dashboard headline read this table, so one session cannot be ELEVATED on
-# one screen and "high" on the other.
+# worst severity seen -> the posture word a surface prints.
+# The wall's hero and the dashboard headline read this table, so one session cannot be ELEVATED on one screen and "high" on the other.
 THREAT_LEVELS: dict[str, str] = {
     "low": "CALM",
     "medium": "GUARDED",
@@ -67,17 +62,15 @@ THREAT_LEVELS: dict[str, str] = {
 def threat_level(max_severity: str | None) -> str:
     """Session posture word for the worst severity the store has seen.
 
-    Nothing has fired yet is CALM, not "unknown"; a severity outside the
-    ladder keeps its own word rather than being talked down to CALM.
+    Nothing has fired yet is CALM, not "unknown"; a severity outside the ladder keeps its own word rather than being talked down to CALM.
     """
     if not max_severity:
         return "CALM"
     return THREAT_LEVELS.get(max_severity, max_severity.upper())
 
-# threat_class -> the words a judge reads. Both analyst surfaces render alerts
-# through this table: the wall ships it in its `/ws/live` snapshot, the
-# Streamlit feed imports it. A class named here and nowhere else is how the
-# same alert ended up "Recon Scan" on one surface and "SCAN" on the other.
+# threat_class -> the words a judge reads.
+# Both analyst surfaces render alerts through this table: the wall ships it in its `/ws/live` snapshot, the Streamlit feed imports it.
+# A class named here and nowhere else is how the same alert ended up "Recon Scan" on one surface and "SCAN" on the other.
 CLASS_NAMES: dict[str, str] = {
     "ddos": "DDoS",
     "slowdos": "Slow DoS",
@@ -97,8 +90,7 @@ CLASS_NAMES: dict[str, str] = {
 def display_class(threat_class: str) -> str:
     """Judge-facing name for a raw class id, never a silent blank.
 
-    An unlisted class keeps its own words, upper-cased: inventing a friendly
-    label for a class nobody named would misrepresent the detector.
+    An unlisted class keeps its own words, upper-cased: inventing a friendly label for a class nobody named would misrepresent the detector.
     """
     cls = (threat_class or "").strip()
     if not cls:
@@ -109,9 +101,8 @@ def display_class(threat_class: str) -> str:
 def severity_for(threat_class: str, confidence: float) -> str:
     """Deterministic severity ladder (never hand-set, always derived).
 
-    Base comes from the class; a very confident (>= 0.9) alert escalates one
-    notch (medium -> high, high -> critical). Unknown classes keep the
-    default "medium" without escalation, they are unclassified, not scary.
+    Base comes from the class; a very confident (>= 0.9) alert escalates one notch (medium -> high, high -> critical).
+    Unknown classes keep the default "medium" without escalation, they are unclassified, not scary.
     """
     base = SEVERITY_BY_CLASS.get(threat_class, "medium")
     if threat_class not in SEVERITY_BY_CLASS:
@@ -256,8 +247,8 @@ def alert_id_of(a: Alert) -> str:
 def alert_from_dict(d: dict[str, Any]) -> Alert:
     """Rebuild an Alert from a stored/exported dict (old files included).
 
-    Missing SOC-schema keys are tolerated; evidence dicts are re-parsed into
-    `EvidenceItem`. Unknown keys are ignored.
+    Missing SOC-schema keys are tolerated; evidence dicts are re-parsed into `EvidenceItem`.
+    Unknown keys are ignored.
     """
     evs = []
     for e in d.get("evidence") or []:

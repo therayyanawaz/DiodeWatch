@@ -1,29 +1,21 @@
 """Pin the environment the suite is verified on, and check the pin offline.
 
-`requirements.txt` states floors (`pandas>=2.2`), which is right for CI: a floor
-install on a fresh interpreter surfaces a dependency that broke an API, and that
-is a bug worth finding the day it happens. It is wrong for a host that has to come
-up identically twice, because a fresh resolve is not byte-identical across days.
+`requirements.txt` states floors (`pandas>=2.2`), which is right for CI: a floor install on a fresh interpreter surfaces a dependency that broke an API, and that is a bug worth finding the day it happens.
+It is wrong for a host that has to come up identically twice, because a fresh resolve is not byte-identical across days.
 
-This script produces the other artefact, `requirements.lock`: exact versions for
-everything the verified run imported, in a form pip consumes directly.
+This script produces the other artefact, `requirements.lock`: exact versions for everything the verified run imported, in a form pip consumes directly.
 
     python scripts/checks/make_lock.py                  # exact versions
     python scripts/checks/make_lock.py --hashes         # plus SHA256 per file
     pip install -r requirements.lock                    # the pinned path
 
-`--check` verifies the lock without touching the network: every requirement in
-`requirements.txt` appears, every entry is pinned to an exact version, and no
-distribution is listed twice. CI runs it, so the lock cannot rot into a file that
-looks pinned and is not. A test asserts the checker fails on each of those three
-faults, because a guard that has never failed is a guard nobody has tested.
+`--check` verifies the lock without touching the network: every requirement in `requirements.txt` appears, every entry is pinned to an exact version, and no distribution is listed twice.
+CI runs it, so the lock cannot rot into a file that looks pinned and is not.
+A test asserts the checker fails on each of those three faults, because a guard that has never failed is a guard nobody has tested.
 
-**On hashes.** `--hashes` asks the index for every file it publishes for that
-exact version, and pip then refuses a substituted artefact. It only works when the
-index serves the pinned version; a version that exists only in this project's own
-timeline is reported by name rather than given a fabricated digest, and the entry
-is written without hashes so the file stays installable. Run it with
-`pip install --require-hashes -r requirements.lock` once every line carries one.
+**On hashes.** `--hashes` asks the index for every file it publishes for that exact version, and pip then refuses a substituted artefact.
+It only works when the index serves the pinned version; a version that exists only in this project's own timeline is reported by name rather than given a fabricated digest, and the entry is written without hashes so the file stays installable.
+Run it with `pip install --require-hashes -r requirements.lock` once every line carries one.
 """
 from __future__ import annotations
 
@@ -60,13 +52,11 @@ def requirement_names() -> list[str]:
 def _get_json(url: str) -> dict[str, Any]:
     """Fetch one index document, via curl when it is available.
 
-    A host behind a TLS-inspecting proxy has a certificate chain `urllib` refuses
-    by default; `curl` uses the system trust store and works there. Falling back
-    to `urllib` keeps the script usable on a minimal image."""
+    A host behind a TLS-inspecting proxy has a certificate chain `urllib` refuses by default; `curl` uses the system trust store and works there.
+    Falling back to `urllib` keeps the script usable on a minimal image."""
     curl = shutil.which("curl")
     if curl:
-        # Index documents are UTF-8; a Windows console default (cp1252) mangles
-        # them into a decode error, so the encoding is stated, not inherited.
+        # Index documents are UTF-8; a Windows console default (cp1252) mangles them into a decode error, so the encoding is stated, not inherited.
         proc = subprocess.run([curl, "-fsSL", "--max-time", "30", url],
                               capture_output=True, text=True, timeout=60,
                               encoding="utf-8", errors="replace", check=False)

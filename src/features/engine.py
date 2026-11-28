@@ -18,9 +18,8 @@ REQUIRED = {
 FLAG_COLS = ("fin_flags", "syn_flags", "rst_flags",
              "psh_flags", "ack_flags", "urg_flags")
 
-# Timing/size columns measured at ingest and carried through unchanged: the
-# table source aliases CIC's own columns, the pcap source computes the same
-# statistics from packets. Registry-driven, so adding one to specs is enough.
+# Timing/size columns measured at ingest and carried through unchanged: the table source aliases CIC's own columns, the pcap source computes the same statistics from packets.
+# Registry-driven, so adding one to specs is enough.
 _PASSTHROUGH = tuple(f["name"] for f in FEATURES if f["family"] in ("iat", "pktlen"))
 
 
@@ -83,8 +82,7 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
     duration_s = dur_us / 1e6
 
     cols: dict[str, object] = {}
-    # meta passes through unchanged; synthesize what canonical sources guarantee
-    # (proto name) or leave null when a column is absent entirely.
+    # meta passes through unchanged; synthesize what canonical sources guarantee (proto name) or leave null when a column is absent entirely.
     for name in META_NAMES:
         if name in df.columns:
             cols[name] = df[name].astype("object")
@@ -134,8 +132,7 @@ def build_features(flows: pd.DataFrame) -> pd.DataFrame:
         else pd.to_numeric(_dport_col, errors="coerce")
     cols["is_dns"] = sport.eq(53) | dport.eq(53)
 
-    # A source that does not publish them (or a frame built before they existed)
-    # yields NaN, never 0, absence must stay distinguishable from a real zero.
+    # A source that does not publish them (or a frame built before they existed) yields NaN, never 0, absence must stay distinguishable from a real zero.
     for name in _PASSTHROUGH:
         cols[name] = (pd.to_numeric(df[name], errors="coerce")
                       if name in df.columns else np.nan)

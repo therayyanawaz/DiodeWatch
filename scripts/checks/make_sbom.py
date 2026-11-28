@@ -1,22 +1,16 @@
 """Emit a CycloneDX 1.5 SBOM for the environment DiodeWatch actually runs on.
 
-A judge asking "what is in this thing, and is any of it known-bad?" should get a
-machine-readable answer rather than a prose list in a README that drifts. The
-SBOM is generated from the installed distributions, so it describes the same
-interpreter that ran the tests, not an aspiration in `requirements.txt`.
+A judge asking "what is in this thing, and is any of it known-bad?" should get a machine-readable answer rather than a prose list in a README that drifts.
+The SBOM is generated from the installed distributions, so it describes the same interpreter that ran the tests, not an aspiration in `requirements.txt`.
 
     python scripts/checks/make_sbom.py --out sbom.cdx.json
 
 Design choices worth knowing:
-  * `purl` (`pkg:pypi/name@version`) is what vulnerability scanners key on, so
-    every component carries one; a CPS name/version pair alone matches nothing.
-  * Components are sorted and the serial number derives from the content, so two
-    runs over one environment produce byte-identical files and a diff means a
-    dependency really moved.
+  * `purl` (`pkg:pypi/name@version`) is what vulnerability scanners key on, so every component carries one; a CPS name/version pair alone matches nothing.
+  * Components are sorted and the serial number derives from the content, so two runs over one environment produce byte-identical files and a diff means a dependency really moved.
   * No network, ever. An air-gapped enclave has to be able to produce this.
-  * `metadata.timestamp` is the build time, or `SOURCE_DATE_EPOCH` when a
-    reproducible build sets one. A fixed 1970 stamp would make every SBOM claim
-    it was produced before the software existed.
+  * `metadata.timestamp` is the build time, or `SOURCE_DATE_EPOCH` when a reproducible build sets one.
+    A fixed 1970 stamp would make every SBOM claim it was produced before the software existed.
 """
 from __future__ import annotations
 
@@ -37,8 +31,7 @@ NORMALISE = re.compile(r"[-_.]+")
 
 
 def _purl_name(name: str) -> str:
-    """PyPI normalises `Foo.Bar_baz` to `foo-bar-baz`; a scanner keys on the
-    normalised form, so emit that rather than whatever the wheel called itself."""
+    """PyPI normalises `Foo.Bar_baz` to `foo-bar-baz`; a scanner keys on the normalised form, so emit that rather than whatever the wheel called itself."""
     return NORMALISE.sub("-", name).lower()
 
 
@@ -84,8 +77,7 @@ def build(skip: set[str] | None = None, timestamp: str | None = None) -> dict[st
         },
         "components": components,
     }
-    # Serial from content: stable across runs, different when the set changes and
-    # different when the same components were resolved on another interpreter.
+    # Serial from content: stable across runs, different when the set changes and different when the same components were resolved on another interpreter.
     material = {"components": components, "metadata": body["metadata"]}
     digest = hashlib.sha256(
         json.dumps(material, sort_keys=True).encode("utf-8")).hexdigest()
@@ -101,10 +93,8 @@ def _now() -> str:
 def _project_version() -> str:
     """The version of the tree this SBOM describes.
 
-    `metadata.version` only answers when the project is installed (CI installs
-    dependencies, not the package), so the fallback reads `pyproject.toml`
-    directly. "unknown" in the component field would make the SBOM describe an
-    unnamed application."""
+    `metadata.version` only answers when the project is installed (CI installs dependencies, not the package), so the fallback reads `pyproject.toml` directly.
+    "unknown" in the component field would make the SBOM describe an unnamed application."""
     try:
         return metadata.version("diodewatch")
     except metadata.PackageNotFoundError:

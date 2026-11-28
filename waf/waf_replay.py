@@ -10,13 +10,11 @@ Modes
 --schema         print the corpus record schema as JSON
 --generate-corpus PATH   write the built-in 20-case smoke corpus
 
-Exit codes: 0 ok, 1 usage/corpus error, 2 degraded (server unreachable or
-all requests errored; summary still written), 3 self-test assertion failure.
+Exit codes: 0 ok, 1 usage/corpus error, 2 degraded (server unreachable or all requests errored; summary still written), 3 self-test assertion failure.
 
-Stdlib only: argparse, csv, json, urllib.request, http.server,
-concurrent.futures. Blocked = status in {400, 403, 405, 413, 414}.
-Transport errors count AGAINST the record's expectation (an unsent benign
-request is an error, not a false positive), hence exit 2 on a dead server.
+Stdlib only: argparse, csv, json, urllib.request, http.server, concurrent.futures.
+Blocked = status in {400, 403, 405, 413, 414}.
+Transport errors count AGAINST the record's expectation (an unsent benign request is an error, not a false positive), hence exit 2 on a dead server.
 """
 
 from __future__ import annotations
@@ -31,15 +29,10 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-# Statuses that mean "the edge refused the request, it never reached the
-# app". 403/405/414 are what the ruleset's deny actions declare; 400 and 413
-# are edge rejections from nginx itself, a malformed/over-long URI (400) and
-# an oversized request body (413) are refused before ModSecurity's rule can
-# answer 403. Measured against a live nginx+ModSecurity stack, the traversal
-# case came back 400 in BOTH the armed and rules-off runs, i.e. nginx rejects
-# it regardless; counting 400 as "allowed" would have reported that stopped
-# attack as a miss. A stricter "who blocked it" comparison needs an armed vs
-# rules-off pair of runs, not a wider status set.
+# Statuses that mean "the edge refused the request, it never reached the app".
+# 403/405/414 are what the ruleset's deny actions declare; 400 and 413 are edge rejections from nginx itself, a malformed/over-long URI (400) and an oversized request body (413) are refused before ModSecurity's rule can answer 403.
+# Measured against a live nginx+ModSecurity stack, the traversal case came back 400 in BOTH the armed and rules-off runs, i.e. nginx rejects it regardless; counting 400 as "allowed" would have reported that stopped attack as a miss.
+# A stricter "who blocked it" comparison needs an armed vs rules-off pair of runs, not a wider status set.
 BLOCK_STATUSES = {400, 403, 405, 413, 414}
 
 SCHEMA = {
@@ -182,8 +175,7 @@ def _records_from_list(data: list, source: str) -> list[dict]:
 def _load_json_document(path: str, text: str) -> list[dict] | None:
     """Return records when ``text`` is a single JSON document, else ``None``.
 
-    ``None`` means "not one JSON document", which for a '{'-leading file
-    means it is JSONL (one object per line).
+    ``None`` means "not one JSON document", which for a '{'-leading file means it is JSONL (one object per line).
     """
     try:
         data = json.loads(text)
@@ -195,8 +187,7 @@ def _load_json_document(path: str, text: str) -> list[dict] | None:
         for key in WRAPPER_KEYS:
             if isinstance(data.get(key), list):
                 return _records_from_list(data[key], path)
-        # A lone object is a single record, so it gets field validation -
-        # a wrapper typo surfaces as a schema error, not a confusing one.
+        # A lone object is a single record, so it gets field validation - a wrapper typo surfaces as a schema error, not a confusing one.
         _require(data, 1)
         data.setdefault("id", "row-1")
         return [data]
@@ -210,9 +201,8 @@ def load_corpus(path: str) -> list[dict]:
     except OSError as exc:
         raise CorpusError(f"cannot read {path}: {exc}") from exc
 
-    # JSONL and single JSON documents both lead with '[' or '{', so the shape
-    # decides before CSV is considered. Routing on comma density would swallow
-    # JSONL, whose objects are full of commas (4 commas vs 1 brace per line).
+    # JSONL and single JSON documents both lead with '[' or '{', so the shape decides before CSV is considered.
+    # Routing on comma density would swallow JSONL, whose objects are full of commas (4 commas vs 1 brace per line).
     stripped = text.lstrip()
     if stripped.startswith(("[", "{")):
         records = _load_json_document(path, text)
@@ -225,8 +215,7 @@ def load_corpus(path: str) -> list[dict]:
 
 
 def generate_builtin(path: str) -> int:
-    # newline="\n" disables platform newline translation, so a corpus written
-    # on Windows is byte-identical to one written at the Linux grading site.
+    # newline="\n" disables platform newline translation, so a corpus written on Windows is byte-identical to one written at the Linux grading site.
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.writelines(json.dumps(rec, ensure_ascii=False) + "\n"
                       for rec in BUILTIN_CORPUS)
@@ -252,9 +241,7 @@ def send_one(base_url: str, rec: dict, timeout: float) -> dict:
             status, latency = resp.status, time.monotonic() - t0
     except urllib.error.HTTPError as exc:
         status, latency = exc.code, time.monotonic() - t0  # a 403 IS an outcome
-    # Broad on purpose: a transport failure is recorded against the record's
-    # expectation rather than aborting the run, so it is not narrowed to a
-    # specific exception tuple.
+    # Broad on purpose: a transport failure is recorded against the record's expectation rather than aborting the run, so it is not narrowed to a specific exception tuple.
     except Exception as exc:  # noqa: BLE001
         return {"rec": rec, "ok": False, "status": None, "latency": 0.0,
                 "error": f"{type(exc).__name__}: {exc}"}

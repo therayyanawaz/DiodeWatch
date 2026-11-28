@@ -1,8 +1,8 @@
 """PSI drift checks that latch a model channel off.
 
-Bins come from the stored training reference, never the live batch. A channel
-that crosses its threshold stays off until an operator resets it. The TLS
-channel is a watchlist lookup, so it has no baseline and never gates.
+Bins come from the stored training reference, never the live batch.
+A channel that crosses its threshold stays off until an operator resets it.
+The TLS channel is a watchlist lookup, so it has no baseline and never gates.
 """
 from __future__ import annotations
 
@@ -72,9 +72,7 @@ def _edges_for(values: np.ndarray, bins: int) -> np.ndarray:
     """Quantile edges from the reference; a constant column gets a thin band."""
     if len(np.unique(values)) < 2:
         # Four edges keep "same", "below" and "above" in three distinct bins.
-        # With three edges the constant lands in the last (left-closed) bin,
-        # so a reference at zero would score zero against any positive drift;
-        # the extra edge gives values above the constant their own bin.
+        # With three edges the constant lands in the last (left-closed) bin, so a reference at zero would score zero against any positive drift; the extra edge gives values above the constant their own bin.
         v = float(values[0])
         eps = max(abs(v) * 1e-6, 1e-9)
         return np.array([v - eps, v, v + eps, v + 2 * eps], dtype=float)
@@ -153,8 +151,7 @@ class ChannelBaseline:
     features: dict[str, FeatureBaseline]
     provenance: dict[str, Any] = field(default_factory=dict)
     method: str = "psi"
-    # A channel may pin its own threshold when its null distribution differs
-    # from the others (day-to-day flow variation vs family holdout, say).
+    # A channel may pin its own threshold when its null distribution differs from the others (day-to-day flow variation vs family holdout, say).
     threshold: float | None = None
 
     def to_dict(self) -> dict[str, Any]:

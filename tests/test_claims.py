@@ -1,10 +1,6 @@
-"""Claim-guardrail tests: the executable Appendix A must stay clean, and each
-of its three contracts must actually bite when a number or a scope is wrong.
+"""Claim-guardrail tests: the executable Appendix A must stay clean, and each of its three contracts must actually bite when a number or a scope is wrong.
 
-Every negative test builds a throwaway tree (`--root`) instead of editing the
-real README/docs, the guardrail's own test suite must never put the repo in a
-dirty state, and a test that rewrites a scanned surface can corrupt it if the
-run is interrupted.
+Every negative test builds a throwaway tree (`--root`) instead of editing the real README/docs, the guardrail's own test suite must never put the repo in a dirty state, and a test that rewrites a scanned surface can corrupt it if the run is interrupted.
 """
 from __future__ import annotations
 
@@ -55,12 +51,10 @@ def test_guardrail_clean_on_current_tree():
     doc = cc.scan(REPO)
     assert doc["files_scanned"] > 20, doc["files_scanned"]
     assert doc["findings"] == [], doc["findings"]
-    # the numeric contract must be live, not silently skipped for lack of
-    # artifacts, a claim checked against nothing proves nothing
+    # the numeric contract must be live, not silently skipped for lack of artifacts, a claim checked against nothing proves nothing
     assert doc["metrics_checked"] >= 9, doc
     assert doc["artifact_source"], "no metric artifacts were loaded"
-    # same for the suite-size contract: the repo publishes counts, so pytest
-    # must have been consulted and the documented figure must equal it
+    # same for the suite-size contract: the repo publishes counts, so pytest must have been consulted and the documented figure must equal it
     assert doc["collected_tests"], "pytest collection did not run"
     published = [int(n) for _, t in cc._texts(REPO, include_exempt=True)
                  for n in (cc.DOC_COLLECTED.findall(t)
@@ -70,9 +64,7 @@ def test_guardrail_clean_on_current_tree():
 
 
 def test_metrics_fall_back_to_the_pinned_copies(tmp_path):
-    """docs/evaluation/runs is byte-for-byte what results/ml is restored from,
-    so the guardrail still reconciles numbers in a fresh clone that never ran
-    a training job."""
+    """docs/evaluation/runs is byte-for-byte what results/ml is restored from, so the guardrail still reconciles numbers in a fresh clone that never ran a training job."""
     root = tree(tmp_path, {"README.md": ROW.format("0.918")}, {})
     for name in ("beacon", "window", "dga", "tls"):
         src = REPO / "docs" / "evaluation" / "runs" / f"{name}_metrics.json"
@@ -101,8 +93,7 @@ def test_banned_readiness_proclamations(tmp_path):
 
 
 def test_readiness_internal_exempt(tmp_path):
-    """docs/readiness.md quotes banned phrases in its lock table; it must be
-    exempt so the guardrail never trips on its own reference."""
+    """docs/readiness.md quotes banned phrases in its lock table; it must be exempt so the guardrail never trips on its own reference."""
     assert "docs/readiness.md" in cc.INTERNAL_EXEMPT
     root = tree(tmp_path, {"docs/readiness.md": "SHAP attribution, "
                                                 "zero false positives\n"})
@@ -176,8 +167,7 @@ def test_documented_count_matching_collection_passes(tmp_path):
 
 
 def test_stale_documented_count_is_flagged(tmp_path):
-    """The bug class this exists for: readiness.md said 152 while the suite had
-    grown to 320, and nothing in CI or the tests noticed."""
+    """The bug class this exists for: readiness.md said 152 while the suite had grown to 320, and nothing in CI or the tests noticed."""
     root = tree(tmp_path, {"docs/competition/readiness.md":
                            "| Test suite | **152 collected, 152 passed** |\n"})
     doc = cc.scan(root, collected=320)
@@ -186,8 +176,7 @@ def test_stale_documented_count_is_flagged(tmp_path):
 
 
 def test_verb_form_of_the_suite_size_is_checked(tmp_path):
-    """status.md said "collects 465 tests" while 492 were collected: the
-    original regex only saw "N collected", so the drift passed every run."""
+    """status.md said "collects 465 tests" while 492 were collected: the original regex only saw "N collected", so the drift passed every run."""
     root = tree(tmp_path, {"docs/status.md":
                            "The suite collects 300 tests.\n"})
     doc = cc.scan(root, collected=320)
@@ -208,8 +197,7 @@ def test_skipped_suite_wording_is_not_a_drift(tmp_path):
 
 
 def test_exempt_reference_docs_still_answer_for_counts(tmp_path):
-    """readiness.md is exempt from the phrase scan because it quotes banned
-    wording; that exemption must not let it publish a stale number."""
+    """readiness.md is exempt from the phrase scan because it quotes banned wording; that exemption must not let it publish a stale number."""
     assert "docs/competition/readiness.md" in cc.INTERNAL_EXEMPT
     root = tree(tmp_path, {"docs/competition/readiness.md":
                            "production ready vibes; **999 collected**\n"})
@@ -244,9 +232,7 @@ def test_bare_script_path_is_checked(tmp_path):
 
 
 def test_stale_command_inside_source_is_flagged(tmp_path):
-    """A script's own usage line gets copied into a terminal, so it is a claim:
-    over a dozen survived the scripts/ -> scripts/checks/ move still advertising
-    a path that no longer existed."""
+    """A script's own usage line gets copied into a terminal, so it is a claim: over a dozen survived the scripts/ -> scripts/checks/ move still advertising a path that no longer existed."""
     root = tree(tmp_path, {"src/alerts/cli.py":
                             "    run: python scripts/check_ml.py train-tls\n"})
     doc = cc.scan(root)
@@ -255,8 +241,7 @@ def test_stale_command_inside_source_is_flagged(tmp_path):
 
 
 def test_guardrail_own_placeholders_are_not_commands(tmp_path):
-    """check_claims documents its rules with abstract examples
-    (`python -m scripts.x.y`); those must not read as broken commands."""
+    """check_claims documents its rules with abstract examples (`python -m scripts.x.y`); those must not read as broken commands."""
     root = tree(tmp_path, {"scripts/checks/check_claims.py":
                            "every ``python -m scripts.x.y`` / ``python "
                            "scripts/x.py`` in a doc\n"})
@@ -264,10 +249,8 @@ def test_guardrail_own_placeholders_are_not_commands(tmp_path):
 
 
 def test_stale_path_pointer_is_flagged(tmp_path):
-    """Not every stale pointer is a command. `Mirrors scripts/check_diode.py`
-    sits in a docstring, is never run, and still sends the reader to a file that
-    moved to scripts/checks/, as did a FileNotFoundError that told an operator
-    to run a script which no longer existed at that path."""
+    """Not every stale pointer is a command.
+    `Mirrors scripts/check_diode.py` sits in a docstring, is never run, and still sends the reader to a file that moved to scripts/checks/, as did a FileNotFoundError that told an operator to run a script which no longer existed at that path."""
     root = tree(tmp_path, {"scripts/checks/check_laya.py":
                            "Mirrors scripts/check_diode.py's shape.\n"})
     doc = cc.scan(root)
@@ -280,8 +263,7 @@ def test_stale_path_pointer_is_flagged(tmp_path):
 
 
 def test_a_deep_url_is_not_a_local_pointer(tmp_path):
-    """A link into the hosted tree ends in what looks like a repo-relative
-    path; the checkout on disk cannot be expected to contain that spelling."""
+    """A link into the hosted tree ends in what looks like a repo-relative path; the checkout on disk cannot be expected to contain that spelling."""
     root = tree(tmp_path, {"README.md":
                            "source: https://github.com/o/r/blob/main/"
                            "src/alerts/watch.py\n"})
@@ -290,10 +272,8 @@ def test_a_deep_url_is_not_a_local_pointer(tmp_path):
 
 # 6, repository contract
 def test_stale_repo_url_is_flagged():
-    """Renaming the remote left README telling judges to clone the stub that
-    inherited the old name. Every number in the repo was true, and the first
-    instruction a judge follows was still wrong, nothing else in the guardrail
-    could see it, because a wrong URL is not a phrase, a metric or a command."""
+    """Renaming the remote left README telling judges to clone the stub that inherited the old name.
+    Every number in the repo was true, and the first instruction a judge follows was still wrong, nothing else in the guardrail could see it, because a wrong URL is not a phrase, a metric or a command."""
     found = cc.check_repo_urls(
         [("README.md", "git clone https://github.com/me/DiodeWatch.git\n")],
         "me/legacy-stub")
@@ -302,8 +282,7 @@ def test_stale_repo_url_is_flagged():
 
 
 def test_current_and_third_party_repo_urls_pass():
-    """`.git` and path suffixes are spelling, not a different repository, and
-    links to upstream projects are not this project's self-reference."""
+    """`.git` and path suffixes are spelling, not a different repository, and links to upstream projects are not this project's self-reference."""
     readme = ("git clone https://github.com/me/legacy-stub.git\n"
               "![CI](https://github.com/me/legacy-stub/actions/workflows/ci.yml)\n"
               "upstream: https://github.com/pandas-dev/pandas\n")

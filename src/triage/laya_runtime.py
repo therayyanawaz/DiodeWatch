@@ -1,8 +1,8 @@
 """Laya ONNX runtime: one forward pass answers typed questions.
 
-Choice, score, and noul questions share a ModernBERT encoder. The prompt layout
-must match the reference implementation or the calibrated temperatures lose
-meaning. Inference is local CPU only."""
+Choice, score, and noul questions share a ModernBERT encoder.
+The prompt layout must match the reference implementation or the calibrated temperatures lose meaning.
+Inference is local CPU only."""
 from __future__ import annotations
 
 import json
@@ -34,9 +34,8 @@ QTYPE_NAMES = {v: k for k, v in QTYPES.items()}
 
 DEFAULT_BUNDLE_DIR = Path("models/laya-onnx")
 
-# The pinned Hugging Face revision of the bundle (single source of truth;
-# scripts/fetch/fetch_laya.py re-exports this). Stored in every verdict envelope
-# so each decision carries its model provenance.
+# The pinned Hugging Face revision of the bundle (single source of truth; scripts/fetch/fetch_laya.py re-exports this).
+# Stored in every verdict envelope so each decision carries its model provenance.
 MODEL_REVISION = "68f27dfe5a27a54fb2b1fefc432f43f972e90868"
 MODEL_NAME = "laya-onnx (receptron/laya export)"
 
@@ -44,9 +43,9 @@ MODEL_NAME = "laya-onnx (receptron/laya export)"
 def bundle_sha256(model_dir: str | Path = DEFAULT_BUNDLE_DIR) -> str | None:
     """SHA256 of laya.onnx.data, the weights file (not the whole bundle).
 
-    The graph file laya.onnx is fixed by MODEL_REVISION; this digest pins the
-    weights bytes. None when the file is absent. Hashing the 1.6 GB weights
-    takes a moment, so callers hash once per process and reuse the digest.
+    The graph file laya.onnx is fixed by MODEL_REVISION; this digest pins the weights bytes.
+    None when the file is absent.
+    Hashing the 1.6 GB weights takes a moment, so callers hash once per process and reuse the digest.
     """
     import hashlib
     p = Path(model_dir) / "laya.onnx.data"
@@ -148,8 +147,8 @@ def serialize_state(state: Any) -> str:
 
 
 def render_options(q: Question) -> list[str]:
-    """Option texts in label-index order. Noul is always [false, true] so
-    p[1] == P(true)."""
+    """Option texts in label-index order.
+    Noul is always [false, true] so p[1] == P(true)."""
     if q.type == "choice":
         crit = q.criteria or {}
         if isinstance(crit, (list, tuple)):
@@ -175,8 +174,7 @@ def size_bucket(k: int) -> str:
 
 
 def temp_bucket(qtype: int, k: int) -> str:
-    """Per-cardinality calibration key: a 2-option noul and a 20-option
-    choice are fitted with different temperatures."""
+    """Per-cardinality calibration key: a 2-option noul and a 20-option choice are fitted with different temperatures."""
     return f"{QTYPE_NAMES[int(qtype)]}:{size_bucket(k)}"
 
 
@@ -241,8 +239,7 @@ def build_sequence(encode, ids_map: dict[str, int], state: Any, q: Question,
 
 # tokenizer (HF fast tokenizer json, add_special_tokens=False everywhere)
 class BundleTokenizer:
-    """Thin wrapper over tokenizers.Tokenizer with the special-token ids the
-    sequence builder needs."""
+    """Thin wrapper over tokenizers.Tokenizer with the special-token ids the sequence builder needs."""
 
     def __init__(self, tok_json: dict, tok_cfg: dict) -> None:
         try:
@@ -306,8 +303,8 @@ class Laya:
     def load(cls, model_dir: str | Path = DEFAULT_BUNDLE_DIR,
              execution_providers: list[str] | None = None,
              intra_op_threads: int | None = None) -> Laya:
-        """Load the bundle from disk. Raises LayaUnavailable with an honest
-        reason when anything is missing (callers degrade to silent)."""
+        """Load the bundle from disk.
+        Raises LayaUnavailable with an honest reason when anything is missing (callers degrade to silent)."""
         d = Path(model_dir)
         missing = [f for f in BUNDLE_FILES if not (d / f).exists()]
         if missing:
@@ -334,8 +331,7 @@ class Laya:
                 so.intra_op_num_threads = int(intra_op_threads)
             eps = (list(execution_providers)
                    if execution_providers
-                   # DmlExecutionProvider crashes on this dynamo-exported
-                   # graph (Reshape 'node_view'); CPU is the tested default.
+                   # DmlExecutionProvider crashes on this dynamo-exported graph (Reshape 'node_view'); CPU is the tested default.
                    else [p for p in ort.get_available_providers()
                         if p != "DmlExecutionProvider"]
                    or ["CPUExecutionProvider"])

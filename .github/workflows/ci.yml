@@ -68,10 +68,8 @@ jobs:
           if-no-files-found: error
 
       - name: Check the dependency lock (offline)
-        # requirements.txt keeps its floors so CI resolves fresh and catches a
-        # broken dependency on the day it breaks; requirements.lock pins the
-        # verified run for a host that has to come up identically twice. The
-        # check is structural and offline, so it cannot flake on the index.
+        # requirements.txt keeps its floors so CI resolves fresh and catches a broken dependency on the day it breaks; requirements.lock pins the verified run for a host that has to come up identically twice.
+        # The check is structural and offline, so it cannot flake on the index.
         run: python scripts/checks/make_lock.py --check
 
       - name: Claim guardrail (phrasing, metrics, scope, test counts, commands)
@@ -81,8 +79,7 @@ jobs:
         run: python scripts/checks/check_calibration.py
 
       - name: Generate synthetic demo pack (offline, deterministic)
-        # Both artifacts are generated, not committed: the flow table the demo
-        # replays, and the capture the reference-IDS measurement runs over.
+        # Both artifacts are generated, not committed: the flow table the demo replays, and the capture the reference-IDS measurement runs over.
         run: |
           python scripts/generators/make_demo_pack.py
           python scripts/generators/make_demo_pcap.py
@@ -95,18 +92,12 @@ jobs:
           cp docs/evaluation/runs/*_metrics.json results/ml/
 
       - name: Test suite (pytest)
-        # --cov is the gate, not a report: [tool.coverage.report] fail_under is a
-        # floor, so a new route or detector with no test fails the build instead
-        # of shipping quietly.
+        # --cov is the gate, not a report: [tool.coverage.report] fail_under is a floor, so a new route or detector with no test fails the build instead of shipping quietly.
         run: python -m pytest tests/ -q --cov=src --cov-report=term-missing:skip-covered
 
       - name: Clock checks on a non-UTC host
-        # Both of the wall's clocks key off the host zone, and this runner is
-        # UTC so neither can fail here by accident. The timeline keys its
-        # buckets by epoch second from naive-UTC timestamps, and the feed
-        # formats capture times written two different ways by two producers;
-        # read as host-local, each shifts by the machine's offset (5h30m on
-        # IST), which is exactly what a judge's laptop will do.
+        # Both of the wall's clocks key off the host zone, and this runner is UTC so neither can fail here by accident.
+        # The timeline keys its buckets by epoch second from naive-UTC timestamps, and the feed formats capture times written two different ways by two producers; read as host-local, each shifts by the machine's offset (5h30m on IST), which is exactly what a judge's laptop will do.
         env:
           TZ: Asia/Kolkata
         run: |

@@ -1,9 +1,7 @@
 """The SBOM has to be a real inventory, not a file that exists.
 
-A generated artifact is only worth its CI step if the step would fail when the
-artifact went wrong. These tests check the properties a scanner depends on:
-CycloneDX shape, a `purl` per component, no duplicate (name, version) pairs, and
-byte-identical output across runs so a diff means a dependency moved.
+A generated artifact is only worth its CI step if the step would fail when the artifact went wrong.
+These tests check the properties a scanner depends on: CycloneDX shape, a `purl` per component, no duplicate (name, version) pairs, and byte-identical output across runs so a diff means a dependency moved.
 """
 from __future__ import annotations
 
@@ -44,8 +42,7 @@ def test_sbom_is_cyclonedx_with_purls_and_no_duplicates(tmp_path):
 
 
 def test_the_sbom_names_the_project_and_a_real_build_time(tmp_path):
-    """A 1970 stamp and a component version of "unknown" are metadata that is not
-    merely imprecise, it is wrong: the file would claim it predates the project."""
+    """A 1970 stamp and a component version of "unknown" are metadata that is not merely imprecise, it is wrong: the file would claim it predates the project."""
     out = tmp_path / "sbom.cdx.json"
     subprocess.run([sys.executable, str(SCRIPT), "--out", str(out)],
                    capture_output=True, text=True, timeout=180, check=True)

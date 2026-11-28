@@ -1,9 +1,8 @@
 """Stream Argus, nfdump, and goflow2 exports as canonical records.
 
-These formats expose connection state rather than per-packet flags, publish
-one counter pair for the whole flow, and carry start/duration instead of
-packet timestamps. The unavailable fields stay null. A malformed row is
-skipped and counted."""
+These formats expose connection state rather than per-packet flags, publish one counter pair for the whole flow, and carry start/duration instead of packet timestamps.
+The unavailable fields stay null.
+A malformed row is skipped and counted."""
 from __future__ import annotations
 
 import csv
@@ -57,8 +56,8 @@ def sniff_csv_format(path: Path) -> str:
         return "argus"
     if "ts" in known and ("te" in known or "td" in known):
         return "nfdump"
-    # Headerless nfdump starts with a timestamp. A CIC table starts with a
-    # flow id or an address, never a date, so this is a safe last resort.
+    # Headerless nfdump starts with a timestamp.
+    # A CIC table starts with a flow id or an address, never a date, so this is a safe last resort.
     if row and _looks_like_start(row[0]):
         return "nfdump"
     return "table"
@@ -71,8 +70,7 @@ _GOFLOW2_KEYS = (b'"src_addr"', b'"dst_addr"', b'"time_received_ns"',
 def _sniff_goflow2(path: Path) -> str | None:
     """Only call a JSON file goflow2 when its head actually looks like it.
 
-    A broad input directory also contains manifests and ledgers; loading those
-    as flows would report zero records without explaining why.
+    A broad input directory also contains manifests and ledgers; loading those as flows would report zero records without explaining why.
     """
     try:
         with open(path, "rb") as fh:

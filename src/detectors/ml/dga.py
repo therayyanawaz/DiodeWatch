@@ -1,7 +1,7 @@
 """Lexical DGA and DNS-tunnel classifier for domain names.
 
-Scores length, entropy, character mix, TLD shape, and bigrams learned from
-benign names only. Family-holdout CV keeps the reported numbers honest."""
+Scores length, entropy, character mix, TLD shape, and bigrams learned from benign names only.
+Family-holdout CV keeps the reported numbers honest."""
 from __future__ import annotations
 
 import hashlib
@@ -34,13 +34,10 @@ DGA_FEATURES = [
 ]
 
 COMMON_TLDS = {"com", "net", "org", "edu", "gov", "mil", "int", "io", "co", "uk"}
-# The TLD territory these corpora's benign side actually occupies (Tranco
-# top-list plus the ccTLDs its ranks reach). `tld_suspicious` means "outside this
-# prior", NOT "cheap .tk/.ml TLD": on argencon + Umbrella (400k-row cap) the flag
-# fires on ~11.4% of benign names but only ~3.0% of DGA names, because the kits
-# register under .com/.net, which sit inside the prior, so the booster reads the
-# column with that direction. A cheap-TLD list carries no signal here (0.5% DGA vs
-# 0.9% benign). The column name is frozen: the pinned model scores positionally.
+# The TLD territory these corpora's benign side actually occupies (Tranco top-list plus the ccTLDs its ranks reach).
+# `tld_suspicious` means "outside this prior", NOT "cheap .tk/.ml TLD": on argencon + Umbrella (400k-row cap) the flag fires on ~11.4% of benign names but only ~3.0% of DGA names, because the kits register under .com/.net, which sit inside the prior, so the booster reads the column with that direction.
+# A cheap-TLD list carries no signal here (0.5% DGA vs 0.9% benign).
+# The column name is frozen: the pinned model scores positionally.
 BENIGN_TLD_PRIOR = frozenset(
     ["com", "net", "org", "edu", "gov", "int", "mil", "io", "co", "uk", "jp", "de", "fr", "br", "in", "ru", "it", "au", "nl", "ca", "ch", "cn", "se", "es", "us", "pl", "be", "at", "cz", "dk", "hu", "no", "fi", "ie", "pt", "gr", "ro", "tr", "mx", "ar", "cl", "za", "kr", "tw", "hk", "sg", "my", "id", "th", "vn", "ph", "nz", "ua", "by", "sk", "bg", "hr", "rs", "si", "lt", "lv", "ee", "il", "ae", "sa", "ng", "ke", "gh", "ma", "info", "biz", "name", "pro", "tel", "xyz", "online", "site", "store", "shop", "app", "dev", "blog", "news", "tv", "me", "ai", "fm", "gg", "so", "to", "cloud", "top", "website", "space", "fun", "icu", "vip", "win", "cash", "link", "download", "stream", "live", "life", "world", "today", "zone", "club", "party", "gq", "ml", "cf", "tk"])
 _BIGRAM_SLICES = 8  # bigram_score evaluated over the first 2*_BIGRAM_SLICES chars
@@ -98,9 +95,8 @@ def domain_features(domains: pd.Series, bigrams: dict[str, float] | None = None
     feats["tld_suspicious"] = (~tld.isin(BENIGN_TLD_PRIOR)).astype(float).to_numpy()
     feats["bigram_score"] = _bigram_scores(s, bigrams) if bigrams is not None else 0.0
     # SLD (second-level) features: the label a registrar actually owns.
-    # Random-looking sub-labels under a word-like SLD are benign CDN/tech
-    # infra (kv801.prod.do.dsp.mp.microsoft.com); a random SLD is the DGA
-    # signal itself. DGA kits own the SLD, tunnels don't, keep both views.
+    # Random-looking sub-labels under a word-like SLD are benign CDN/tech infra (kv801.prod.do.dsp.mp.microsoft.com); a random SLD is the DGA signal itself.
+    # DGA kits own the SLD, tunnels don't, keep both views.
     sld = np.where(s.str.count(r"\.").to_numpy() >= 1,
                    s.str.rsplit(".", n=1).str[-2].fillna(""),
                    base)
@@ -193,8 +189,8 @@ def make_benign_subdomains(benign_domains: pd.Series, n: int = 300_000,
                            seed: int = 43) -> pd.DataFrame:
     """Generate benign infra-style subdomains under real registrable domains.
 
-    Training on bare domains alone makes deep CDN and cloud hostnames look like
-    DGA output. Labels stay short and mixed to keep that boundary.
+    Training on bare domains alone makes deep CDN and cloud hostnames look like DGA output.
+    Labels stay short and mixed to keep that boundary.
     """
     rng = random.Random(seed)
     bases = benign_domains.sample(n=min(n, len(benign_domains)),
@@ -259,11 +255,10 @@ DGA_LGBM = {
     "min_child_samples": 50, "class_weight": "balanced",
     "n_jobs": -1, "verbosity": -1, "random_state": 42,
 }
-# A DGA alert must be actionable. Precision alone hides the alert volume: the
-# old max-recall cut at 90% precision still flagged about 11% of the independent
-# Umbrella benign holdout. Pick the most permissive cut whose known-corpus OOF
-# false-positive rate on benign names stays at or below this target. Umbrella is
-# never used to choose the cut; it is reported afterwards as a holdout.
+# A DGA alert must be actionable.
+# Precision alone hides the alert volume: the old max-recall cut at 90% precision still flagged about 11% of the independent Umbrella benign holdout.
+# Pick the most permissive cut whose known-corpus OOF false-positive rate on benign names stays at or below this target.
+# Umbrella is never used to choose the cut; it is reported afterwards as a holdout.
 DGA_BENIGN_FPR_TARGET = 0.005
 
 
@@ -276,8 +271,7 @@ def train_dga(model_dir: str | Path = "models",
     max_rows caps the argencon read for smoke runs (None = full corpus).
     """
     data = load_argencon(max_rows=max_rows)
-    # Folds: DGA rows split by FAMILY hash, benign rows by DOMAIN hash, every
-    # fold keeps benigns, and no malware family appears in train AND test.
+    # Folds: DGA rows split by FAMILY hash, benign rows by DOMAIN hash, every fold keeps benigns, and no malware family appears in train AND test.
     data["fold"] = np.where(
         data["is_dga"],
         data["family"].map(_fold_of),
@@ -365,9 +359,8 @@ def train_dga(model_dir: str | Path = "models",
             oof[offset + te_idx[k]] = clf.predict_proba(Xte)[:, 1]
 
     valid = ~np.isnan(oof)
-    # Operational threshold on OOF rows of the KNOWN corpus (argencon +
-    # tunnels, themselves family-holdout), umbrella stays an untouched
-    # reporting set. Most permissive cut whose benign FPR clears the target.
+    # Operational threshold on OOF rows of the KNOWN corpus (argencon + tunnels, themselves family-holdout), umbrella stays an untouched reporting set.
+    # Most permissive cut whose benign FPR clears the target.
     known = valid.copy()
     known[len(data) + len(tunnels):] = False
     kw = np.where(known)[0]
@@ -382,8 +375,7 @@ def train_dga(model_dir: str | Path = "models",
 
     metrics = _binary_metrics(y_all[valid], oof[valid], threshold=dga_threshold)
     metrics["threshold"] = round(dga_threshold, 4)
-    # precision on the population the threshold was tuned on (known corpus,
-    # family-holdout OOF); umbrella is reported separately as FPR
+    # precision on the population the threshold was tuned on (known corpus, family-holdout OOF); umbrella is reported separately as FPR
     kmask = known[valid]
     yk, sk = y_all[valid][kmask], oof[valid][kmask]
     ktp = int(((sk >= dga_threshold) & (yk == 1)).sum())

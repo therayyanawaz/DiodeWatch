@@ -1,7 +1,7 @@
 """Backup, vacuum, and retention for evidence databases.
 
-Backups are re-verified after copying, and retention works on whole database
-families. Rows are never deleted: removing one would break the hash chain.
+Backups are re-verified after copying, and retention works on whole database families.
+Rows are never deleted: removing one would break the hash chain.
 """
 from __future__ import annotations
 
@@ -41,8 +41,7 @@ def backup_db(db_path: str | Path, dest_dir: str | Path,
         dest = dest_dir / f"{src.stem}.{stamp}-{n}.db"
         n += 1
 
-    # Ledger first: a copy that lags the db verifies (a tolerated crash state),
-    # a db that lags its ledger reads as a truncated chain.
+    # Ledger first: a copy that lags the db verifies (a tolerated crash state), a db that lags its ledger reads as a truncated chain.
     src_ledger = ledger_path(src)
     dest_ledger = ledger_path(dest)
     ledger_copied = False
@@ -74,10 +73,8 @@ def backup_db(db_path: str | Path, dest_dir: str | Path,
 def vacuum_db(db_path: str | Path) -> dict[str, Any]:
     """Reclaim free pages and truncate the WAL, reporting the real difference.
 
-    Fails soft on a locked db: a store under active write keeps its lock, the
-    caller records the failure and the next run reclaims. VACUUM never makes
-    the file bigger here, so a smaller-or-equal result is asserted by callers
-    that care.
+    Fails soft on a locked db: a store under active write keeps its lock, the caller records the failure and the next run reclaims.
+    VACUUM never makes the file bigger here, so a smaller-or-equal result is asserted by callers that care.
     """
     src = Path(db_path)
     if not src.exists():
@@ -104,8 +101,7 @@ def vacuum_db(db_path: str | Path) -> dict[str, Any]:
 def prune_families(directory: str | Path, stem: str, keep: int = 8) -> dict[str, Any]:
     """Delete whole backups beyond the newest `keep`, never live files.
 
-    A backup unit is one db plus its ledger and journal. Counting dbs rather
-    than stamps keeps `keep` honest when several land in the same second.
+    A backup unit is one db plus its ledger and journal. Counting dbs rather than stamps keeps `keep` honest when several land in the same second.
     """
     directory = Path(directory)
     keep = max(1, int(keep))
@@ -155,10 +151,9 @@ def run_maintenance(db_path: str | Path | None = None,
                     keep: int = 8, vacuum: bool = True) -> dict[str, Any]:
     """Backup, prune and (optionally) vacuum, in one recordable step.
 
-    `db_path` defaults to the live-session store (`DIODE_LIVE_DB` honoured),
-    `backup_dir` to a `backups/` folder beside it. Every step reports into
-    `steps`; `ok` is False when any step that ran failed. A missing source db
-    is not a failure: there is nothing to back up yet.
+    `db_path` defaults to the live-session store (`DIODE_LIVE_DB` honoured), `backup_dir` to a `backups/` folder beside it.
+    Every step reports into `steps`; `ok` is False when any step that ran failed.
+    A missing source db is not a failure: there is nothing to back up yet.
     """
     from .live_store import db_path as live_db_path
 

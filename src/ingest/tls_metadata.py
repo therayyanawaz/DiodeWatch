@@ -1,7 +1,7 @@
 """Extract JA3, JA3S, JA4, and JA4S metadata from packet captures.
 
-Only cleartext handshake fields and QUIC long headers are read. Application
-data and QUIC Initial payloads are never decrypted."""
+Only cleartext handshake fields and QUIC long headers are read.
+Application data and QUIC Initial payloads are never decrypted."""
 from __future__ import annotations
 
 import argparse
@@ -168,8 +168,8 @@ def _sha12(text: str) -> str:
 
 
 def _version_tag(legacy: int, supported: list[int]) -> str:
-    # Draft and private codepoints have no JA4 tag. Take the highest codepoint
-    # the table knows, so a trailing draft offer cannot hide a final version.
+    # Draft and private codepoints have no JA4 tag.
+    # Take the highest codepoint the table knows, so a trailing draft offer cannot hide a final version.
     for code in sorted((v for v in supported if not _is_grease(v)), reverse=True):
         if code in _VERSION_TAG:
             return _VERSION_TAG[code]
@@ -606,10 +606,8 @@ class _Extractor:
         dkey = (src_ip, sport, dst_ip, dport)
         stream = self.streams.get(dkey)
         if stream is None:
-            # Keep a short pre-buffer only on plausible TLS ports, so an
-            # out-of-order first segment can still be reassembled. Any port
-            # whose first observed payload starts with a TLS record is also
-            # accepted.
+            # Keep a short pre-buffer only on plausible TLS ports, so an out-of-order first segment can still be reassembled.
+            # Any port whose first observed payload starts with a TLS record is also accepted.
             if (payload[:2] != b"\x16\x03"
                     and sport not in TLS_PORTS and dport not in TLS_PORTS):
                 return

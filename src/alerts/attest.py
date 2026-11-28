@@ -1,8 +1,8 @@
 """RFC 3161 timestamp requests for the evidence-chain head.
 
-The local chain and ledger share a host, so an operator with root can rebuild
-both. A timestamp authority gives a digest they cannot rewrite. This module
-builds the request offline; it never contacts a TSA.
+The local chain and ledger share a host, so an operator with root can rebuild both.
+A timestamp authority gives a digest they cannot rewrite.
+This module builds the request offline; it never contacts a TSA.
 """
 from __future__ import annotations
 
@@ -23,9 +23,7 @@ DIGEST_VERSION = 1
 def canonical_bytes(doc: dict[str, Any]) -> bytes:
     """One byte sequence per digest, or the signature means nothing.
 
-    Sorted keys, no whitespace, UTF-8: the same document must hash identically
-    from Python, from a shell pipeline and from whatever a verifier writes in
-    five years."""
+    Sorted keys, no whitespace, UTF-8: the same document must hash identically from Python, from a shell pipeline and from whatever a verifier writes in five years."""
     return json.dumps(doc, sort_keys=True, separators=(",", ":"),
                       ensure_ascii=False, default=str).encode("utf-8")
 
@@ -52,8 +50,8 @@ def digest(db_path: str | Path) -> dict[str, Any]:
 def verify_digest(path: str | Path) -> tuple[bool, str]:
     """Recompute an exported digest from the file's own fields.
 
-    Returns (ok, message). This is what lets a third party verify the export
-    without the database or this source.
+    Returns (ok, message).
+    This is what lets a third party verify the export without the database or this source.
     """
     doc_path = Path(path)
     try:
@@ -78,9 +76,7 @@ def export(db_path: str | Path, out_dir: str | Path,
            name: str | None = None) -> dict[str, Any]:
     """Write the digest as `<digest>.json` and return it.
 
-    The digest names the file, so an operator cannot label two different exports
-    with the same reference, and a verifier can re-hash the bytes it was given
-    and see them match the name."""
+    The digest names the file, so an operator cannot label two different exports with the same reference, and a verifier can re-hash the bytes it was given and see them match the name."""
     doc = digest(db_path)
     target = Path(out_dir)
     target.mkdir(parents=True, exist_ok=True)
@@ -93,9 +89,8 @@ def export(db_path: str | Path, out_dir: str | Path,
 
 
 def _openssl(explicit: str | None) -> str | None:
-    """Resolve the binary, including the caller-supplied case an air-gapped host
-    uses to point at a private build. A path that does not exist is absence, not
-    an exception to leak."""
+    """Resolve the binary, including the caller-supplied case an air-gapped host uses to point at a private build.
+    A path that does not exist is absence, not an exception to leak."""
     candidate = explicit or shutil.which("openssl")
     if not candidate:
         return None
@@ -106,9 +101,8 @@ def timestamp_request(digest_path: str | Path, out_path: str | Path | None = Non
                       openssl: str | None = None) -> Path | None:
     """Wrap an exported digest in an RFC 3161 request (`.tsq`).
 
-    Returns the request path, or None when `openssl` is not on PATH. Absence is
-    reported, never faked: a demo laptop without OpenSSL must say so rather than
-    emit a file that looks like a timestamp and is not one."""
+    Returns the request path, or None when `openssl` is not on PATH.
+    Absence is reported, never faked: a demo laptop without OpenSSL must say so rather than emit a file that looks like a timestamp and is not one."""
     digest_path = Path(digest_path)
     binary = _openssl(openssl)
     if not binary:
@@ -129,9 +123,8 @@ def verify_timestamp(tsq_path: str | Path, tsr_path: str | Path,
                      openssl: str | None = None) -> tuple[bool, str]:
     """Check a TSA response against a request. Returns (ok, message).
 
-    A verifier needs three things and this asks for exactly three: the request,
-    the response, and the TSA's certificate. It reads no database and needs no
-    part of this project, which is what makes the proof portable."""
+    A verifier needs three things and this asks for exactly three: the request, the response, and the TSA's certificate.
+    It reads no database and needs no part of this project, which is what makes the proof portable."""
     binary = _openssl(openssl)
     if not binary:
         return False, "openssl is not available, so the timestamp cannot be checked here"
@@ -183,8 +176,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"send it: openssl ts -reply -queryfile {tsq.name} "
               f"-out {tsq.with_suffix('.tsr').name}  (at your TSA)")
     if not doc["chain_ok"]:
-        # The digest of a broken chain is still worth exporting, but the exit
-        # code must not let a failed verification pass for a clean one.
+        # The digest of a broken chain is still worth exporting, but the exit code must not let a failed verification pass for a clean one.
         return 1
     return 0
 

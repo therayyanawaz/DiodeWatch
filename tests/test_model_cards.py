@@ -1,12 +1,8 @@
 """A model card that drifts from the artifact is worse than no card.
 
-These tests tie each shipped `.joblib` to its documentation: the digest in the
-card and in the register must be the digest of the bytes in the tree, the size
-must match, the recorded decision threshold must be the one inside the artifact,
-and the feature-order pin must cover every channel the code scores with.
+These tests tie each shipped `.joblib` to its documentation: the digest in the card and in the register must be the digest of the bytes in the tree, the size must match, the recorded decision threshold must be the one inside the artifact, and the feature-order pin must cover every channel the code scores with.
 
-Rebuilding a model without touching its card now fails here, which is the only
-way a register stays true.
+Rebuilding a model without touching its card now fails here, which is the only way a register stays true.
 """
 from __future__ import annotations
 
@@ -39,8 +35,7 @@ def test_the_register_lists_every_shipped_artifact():
 
 @pytest.mark.parametrize("path", _shipped(), ids=lambda p: p.name)
 def test_the_card_records_the_digest_of_the_shipped_bytes(path):
-    """The card is the human-readable half of an integrity check; it has to name
-    the file that is actually in the tree."""
+    """The card is the human-readable half of an integrity check; it has to name the file that is actually in the tree."""
     stem = path.stem.split("_")[0]
     card = CARDS / f"{stem}.md"
     assert card.exists(), f"no card for {path.name} (expected {card.name})"
@@ -58,10 +53,8 @@ def test_the_card_records_the_digest_of_the_shipped_bytes(path):
 
 @pytest.mark.parametrize("path", _shipped(), ids=lambda p: p.name)
 def test_the_card_operating_point_is_the_artifact_operating_point(path):
-    """A card that quotes the operating point wrong is how an alert gets read as
-    a false positive when it was a true one. A multiclass ensemble carries one
-    threshold per class; a disabled novelty channel carries its interval rather
-    than a threshold, and the card has to say so."""
+    """A card that quotes the operating point wrong is how an alert gets read as a false positive when it was a true one.
+    A multiclass ensemble carries one threshold per class; a disabled novelty channel carries its interval rather than a threshold, and the card has to say so."""
     joblib = pytest.importorskip("joblib")
     artifact = joblib.load(path)
     stem = path.stem.split("_")[0]
@@ -81,8 +74,7 @@ def test_the_card_operating_point_is_the_artifact_operating_point(path):
 
 @pytest.mark.parametrize("path", _shipped(), ids=lambda p: p.name)
 def test_the_card_feature_table_matches_the_pin(path):
-    """One row per feature, in order: the card's table is a readable copy of the
-    positional contract, so it has to be the same length and the same names."""
+    """One row per feature, in order: the card's table is a readable copy of the positional contract, so it has to be the same length and the same names."""
     joblib = pytest.importorskip("joblib")
     channel = path.stem.split("_")[0]
     pinned = json.loads(PIN.read_text(encoding="utf-8"))["channels"][channel]
@@ -94,8 +86,7 @@ def test_the_card_feature_table_matches_the_pin(path):
 
 
 def test_the_pin_covers_every_channel_the_code_scores_with():
-    """The two channels whose artifacts are not distributed are exactly the ones
-    a pin inside a pickle could never protect."""
+    """The two channels whose artifacts are not distributed are exactly the ones a pin inside a pickle could never protect."""
     from src.detectors.ml import beacon, dga, supervised_windows, tls_ja3
 
     channels = json.loads(PIN.read_text(encoding="utf-8"))["channels"]
@@ -112,8 +103,8 @@ def test_the_pin_covers_every_channel_the_code_scores_with():
 
 
 def test_the_register_does_not_restate_measured_quality():
-    """Quality figures live in the run records, where the claim guardrail
-    reconciles them. A card that copies one creates a second place to go stale."""
+    """Quality figures live in the run records, where the claim guardrail reconciles them.
+    A card that copies one creates a second place to go stale."""
     texts = [REGISTER] + sorted(CARDS.glob("*.md"))
     for path in texts:
         if path.name == "README.md":

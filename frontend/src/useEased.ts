@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-// One eased object feeds every animated figure. setInterval keeps running when
-// the webview is hidden, unlike requestAnimationFrame.
+// One eased object feeds every animated figure. setInterval keeps running when the webview is hidden, unlike requestAnimationFrame.
 const TICK_MS = 50;
 const RATE = 0.16;
 

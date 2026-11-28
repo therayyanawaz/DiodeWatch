@@ -1,7 +1,7 @@
 """Shared plumbing for rule detectors.
 
-Confidence is the fraction of evidence conditions that fired, not a
-probability. The evidence list records which conditions passed or failed.
+Confidence is the fraction of evidence conditions that fired, not a probability.
+The evidence list records which conditions passed or failed.
 """
 from __future__ import annotations
 
@@ -50,9 +50,7 @@ class Rule(ABC):
                    dst_ip: str | None = None) -> Alert:
         """Assemble an Alert with simple fraction-of-conditions confidence.
 
-        `src_ip`/`dst_ip` carry the alert's entity side (rules aggregate per
-        src or per dst, so only that side is known; the other stays None -
-        per-flow alerts from the ML layer fill both).
+        `src_ip`/`dst_ip` carry the alert's entity side (rules aggregate per src or per dst, so only that side is known; the other stays None - per-flow alerts from the ML layer fill both).
         """
         confidence = (n_fired / n_total) if n_total else 0.0
         start = None

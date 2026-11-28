@@ -1,12 +1,8 @@
 """The shipped models must be loaded by the sklearn version that wrote them.
 
-A pickle is only reproducible on the version that produced it; sklearn says so
-itself when it meets an estimator from another version. The beacon and DGA
-artifacts carried objects written by 1.9.0 while requirements accepted any
-install at 1.4 or newer, which made "runs on a fresh clone" a claim nobody
-checked. So the pin is derived from the artifacts rather than remembered by
-hand: each model is asked, at load time, which version it came from, and the
-dependency declaration has to answer with that exact number.
+A pickle is only reproducible on the version that produced it; sklearn says so itself when it meets an estimator from another version.
+The beacon and DGA artifacts carried objects written by 1.9.0 while requirements accepted any install at 1.4 or newer, which made "runs on a fresh clone" a claim nobody checked.
+So the pin is derived from the artifacts rather than remembered by hand: each model is asked, at load time, which version it came from, and the dependency declaration has to answer with that exact number.
 """
 from __future__ import annotations
 
@@ -22,8 +18,7 @@ REPO = Path(__file__).resolve().parents[1]
 def _provenance() -> set[str]:
     """Every sklearn version the shipped models report about themselves.
 
-    A model unpickled by the same version that wrote it stays silent, so an
-    empty result means "no conflict here", not "nothing to pin".
+    A model unpickled by the same version that wrote it stays silent, so an empty result means "no conflict here", not "nothing to pin".
     """
     joblib = pytest.importorskip("joblib")
     found: set[str] = set()
@@ -45,8 +40,7 @@ def test_requirements_pin_the_sklearn_the_models_were_written_by():
     spec = [ln for ln in lines if ln.startswith("scikit-learn")]
     assert len(spec) == 1, spec          # one declaration, not a floor plus a pin
 
-    # An open range would let a fresh clone install a version that sklearn
-    # itself calls unsafe for these pickles, so the declaration must be exact.
+    # An open range would let a fresh clone install a version that sklearn itself calls unsafe for these pickles, so the declaration must be exact.
     assert spec[0].startswith("scikit-learn=="), spec[0]
 
     trained = _provenance()

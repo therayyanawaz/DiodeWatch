@@ -1,9 +1,7 @@
 """A pin checker nobody has seen fail is a checker that may check nothing.
 
-Each fault the lock can develop is planted here: a requirement the lock omits, an
-entry pinned to a floating version, a duplicate entry, and an entry with no hash
-when hashes are required. The offline checker must name each one, and the real
-`requirements.lock` in the tree must pass.
+Each fault the lock can develop is planted here: a requirement the lock omits, an entry pinned to a floating version, a duplicate entry, and an entry with no hash when hashes are required.
+The offline checker must name each one, and the real `requirements.lock` in the tree must pass.
 """
 from __future__ import annotations
 

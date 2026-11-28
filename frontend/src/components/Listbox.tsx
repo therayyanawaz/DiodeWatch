@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Source } from "../types";
 
-// Floating listboxes replace native selects. Keep the shared markup, ARIA
-// roles, and keyboard contract in sync with the stylesheet.
+// Floating listboxes replace native selects.
+// Keep the shared markup, ARIA roles, and keyboard contract in sync with the stylesheet.
 
 const SRC_ICONS: Record<string, string> = {
   demo: "i-pulse", ddos: "i-bolt", beacon: "i-radio", dga: "i-dna",

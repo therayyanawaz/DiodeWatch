@@ -1,8 +1,7 @@
 """Convert raw captures and flow exports to canonical NDJSON.
 
-Five sources share one schema: CICFlowMeter tables, pcap, Argus, nfdump, and
-goflow2. A CSV is sniffed by header unless --format is given, and --input may
-be a file or directory.
+Five sources share one schema: CICFlowMeter tables, pcap, Argus, nfdump, and goflow2.
+A CSV is sniffed by header unless --format is given, and --input may be a file or directory.
 
     python -m src.ingest.unify --input data/raw --out data/slices/flows.ndjson"""
 from __future__ import annotations

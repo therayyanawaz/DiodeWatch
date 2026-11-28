@@ -1,9 +1,7 @@
 """The reference-IDS harness has to fail honestly when nothing is installed.
 
-That is the property worth locking: a comparison script that prints a plausible
-row for a tool it never ran is worse than one that stops, because the row travels
-into a slide. The measurement half runs here against the demo capture, which needs
-no external tool.
+That is the property worth locking: a comparison script that prints a plausible row for a tool it never ran is worse than one that stops, because the row travels into a slide.
+The measurement half runs here against the demo capture, which needs no external tool.
 """
 from __future__ import annotations
 
@@ -19,9 +17,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "benchmarks" / "bench_reference.py"
 DEMO = REPO / "data" / "pcaps" / "demo_threats.pcap"
-# The absence checks need a path that exists and nothing more: the capture is
-# generated, not committed, so using it there made the assertion depend on a
-# build step that has nothing to do with what it verifies.
+# The absence checks need a path that exists and nothing more: the capture is generated, not committed, so using it there made the assertion depend on a build step that has nothing to do with what it verifies.
 PRESENT = REPO / "README.md"
 
 
@@ -43,8 +39,7 @@ def test_a_missing_capture_is_an_error_not_an_empty_result(tmp_path):
 
 
 def test_no_reference_ids_installed_exits_two_with_install_instructions(tmp_path):
-    """Exit 2 is "nothing was measured", a distinct outcome from a failure, so a
-    caller can tell the two apart without parsing prose."""
+    """Exit 2 is "nothing was measured", a distinct outcome from a failure, so a caller can tell the two apart without parsing prose."""
     bench = _module()
     if bench.available():
         pytest.skip("a reference IDS is installed on this host")
@@ -87,8 +82,7 @@ def test_our_own_pass_reports_flows_alerts_and_wall_clock(tmp_path):
 def test_a_failed_tool_run_reports_unknown_rather_than_zero(tmp_path, monkeypatch):
     """"0 alerts" from a tool that crashed reads as a clean, cheap pass.
 
-    The failure is simulated at the process boundary rather than with a shell
-    script, so the assertion is the same on Windows and on the runner."""
+    The failure is simulated at the process boundary rather than with a shell script, so the assertion is the same on Windows and on the runner."""
     import types
 
     bench = _module()

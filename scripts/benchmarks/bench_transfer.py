@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Evaluate zero-shot transfer on corpora the models never trained on.
 
-Loads the shipped artifacts, rebuilds target records through the real feature
-engine, and reports per-cell quality plus PSI drift. Unmapped labels and
-absent feature families are reported, never imputed. `--selftest` runs the
-whole path without a download."""
+Loads the shipped artifacts, rebuilds target records through the real feature engine, and reports per-cell quality plus PSI drift.
+Unmapped labels and absent feature families are reported, never imputed.
+`--selftest` runs the whole path without a download."""
 from __future__ import annotations
 
 import argparse
@@ -23,9 +22,8 @@ from src.detectors.rules import run_rules
 
 RESULTS = REPO / "results" / "transfer"
 
-# The canonical class axis and every label map live in
-# src.detectors.ml.labels (shared with the production taxonomy, guarded by
-# tests/detectors/test_labels.py). This module imports them and keeps no copy.
+# The canonical class axis and every label map live in src.detectors.ml.labels (shared with the production taxonomy, guarded by tests/detectors/test_labels.py).
+# This module imports them and keeps no copy.
 
 # Pre-committed (sprint guide §2): NOT tuned after seeing results.
 GATES = {
@@ -38,12 +36,10 @@ GATES = {
 
 # header normalization
 def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Best-effort rename of common CIC-style headers to canonical registry
-    names (case/spacing tolerant, matching src.ingest.schema semantics)."""
+    """Best-effort rename of common CIC-style headers to canonical registry names (case/spacing tolerant, matching src.ingest.schema semantics)."""
     ren = {
-        # 'Flow Duration' is CIC's MICROSECOND field: keep the µs name so the
-        # consumer does not multiply it by 1e6 again. 'duration_s' is reserved
-        # for tables that already converted (UNSW-NB15's 'dur').
+        # 'Flow Duration' is CIC's MICROSECOND field: keep the µs name so the consumer does not multiply it by 1e6 again.
+        # 'duration_s' is reserved for tables that already converted (UNSW-NB15's 'dur').
         "flow duration": "flow_duration", "tot fwd pkts": "fwd_pkts",
         "tot bwd pkts": "bwd_pkts", "totlen fwd pkts": "fwd_bytes",
         "totlen bwd pkts": "bwd_bytes", "flow byts/s": "flow_bytes_per_s",
@@ -52,9 +48,8 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
         # real-corpus identity headers (CIC-DDoS2019 / CSE-CIC-IDS2018)
         "source ip": "src_ip", "destination ip": "dst_ip",
         "source port": "src_port", "destination port": "dst_port",
-        # CIC-IDS2017/2019 official headers. Without these the flow core fell
-        # back to fabricated defaults (4 pkts / 800 B / 2000 B), which made
-        # window rates meaningless on the corpora the docstring names.
+        # CIC-IDS2017/2019 official headers.
+        # Without these the flow core fell back to fabricated defaults (4 pkts / 800 B / 2000 B), which made window rates meaningless on the corpora the docstring names.
         "total fwd packets": "fwd_pkts",
         "total backward packets": "bwd_pkts",
         "total length of fwd packets": "fwd_bytes",
@@ -73,9 +68,8 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
 def confusion_metrics(y_true: list[str], y_pred: list[str]) -> dict:
     """Per-class P/R/F1/support + macro/micro F1 over observed classes.
 
-    Truth labelled 'unmapped' is not a class: it is a row whose corpus label
-    has no canonical key. It is removed from both sides before scoring so the
-    benign denominator never absorbs an unrecognized attack family.
+    Truth labelled 'unmapped' is not a class: it is a row whose corpus label has no canonical key.
+    It is removed from both sides before scoring so the benign denominator never absorbs an unrecognized attack family.
     """
     pairs = [(t, p) for t, p in zip(y_true, y_pred) if t != "unmapped"]
     y_true = [t for t, _ in pairs]
@@ -116,8 +110,7 @@ def benign_fpr(y_true: list[str], y_pred: list[str]) -> dict:
 
 
 def psi(expected: np.ndarray, actual: np.ndarray, bins: int = 20) -> float:
-    """Population Stability Index between source and target distributions
-    (quantile-binned on the source; explains WHY a class degraded)."""
+    """Population Stability Index between source and target distributions (quantile-binned on the source; explains WHY a class degraded)."""
     expected = np.asarray(expected, dtype=float)
     actual = np.asarray(actual, dtype=float)
     expected, actual = expected[np.isfinite(expected)], actual[np.isfinite(actual)]
@@ -132,10 +125,9 @@ def psi(expected: np.ndarray, actual: np.ndarray, bins: int = 20) -> float:
     return float(round(np.sum((a - e) * np.log(a / e)), 6))
 
 
-# scoring
-#: Which side of the flow a rule aggregates on. A DDoS alert names the
-#: victim; a scan/exfil alert names the actor. Attribution must use the same
-#: side the detector used, not both, or an alert paints half the capture.
+# scoring : Which side of the flow a rule aggregates on.
+# A DDoS alert names the : victim; a scan/exfil alert names the actor.
+# Attribution must use the same : side the detector used, not both, or an alert paints half the capture.
 _ENTITY_BY_CLASS = {"ddos": "dst_ip", "slowdos": "dst_ip",
                     "scan": "src_ip", "exfil": "src_ip"}
 _CANONICAL_ATTACK_CLASSES = ("ddos", "slowdos", "scan", "exfil")
@@ -175,9 +167,8 @@ def _scope_mask(flows: pd.DataFrame, alert, window_s: int,
                 ts: np.ndarray | None = None) -> np.ndarray | None:
     """Flows inside the alert window and on its own entity.
 
-    The old evaluator labelled every flow sharing an endpoint for the whole
-    file, so one alert painted hours of unrelated traffic. A rule alert is a
-    window x entity statement; only that slice is attributed.
+    The old evaluator labelled every flow sharing an endpoint for the whole file, so one alert painted hours of unrelated traffic.
+    A rule alert is a window x entity statement; only that slice is attributed.
     """
     entity = alert_entity(alert)
     if entity is None:
@@ -203,8 +194,8 @@ def attribute_alerts(flows: pd.DataFrame, alerts: list,
                      window_s: int = 10) -> list[str]:
     """Window-scoped rule attribution: only the alert own slice is labelled.
 
-    Alerts are applied in sorted order (last one wins), matching the order
-    run_rules returns. A flow outside every alert window stays benign.
+    Alerts are applied in sorted order (last one wins), matching the order run_rules returns.
+    A flow outside every alert window stays benign.
     """
     pred = np.full(len(flows), "benign", dtype=object)
     ts = pd.to_numeric(flows.get("ts_epoch"), errors="coerce").to_numpy(
@@ -252,10 +243,9 @@ def _alert_units(alerts: list, cls: str, window_s: int) -> pd.DataFrame:
 class AlertCounts:
     """Alert-level truth accounting, mergeable across chunks and files.
 
-    Alert precision asks whether the alert own window x entity contains the
-    class it claimed. Alert recall asks which truth (window, entity, class)
-    units got any alert of that class. Neither is a relabelled flow metric:
-    they answer the question a SOC queue actually asks.
+    Alert precision asks whether the alert own window x entity contains the class it claimed.
+    Alert recall asks which truth (window, entity, class) units got any alert of that class.
+    Neither is a relabelled flow metric: they answer the question a SOC queue actually asks.
     """
 
     def __init__(self) -> None:
@@ -395,10 +385,8 @@ def rule_predictions(flows: pd.DataFrame, y_true: list[str],
                      return_alerts: bool = False):
     """Rule layer -> window-scoped flow classes and alert summaries.
 
-    Rules are window-level: a firing alert labels only flows on its own entity
-    inside its own window; uncovered flows predict benign. Returns
-    (predictions, alert_summaries), or (predictions, Alert objects) when
-    return_alerts is set.
+    Rules are window-level: a firing alert labels only flows on its own entity inside its own window; uncovered flows predict benign.
+    Returns (predictions, alert_summaries), or (predictions, Alert objects) when return_alerts is set.
     """
     alerts = run_rules(flows, window_s=window_s)
     preds = attribute_alerts(flows, alerts, window_s=window_s)
@@ -410,11 +398,9 @@ def rule_predictions(flows: pd.DataFrame, y_true: list[str],
 
 
 def ml_predictions(features: pd.DataFrame, model_dir: Path) -> dict:
-    """Gated ML ensemble scoring over the REAL frozen feature frame (built by
-    src.features.engine from the canonical records, the same unify →
-    features → score path a deployment runs). Fail-closed: a missing or
-    broken channel is reported, never junk-scored. Mirrors ml_engine's load
-    order: flow-context ensemble first, reference model second."""
+    """Gated ML ensemble scoring over the REAL frozen feature frame (built by src.features.engine from the canonical records, the same unify → features → score path a deployment runs).
+    Fail-closed: a missing or broken channel is reported, never junk-scored.
+    Mirrors ml_engine's load order: flow-context ensemble first, reference model second."""
     out: dict = {"channel": None, "predictions": None, "error": None}
     try:
         from src.detectors.ml.supervised_windows import FlowContextModel
@@ -528,10 +514,8 @@ def synth_ddos2019(n_benign: int = 1200, n_attack: int = 1500,
 
 # per-corpus driver
 def _drop_header_remnants(df: pd.DataFrame) -> pd.DataFrame:
-    """CICFlowMeter exports sometimes embed repeated header rows mid-file
-    (observed in CSE-CIC-IDS2018 Thursday). Drop rows whose label cell is a
-    header name, and hard-coerce the numeric core columns so stray header
-    strings can never poison scoring/PSI (coerced strays -> NaN -> neutral)."""
+    """CICFlowMeter exports sometimes embed repeated header rows mid-file (observed in CSE-CIC-IDS2018 Thursday).
+    Drop rows whose label cell is a header name, and hard-coerce the numeric core columns so stray header strings can never poison scoring/PSI (coerced strays -> NaN -> neutral)."""
     lab = df.get("label")
     if lab is not None:
         bad = lab.astype(str).str.strip().str.lower().isin(
@@ -602,11 +586,9 @@ def evaluate_corpus(name: str, df: pd.DataFrame, *, model_dir: Path,
         "label": df.get("label", pd.Series([None] * len(df))),
     })
 
-    # Rules are entity-scoped (window x src/dst IP). Corpora whose export
-    # stripped identity columns (CSE-CIC-IDS2018 CICFlowMeter) cannot support
-    # entity attribution: synthetic stand-ins would fabricate fan-in and fire
-    # false DDoS windows. Handling: mark rules NOT EVALUABLE rather
-    # than report a number that measures the stand-in, not the detector.
+    # Rules are entity-scoped (window x src/dst IP).
+    # Corpora whose export stripped identity columns (CSE-CIC-IDS2018 CICFlowMeter) cannot support entity attribution: synthetic stand-ins would fabricate fan-in and fire false DDoS windows.
+    # Handling: mark rules NOT EVALUABLE rather than report a number that measures the stand-in, not the detector.
     has_identity = ("src_ip" in df.columns and "dst_ip" in df.columns
                     and df["src_ip"].notna().any())
     alert_cell = None
@@ -640,9 +622,8 @@ def evaluate_corpus(name: str, df: pd.DataFrame, *, model_dir: Path,
                    for col in ("fwd_pkts", "fwd_bytes", "duration_us")
                    if col in src and col in flows}
 
-    # The REAL feature engine runs on the canonical records, same path as a
-    # deployment. Registry-declared families the engine does not emit
-    # (dns_*/tls_ja3*/active_idle_*) are REPORTED as absent, never faked.
+    # The REAL feature engine runs on the canonical records, same path as a deployment.
+    # Registry-declared families the engine does not emit (dns_*/tls_ja3*/active_idle_*) are REPORTED as absent, never faked.
     if run_ml:
         from src.features.engine import build_features
         feats = build_features(flows)
@@ -663,9 +644,8 @@ def evaluate_corpus(name: str, df: pd.DataFrame, *, model_dir: Path,
 
 
 def _resolve_ts_epoch(df: pd.DataFrame) -> pd.Series:
-    """Real ts_epoch from the corpus timestamp column when present (dd/mm/yyyy
-    CIC convention, 2017 am/pm variants included); synthetic spread only as a
-    last resort (selftest). Real clock time is what makes rule windows honest."""
+    """Real ts_epoch from the corpus timestamp column when present (dd/mm/yyyy CIC convention, 2017 am/pm variants included); synthetic spread only as a last resort (selftest).
+    Real clock time is what makes rule windows honest."""
     if "ts_epoch" in df.columns:
         return pd.to_numeric(df["ts_epoch"], errors="coerce").fillna(0)
     if "timestamp" in df.columns:
@@ -693,8 +673,7 @@ _SOURCE_CACHE: dict | None = None
 
 
 def _source_reference() -> pd.DataFrame:
-    """Source-slice reference distributions for PSI (cached; falls back to
-    the synthetic selftest shape when the slice is absent)."""
+    """Source-slice reference distributions for PSI (cached; falls back to the synthetic selftest shape when the slice is absent)."""
     global _SOURCE_CACHE
     if _SOURCE_CACHE is not None:
         return _SOURCE_CACHE

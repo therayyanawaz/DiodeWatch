@@ -69,16 +69,14 @@ def _generated() -> str:
 
 
 # label -> key in the verdict envelope (src/triage/questions.answer_summary).
-# Both renderers read the verdict through this one table, so a renamed engine
-# key fails the report tests instead of silently printing a placeholder.
+# Both renderers read the verdict through this one table, so a renamed engine key fails the report tests instead of silently printing a placeholder.
 _TRIAGE_FIELDS = (("disposition", "recommended"),
                   ("urgency", "urgency"),
                   ("P(false-positive)", "p_false_positive"))
 
 
 def triage_line(verdict: dict[str, Any]) -> str:
-    """The one sentence this project prints about a verdict: both report
-    renderers and the wall's evidence API share it rather than each rewording it.
+    """The one sentence this project prints about a verdict: both report renderers and the wall's evidence API share it rather than each rewording it.
     """
     return " · ".join(f"{label} {verdict[key]}"
                       for label, key in _TRIAGE_FIELDS
@@ -88,8 +86,7 @@ def triage_line(verdict: dict[str, Any]) -> str:
 def _five_tuple(a: Alert) -> str:
     """The endpoints this detector actually observed, or an em dash.
 
-    Fan-in and sweep alerts key on one endpoint, so the other is genuinely
-    absent; printing empty octets around the arrow read as a broken record.
+    Fan-in and sweep alerts key on one endpoint, so the other is genuinely absent; printing empty octets around the arrow read as a broken record.
     Returned unescaped, callers render it through `_esc` like any field.
     """
     def ep(ip, port):
@@ -170,8 +167,7 @@ def write_report(alerts: Iterable[Alert], out_path: str | Path,
     window = ""
     if alerts:
         first, last = alerts[0].timestamp, alerts[-1].timestamp
-        # The wall's report route exports exactly one alert, so the degenerate
-        # `X, X` range is what a judge printing that page actually sees.
+        # The wall's report route exports exactly one alert, so the degenerate `X, X` range is what a judge printing that page actually sees.
         span = _esc(first) if first == last else f"{_esc(first)}, {_esc(last)}"
         window = f"<p>window: {span}</p>"
 
@@ -212,9 +208,7 @@ def render_report_page(alerts: Iterable[Alert],
                        title: str = "DiodeWatch incident report") -> str:
     """Render alerts as an in-site page on the mission-control design system.
 
-    Links the console's own stylesheet (same origin, still fully offline,
-    no CDN) so the report inherits the design tokens and follows the
-    light/dark theme chosen on the console (localStorage key `sih-theme`).
+    Links the console's own stylesheet (same origin, still fully offline, no CDN) so the report inherits the design tokens and follows the light/dark theme chosen on the console (localStorage key `sih-theme`).
     Returned as an HTMLResponse by the /report/{alert_id} route.
     """
     alerts = sorted(alerts, key=lambda a: (a.timestamp or "", a.alert_id or ""))

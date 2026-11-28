@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
 """Exit check: dashboard data plane, end to end, headless.
 
-The Streamlit UI is a thin layer over this pipeline; the acceptance criteria
-are therefore verified against the same calls the UI makes:
+The Streamlit UI is a thin layer over this pipeline; the acceptance criteria are therefore verified against the same calls the UI makes:
 
   1. demo pcap generates (or regenerates) deterministically;
-  2. replay of the demo capture fires all four rule signatures -
-     ddos, slowdos, scan, exfil, with ZERO alerts on benign windows;
+  2. replay of the demo capture fires all four rule signatures - ddos, slowdos, scan, exfil, with ZERO alerts on benign windows;
   3. performance counters populate (flows/sec, alerts/sec, p95 latency);
-  4. alert→evidence→export chain works: STIX bundle validates, incident
-     report renders, both from a session alert;
+  4. alert→evidence→export chain works: STIX bundle validates, incident report renders, both from a session alert;
   5. the diode status path the Diode Proof tab polls returns honest data;
-  6. apps/dashboard/app.py imports clean, declares the four tabs, and gates
-     both Streamlit surfaces before session state or a status file is read.
+  6. apps/dashboard/app.py imports clean, declares the four tabs, and gates both Streamlit surfaces before session state or a status file is read.
 
     python scripts/checks/check_dashboard.py
 """
@@ -114,8 +110,7 @@ def main() -> int:
     print("=== diode proof path")
     from src.diode.monitor import ProofReader
 
-    # read through the same reader the surfaces use: a checker that opened a
-    # hardcoded path would pass while every UI reported NO-STATUS
+    # read through the same reader the surfaces use: a checker that opened a hardcoded path would pass while every UI reported NO-STATUS
     reader = ProofReader()
     status = reader.read()
     if not status["available"]:
@@ -184,8 +179,7 @@ def main() -> int:
             n_ml = ml.total
             check(f"{s.key}: ML channel fires ({n_ml} alerts)", n_ml > 0,
                   f"got {n_ml}")
-            # progressive release: nothing due before its first capture time,
-            # everything out by the end
+            # progressive release: nothing due before its first capture time, everything out by the end
             if n_ml and ml.alerts[0].timestamp:
                 from src.alerts.pack import pd_ts_to_epoch
                 t0 = pd_ts_to_epoch(ml.alerts[0].timestamp)

@@ -6,8 +6,8 @@ import Help from "./Help";
 
 type Cell = { text: string; cls: string };
 
-// Use the server's verdict. The status file is self-reported, so re-deriving a
-// verdict here could call a dead monitor clean.
+// Use the server's verdict.
+// The status file is self-reported, so re-deriving a verdict here could call a dead monitor clean.
 function view(d: Diode) {
   const p = d.proof || {};
   const proof = p.proof || "unknown";

@@ -2,9 +2,7 @@
 
 Three claims:
 
-  * every HTTP request lands in a rotating access log, and the query string
-    never does (the wall token rides ?token=, so a full URL would put the
-    token in a file with a 5 MB retention window);
+  * every HTTP request lands in a rotating access log, and the query string never does (the wall token rides ?token=, so a full URL would put the token in a file with a 5 MB retention window);
   * rotation really caps the number of files and the base size;
   * application events are one JSON object per line, extras on top level.
 """

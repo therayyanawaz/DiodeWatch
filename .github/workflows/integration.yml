@@ -1,7 +1,7 @@
 name: integration (real corpora)
 
-# Fetch pinned real corpora and run the cells that skip in ci.yml. This is not a
-# required check, so a broken upstream mirror cannot block a merge.
+# Fetch pinned real corpora and run the cells that skip in ci.yml.
+# This is not a required check, so a broken upstream mirror cannot block a merge.
 
 on:
   workflow_dispatch:

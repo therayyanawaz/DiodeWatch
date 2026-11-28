@@ -5,11 +5,8 @@
     python scripts/benchmarks/bench_stream.py --rates 5000,10000,50000 \
         --windows 6 --out results/benchmarks/stream.json
 
-Each rate is a closed-loop replay: a producer emits real CIC-IDS2017
-Wednesday flow shapes at the offered rate, a bounded queue blocks when full,
-and the same windowed rule engine evaluates each 10 s window. Unlike
-`bench_throughput.py` (which times evaluation only), the clock here starts
-when a flow is offered to the queue and stops when its window's alerts exist.
+Each rate is a closed-loop replay: a producer emits real CIC-IDS2017 Wednesday flow shapes at the offered rate, a bounded queue blocks when full, and the same windowed rule engine evaluates each 10 s window.
+Unlike `bench_throughput.py` (which times evaluation only), the clock here starts when a flow is offered to the queue and stops when its window's alerts exist.
 The upstream capture-to-flow-export step is not in this clock.
 """
 from __future__ import annotations

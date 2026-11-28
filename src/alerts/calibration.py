@@ -1,9 +1,8 @@
 """Per-channel confidence calibration and split-conformal abstention.
 
-Artifact: `models/calibration.json`. Each channel stores isotonic knots, a
-benign raw-score sample, alpha, and a confidence floor. Conformal validity
-assumes exchangeability; the artifact records when a family or scenario
-holdout broke that assumption.
+Artifact: `models/calibration.json`.
+Each channel stores isotonic knots, a benign raw-score sample, alpha, and a confidence floor.
+Conformal validity assumes exchangeability; the artifact records when a family or scenario holdout broke that assumption.
 """
 from __future__ import annotations
 
@@ -40,10 +39,8 @@ def fit_isotonic(scores: Sequence[float], labels: Sequence[int],
                  max_knots: int = 256) -> list[list[float]]:
     """Monotone least-squares fit (pool-adjacent-violators) as `[x, y]` knots.
 
-    The fit is weighted so repeated raw scores (LightGBM emits many ties) count
-    once per row. `max_knots` downsamples the step function for a small JSON
-    artifact; the sampled y values stay monotone, so the map cannot reorder
-    detections.
+    The fit is weighted so repeated raw scores (LightGBM emits many ties) count once per row.
+    `max_knots` downsamples the step function for a small JSON artifact; the sampled y values stay monotone, so the map cannot reorder detections.
     """
     if len(scores) != len(labels):
         raise ValueError("scores and labels must have the same length")
@@ -77,8 +74,8 @@ def fit_isotonic(scores: Sequence[float], labels: Sequence[int],
         value = sy / w
         for i in range(int(start), int(end)):
             fitted[i] = value
-    # Always keep both ends. Intermediate knots are chosen at even index
-    # spacing, which is enough because the fit is piecewise constant.
+    # Always keep both ends.
+    # Intermediate knots are chosen at even index spacing, which is enough because the fit is piecewise constant.
     n = len(xs)
     if n <= max_knots:
         idx = list(range(n))
@@ -93,8 +90,8 @@ def fit_isotonic(scores: Sequence[float], labels: Sequence[int],
             knots[-1][1] = y
         else:
             knots.append([float(xs[i]), float(y)])
-    # Extend flat to 0 and 1 so a score outside the fitted domain cannot fall
-    # through to a default. This never changes the ordering of live scores.
+    # Extend flat to 0 and 1 so a score outside the fitted domain cannot fall through to a default.
+    # This never changes the ordering of live scores.
     if knots[0][0] > 0.0:
         knots.insert(0, [0.0, knots[0][1]])
     if knots[-1][0] < 1.0:

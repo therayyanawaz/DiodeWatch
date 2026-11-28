@@ -46,8 +46,8 @@ def _num(df: pd.DataFrame, col: str) -> pd.Series:
 def _is_private_fast(ip_str: str) -> float:
     """RFC1918/loopback/link-local check without ipaddress module (~20x faster).
 
-    Covers 99%+ of prototype traffic (IPv4 dotted-quad). Falls back to
-    ipaddress only for non-IPv4 shapes.
+    Covers 99%+ of prototype traffic (IPv4 dotted-quad).
+    Falls back to ipaddress only for non-IPv4 shapes.
     """
     try:
         if ip_str.startswith(("10.", "192.168.")):
@@ -128,9 +128,7 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
         "has_bwd": (bwd_pkts > 0).astype("int64"),
         "is_tcp": (proto_num == 6).astype("int64"),
         "is_udp": (proto_num == 17).astype("int64"),
-        # kept as raw columns: label rollup happens vectorized below (a
-        # per-group Python lambda here forces the WHOLE groupby off the fast
-        # C aggregation path, measured 4x slowdown on 50k-row windows)
+        # kept as raw columns: label rollup happens vectorized below (a per-group Python lambda here forces the WHOLE groupby off the fast C aggregation path, measured 4x slowdown on 50k-row windows)
         "label": df["label"] if "label" in df.columns else None,
     })
     for col in FLAG_COLS:
@@ -145,14 +143,11 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     for ip in missing:
         _PRIVATE_CACHE[ip] = _is_private_fast(ip)
     frame["__dst_internal"] = dst_ips.map(_PRIVATE_CACHE)
-    # a flow whose SOURCE port is a well-known service port is a server reply
-    # (response traffic), not a connection initiated by this host
+    # a flow whose SOURCE port is a well-known service port is a server reply (response traffic), not a connection initiated by this host
     frame["__src_service"] = ((frame["src_port"] > 0) &
                                (frame["src_port"] < 1024)).astype(float)
 
-    # held_conns / no_resp as boolean-sum aggregations stay on the fast C path
-    # (a Python lambda per group would serialize the whole agg); n_dports
-    # keeps nunique semantics via a NaN-masked column (nunique skips NaN).
+    # held_conns / no_resp as boolean-sum aggregations stay on the fast C path (a Python lambda per group would serialize the whole agg); n_dports keeps nunique semantics via a NaN-masked column (nunique skips NaN).
     frame["__held"] = (dur > window_s).astype("float64")
     frame["__dp_gt0"] = frame["dst_port"].where(frame["dst_port"] > 0)
     frame["__no_bwd"] = (frame["has_bwd"] == 0).astype("float64")
@@ -196,8 +191,7 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
         internal_dst_flows=("__dst_internal", "sum"),
         service_src_flows=("__src_service", "sum"),
     )
-    # dtype parity with the previous per-group lambda (float64) so downstream
-    # consumers (rules, ML feature frames, stored parquets) see no change
+    # dtype parity with the previous per-group lambda (float64) so downstream consumers (rules, ML feature frames, stored parquets) see no change
     src["n_dports"] = src["n_dports"].astype("float64")
     src["tot_bytes"] = src["fwd_bytes"] + src["bwd_bytes"]
     src["bytes_per_flow"] = src["tot_bytes"] / src["flows"].replace(0, np.nan)
@@ -209,10 +203,7 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
     src["server_share"] = (src["service_src_flows"] /
                            src["flows"].replace(0, np.nan))
 
-    # Semantics identical to the former per-group _first_label: attack labels
-    # win over BENIGN (mixed windows are attack windows), ties keep the first
-    # occurrence in flow order, and windows with NO label at all stay None
-    # (pcap-sourced flows are unlabelled, never 'BENIGN').
+    # Semantics identical to the former per-group _first_label: attack labels win over BENIGN (mixed windows are attack windows), ties keep the first occurrence in flow order, and windows with NO label at all stay None (pcap-sourced flows are unlabelled, never 'BENIGN').
     if "label" in frame.columns and frame["label"].notna().any():
         lab = frame["label"].astype(str).where(frame["label"].notna(), "")
         frame["__is_attack"] = lab.ne("") & lab.ne("BENIGN")
@@ -237,9 +228,7 @@ def build_windows(flows: pd.DataFrame, window_s: int = 10) -> WindowFrames:
         dst["label"] = dst["label"].astype(object).where(dst["label"].notna(), None)
         src["label"] = src["label"].astype(object).where(src["label"].notna(), None)
     else:
-        # unlabeled input (pcap replay): keep the column present (detectors
-        # read row["label"]) with the same all-None values the per-group
-        # _first_label agg produced before the vectorized rollup
+        # unlabeled input (pcap replay): keep the column present (detectors read row["label"]) with the same all-None values the per-group _first_label agg produced before the vectorized rollup
         dst["label"] = None
         src["label"] = None
 

@@ -1,9 +1,6 @@
 """Max-scale driver tests (synthetic frames, no corpus downloads).
 
-Covers the properties the full-corpus pass depends on: official CIC headers
-mapping to real counters, microsecond durations surviving normalization, the
-parquet microsecond timestamp trap, unmapped truth staying out of every metric,
-and the streamed driver reproducing bench_transfer.evaluate_corpus exactly.
+Covers the properties the full-corpus pass depends on: official CIC headers mapping to real counters, microsecond durations surviving normalization, the parquet microsecond timestamp trap, unmapped truth staying out of every metric, and the streamed driver reproducing bench_transfer.evaluate_corpus exactly.
 """
 from __future__ import annotations
 
@@ -83,9 +80,8 @@ def test_unsw_truth_uses_attack_cat_and_keeps_unmapped_off_benign():
 
 
 def test_mapped_unmapped_vs_absent_label_are_different_events():
-    """A map value 'unmapped' means known-but-unscorable; an absent key means
-    the corpus has a label the register has never seen. Both are excluded from
-    metrics, but only the absent label is reported as a coverage gap."""
+    """A map value 'unmapped' means known-but-unscorable; an absent key means the corpus has a label the register has never seen.
+    Both are excluded from metrics, but only the absent label is reported as a coverage gap."""
     df = pd.DataFrame({"attack_cat": ["Normal", "Worms", "Mystery"]})
     y, unmapped = bc.label_truth(df, "unsw-nb15", LABEL_MAPS["unsw-nb15"])
     assert list(y) == ["benign", "unmapped", "unmapped"]
@@ -160,8 +156,7 @@ def test_attribution_matches_bench_rule_predictions():
     assert any(p != "benign" for p in mine)
 
 def test_from_json_preserves_archived_artifact_provenance(tmp_path):
-    """A re-render must not swap the archived model digests for whatever is in
-    the local models/ directory; only an explicit --model-dir may replace them."""
+    """A re-render must not swap the archived model digests for whatever is in the local models/ directory; only an explicit --model-dir may replace them."""
     src = tmp_path / "old.json"
     src.write_text(json.dumps({
         "meta": {"chunk": 250_000, "ml_rows": 200_000,
@@ -183,8 +178,7 @@ def test_blank_mask_flags_only_all_null_rows():
         "src_ip": pd.Series(["10.0.0.1", None, "10.0.0.2", None], dtype=str),
     })
     assert list(bc.blank_mask(df)) == [False, True, False, True]
-    # one populated column keeps the row: unlabelled traffic is reported as
-    # unmapped truth, never silently dropped as padding
+    # one populated column keeps the row: unlabelled traffic is reported as unmapped truth, never silently dropped as padding
     partial = pd.DataFrame({"label": [None], "timestamp": ["2026-01-01"],
                             "src_ip": ["10.0.0.9"]})
     assert list(bc.blank_mask(partial)) == [False]

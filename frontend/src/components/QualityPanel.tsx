@@ -11,8 +11,7 @@ const n3 = (v: number | null | undefined) => (v == null ? " -" : Number(v).toFix
 const nPct = (v: number | null | undefined) =>
   (v == null ? " -" : `${(Number(v) * 100).toFixed(1)}%`);
 
-// Score per-class channels in the table; sidecars report their own protocols
-// underneath.
+// Score per-class channels in the table; sidecars report their own protocols underneath.
 export default function QualityPanel() {
   const [ml, setMl] = useState<MlMetrics | null>(null);
 
@@ -47,8 +46,8 @@ export default function QualityPanel() {
   const disabled: string[] = [];
   for (const cls of Object.keys(win.per_class || {})) {
     const pc = win.per_class?.[cls] || {};
-    // Null threshold means rank-only, never alerts. Name it in the note rather
-    // than printing a misleading 0.000 row.
+    // Null threshold means rank-only, never alerts.
+    // Name it in the note rather than printing a misleading 0.000 row.
     if (pc.threshold == null) { disabled.push(cls); continue; }
     rows.push({ det: "ml.flowctx", cls, p: pc.precision, r: pc.recall,
       f: pc.f1, s: pc.support });

@@ -1,7 +1,6 @@
 """Registry for the six demo scenarios and their expected detections.
 
-The manifest supplies labels and captions; the ML sidecar replay releases
-beacon and DNS-tunnel alerts in capture time order.
+The manifest supplies labels and captions; the ML sidecar replay releases beacon and DNS-tunnel alerts in capture time order.
 """
 from __future__ import annotations
 
@@ -119,8 +118,8 @@ def available_sources() -> list[PackSource]:
 def ml_channel_alerts(key: str) -> list[Alert]:
     """Score a demo scenario through its ML sidecar, if it has one.
 
-    Beacon and DNS-tunnel scenarios return alerts in capture-time order. Other
-    scenarios, or missing models, return an empty list.
+    Beacon and DNS-tunnel scenarios return alerts in capture-time order.
+    Other scenarios, or missing models, return an empty list.
     """
     import pandas as pd
 
@@ -159,9 +158,7 @@ def ml_channel_alerts(key: str) -> list[Alert]:
             model.threshold = 0.5
         scores = model.score_domains(domains)
         got = model.emit_alerts(domains, scores, threshold=model.threshold)
-        # Back-time each alert from the pcap's own DNS packets: the DGA alerts
-        # carry no timestamp, so give them the query time of their domain -
-        # the alert then appears while that query replays.
+        # Back-time each alert from the pcap's own DNS packets: the DGA alerts carry no timestamp, so give them the query time of their domain - the alert then appears while that query replays.
         qts = _dns_query_times()
         for a in got:
             name = str((a.key or "").strip(".").lower())
@@ -186,9 +183,8 @@ class DriftSample:
 def ml_channel_samples(key: str) -> list[DriftSample]:
     """Feature rows for the same sidecars the ML channel alerts on.
 
-    The live wall feeds these to its drift monitor before absorbing the tick's
-    alerts. A scenario with fewer rows than the policy minimum (2 beacon pairs,
-    46 domains) reports "insufficient" rather than inventing a PSI alarm.
+    The live wall feeds these to its drift monitor before absorbing the tick's alerts.
+    A scenario with fewer rows than the policy minimum (2 beacon pairs, 46 domains) reports "insufficient" rather than inventing a PSI alarm.
     """
     import numpy as np
     import pandas as pd
@@ -302,8 +298,7 @@ def pd_ts_iso(ts_epoch: float) -> str:
 class MlChannelReplay:
     """Release scored ML alerts as the replay clock reaches them.
 
-    The sidecar is scored once; `due()` yields each alert when its capture time
-    arrives, so the feed tracks the traffic that caused it.
+    The sidecar is scored once; `due()` yields each alert when its capture time arrives, so the feed tracks the traffic that caused it.
     """
 
     alerts: list[Alert] = field(default_factory=list)
