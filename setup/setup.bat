@@ -70,7 +70,7 @@ if "%MODE%"=="--offline" (
 
 :native_check
 echo [setup] Verifying the toolchain imports
-.venv\Scripts\python.exe -c "import importlib.util as u, sys; miss=[m for m in ('pandas','numpy','polars','sklearn','lightgbm','scapy','streamlit','fastapi','pyarrow') if u.find_spec(m) is None]; print('  core imports: ' + ('OK' if not miss else 'MISSING '+str(miss))); sys.exit(1 if miss else 0)"
+.venv\Scripts\python.exe -c "import importlib.util as u, sys; miss=[m for m in ('pandas','numpy','sklearn','lightgbm','scapy','streamlit','fastapi','pyarrow') if u.find_spec(m) is None]; print('  core imports: ' + ('OK' if not miss else 'MISSING '+str(miss))); sys.exit(1 if miss else 0)"
 if errorlevel 1 exit /b 1
 
 echo [setup] Setup complete

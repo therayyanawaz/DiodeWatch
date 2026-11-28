@@ -128,7 +128,7 @@ say "Verifying the toolchain imports"
 "$PY_BIN" - <<'EOF' || die "import verification failed"
 import importlib.util
 import sys
-missing = [m for m in ("pandas", "numpy", "polars", "sklearn", "lightgbm",
+missing = [m for m in ("pandas", "numpy", "sklearn", "lightgbm",
                        "scapy", "streamlit", "fastapi", "pyarrow")
            if importlib.util.find_spec(m) is None]
 print("  core imports: " + ("OK" if not missing else f"MISSING {missing}"))

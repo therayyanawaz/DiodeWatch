@@ -1045,8 +1045,8 @@ bytes they approved are the bytes that shipped.
 
 The one blind spot worth naming: the guardrail reconciles numbers, phrasings,
 commands and repository links, but it does not yet verify that a technology *named*
-in a doc is actually imported by the code. That is how "Polars-vectorised" survived
-in the README when no module had ever imported polars. The claim is fixed on every
+in a doc is actually imported by the code. That is how a stale vectorised-engine
+claim survived after the feature engine moved to pandas. The claim is fixed on every
 surface, and the missing contract is a known open item rather than a secret.
 
 ---

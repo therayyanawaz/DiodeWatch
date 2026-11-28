@@ -22,11 +22,9 @@
   --accent: #171717;
   --accent-2: #383838;
   --accent-soft: rgba(0, 0, 0, 0.05);
-  --grad-accent: #171717;
   --ink: #171717;
   --on-accent: #ffffff;
   --carbon: #000000;
-  --pill-active-bg: transparent;
   --pill-active-text: #171717;
 
   /* state, functional color only */
@@ -39,7 +37,6 @@
 
   /* charts (read by canvas code) */
   --chart-grid: #ebebeb;
-  --chart-ink: #171717;
   --chart-sub: #737373;
   --chart-accent: #171717;
   --chart-accent-soft: rgba(23, 23, 23, 0.07);
@@ -48,10 +45,7 @@
   /* depth: hairline rings only, never drop-shadow */
   --ring: 0 0 0 1px var(--stroke);
   --ring-lift: 0 0 0 1px var(--stroke-2);
-  --shadow: var(--ring);
-  --shadow-lift: var(--ring-lift);
   --r: 6px;
-  --r-sm: 6px;
 }
 
 [data-theme="dark"] {
@@ -69,11 +63,9 @@
   --accent: #ededed;
   --accent-2: #ffffff;
   --accent-soft: rgba(255, 255, 255, 0.07);
-  --grad-accent: #ededed;
   --ink: #ededed;
   --on-accent: #111111;
   --carbon: #ededed;
-  --pill-active-bg: transparent;
   --pill-active-text: #ededed;
 
   --up: #4ade80;
@@ -84,7 +76,6 @@
   --sev-low: #4ade80;
 
   --chart-grid: #262626;
-  --chart-ink: #ededed;
   --chart-sub: #8f8f8f;
   --chart-accent: #ededed;
   --chart-accent-soft: rgba(237, 237, 237, 0.09);
@@ -171,11 +162,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; }
 #themeToggle .ic-sun { display: none; }
 [data-theme="dark"] #themeToggle .ic-sun { display: block; }
 [data-theme="dark"] #themeToggle .ic-moon { display: none; }
-.bell-dot {
-  position: absolute; top: 6px; right: 6px; width: 6px; height: 6px;
-  border-radius: 50%; background: var(--down); border: 1.5px solid var(--bg);
-}
-
 .content { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 48px 32px 10px; }
 .greeting { margin-bottom: 40px; }
 .greeting h1 {
@@ -237,8 +223,6 @@ section[id] { scroll-margin-top: 88px; }
 .pillselect svg { width: 13px; height: 13px; color: var(--muted); flex: none; }
 
 /* custom source dropdown, floating listbox */
-.vh { position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap; }
 .pillselect-btn {
   display: inline-flex; align-items: center; gap: 8px;
   background: none; border: 0; padding: 0; cursor: pointer;
@@ -476,11 +460,6 @@ section[id] { scroll-margin-top: 88px; }
   transition: box-shadow 0.13s ease;
 }
 .alert-card:hover { box-shadow: inset 0 0 0 1px var(--text); }
-.alert-card.is-new { animation: row-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes row-in {
-  from { opacity: 0; transform: translateY(-6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
 .ac-bar { width: 3px; flex: none; background: var(--faint); }
 .sev--critical .ac-bar { background: var(--sev-critical); }
 .sev--high .ac-bar     { background: var(--sev-high); }
