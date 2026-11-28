@@ -3,7 +3,7 @@ pandas>=2.2
 numpy>=1.26
 
 # Packet / flow ingest.
-scapy>=2.5
+scapy>=2.8.0
 
 # ML
 # the pinned models in models/ are version-bound pickles (their LabelEncoders
