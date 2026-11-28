@@ -9,9 +9,7 @@ type Props = {
   onClose: () => void;
 };
 
-/* Window-aggregate alerts (flow_id "entity/*") span many flows, so no single
-   port or proto exists: the panel names the entity and says so rather than
-   printing a fake "?:? → ?:? (?)". Per-flow ML alerts keep the 5-tuple. */
+// Window aggregates span many flows, so they have no single port or proto.
 function subject(a: EvidenceAlert) {
   const agg = (a.flow_id || "").endsWith("/*");
   const entity = a.src_ip || a.dst_ip || a.key || "?";

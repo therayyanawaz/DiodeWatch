@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
-# DiodeWatch, headless pre-flight
-#
-#   bash run_rehearsal.sh
-#
-# Runs scripts/checks/rehearse_demo.py (~10 s): pack presence, rule
-# replays, beacon/DGA models, alert schema, evidence store, STIX, report,
-# diode monitor. Exit 0 + "demo is GO" = ready to demo.
-# =============================================================================
+# Run the headless demo pre-flight (scripts/checks/rehearse_demo.py).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

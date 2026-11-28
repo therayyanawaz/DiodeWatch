@@ -1,13 +1,10 @@
 name: CI
 
-# The workflow reads the tree and nothing else: no step writes to the API, so
-# the token is scoped to the one permission every step actually needs.
+# Read-only workflow.
 permissions:
   contents: read
 
-# A pushed fix should not queue behind the run it supersedes. Pull requests
-# cancel in flight; a push to main is allowed to finish, because that run is the
-# record the badge and the branch protection read.
+# Cancel superseded pull-request runs; let main finish.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -41,14 +38,12 @@ jobs:
         run: python -m ruff check src/ scripts/ tests/ apps/ waf/
 
       - name: Parse the mission-control UI
-        # pytest covers the API and asset paths, not the JS: a syntax error in
-        # the wall's own code ships a blank dashboard and CI never sees it.
+        # pytest does not parse the hand-written JS.
         run: |
           for f in apps/mission_control/static/js/*.js; do node --check "$f"; done
 
       - name: Set up Node 22
-        # Pinned to the version that produced the committed bundle, so the
-        # rebuild below hashes to the same filename it already has.
+        # Match the Node version that produced the committed bundle.
         uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -56,20 +51,13 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Rebuild the React wall and prove the committed bundle is current
-        # apps/mission_control/static/ carries the build output so the offline
-        # launch asks nothing of the host. That is also the only way a bundle
-        # can drift from its source unnoticed, so CI builds frontend/ and
-        # requires the shipped output to be byte-identical to what is in the
-        # tree. The hand-written css/ and js/ beside it are not emitted by the
-        # build, so they can only differ by an edit that never got committed.
+        # Rebuild and require the committed bundle to match its source.
         run: |
           (cd frontend && npm ci && npm run build)
           git diff --exit-code -- apps/mission_control/static
 
       - name: Emit the SBOM (CycloneDX 1.5, offline)
-        # Generated, not curated: the file lists what this environment actually
-        # installed, and the artifact is what a reviewer scans for known-bad
-        # versions. Deterministic output, so a diff means a dependency moved.
+        # List the versions actually installed.
         run: python scripts/checks/make_sbom.py --out sbom.cdx.json
 
       - name: Upload the SBOM

@@ -11,10 +11,8 @@ const n3 = (v: number | null | undefined) => (v == null ? " -" : Number(v).toFix
 const nPct = (v: number | null | undefined) =>
   (v == null ? " -" : `${(Number(v) * 100).toFixed(1)}%`);
 
-/* Ported from the shipped wall's loadQuality(): the table only scores channels
-   gated on precision/recall/F1 by class, and the three sidecars that are gated
-   on their own protocols (ROC-AUC, family holdout, synthetic plant) get their
-   real numbers underneath rather than being silently dropped. */
+// Score per-class channels in the table; sidecars report their own protocols
+// underneath.
 export default function QualityPanel() {
   const [ml, setMl] = useState<MlMetrics | null>(null);
 
@@ -49,10 +47,8 @@ export default function QualityPanel() {
   const disabled: string[] = [];
   for (const cls of Object.keys(win.per_class || {})) {
     const pc = win.per_class?.[cls] || {};
-    // threshold=null means the tuning slice could not reach the precision gate,
-    // so the class is rank-only (never alerts). Listing its 0.000 hold-out row
-    // would read as measured failure rather than a disabled channel; name it in
-    // the note instead of scoring it.
+    // Null threshold means rank-only, never alerts. Name it in the note rather
+    // than printing a misleading 0.000 row.
     if (pc.threshold == null) { disabled.push(cls); continue; }
     rows.push({ det: "ml.flowctx", cls, p: pc.precision, r: pc.recall,
       f: pc.f1, s: pc.support });

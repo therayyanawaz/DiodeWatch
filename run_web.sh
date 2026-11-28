@@ -1,14 +1,6 @@
 #!/usr/bin/env bash
-# ===========================================================================
-# DiodeWatch - mission-control web UI launcher (Linux / macOS / WSL / Git Bash)
-#
-#   bash run_web.sh                custom web dashboard on http://localhost:8530
-#   bash run_web.sh --port 9000    pick a port
-#
-# Starts the FastAPI server (apps/mission_control/server.py) which serves apps/mission_control/static and
-# streams the live rule-engine replay over WebSocket.
-# Stop with Ctrl-C.
-# ===========================================================================
+# Launch the mission-control web UI on http://localhost:8530.
+# Usage: bash run_web.sh [--port 9000]
 set -euo pipefail
 cd "$(dirname "$0")"
 

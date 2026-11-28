@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 
-/* One localStorage key ("sih-theme"), so a host keeps one theme across the wall
-   and its status board, and the pre-paint script in each page entry reads the
-   same value before the first frame. The button keeps id="themeToggle" because
-   the shared stylesheet swaps the sun and moon glyphs by that id rather than by
-   a class. */
+// One theme key shared with the pre-paint script. The id stays because the
+// stylesheet swaps the sun and moon glyphs by it.
 export default function ThemeToggle() {
   const [dark, setDark] = useState(() => {
     try {
@@ -19,7 +16,7 @@ export default function ThemeToggle() {
     try {
       localStorage.setItem("sih-theme", dark ? "dark" : "light");
     } catch {
-      /* private mode: the choice just does not persist */
+      /* private mode: the choice does not persist */
     }
   }, [dark]);
 

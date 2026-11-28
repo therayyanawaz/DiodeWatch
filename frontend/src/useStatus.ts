@@ -4,10 +4,7 @@ import type {
   Chain, ChainVerify, Diode, LiveMessage, MlMetrics, Snapshot, Source,
 } from "./types";
 
-/* Everything the board prints is polled or pushed: five endpoints on one 5 s
-   cadence, the same websocket the wall streams over, plus the one call a poll
-   cannot make, /api/chain/verify, which re-hashes the whole session on
-   demand. */
+// Poll interval for the status board.
 const REFRESH_MS = 5000;
 
 export type StatusState = {
@@ -40,8 +37,7 @@ export function useStatus() {
     patch({ verifying: true });
     api.chainVerify()
       .then((v) => patch({ verify: v, verifying: false }))
-      // A re-verify that never answered is a state the row has to name; it is
-      // not evidence that the chain broke.
+      // A failed request is not evidence that the chain broke.
       .catch(() => patch({ verify: { failed: true }, verifying: false }));
   }, [patch]);
 
@@ -51,7 +47,7 @@ export function useStatus() {
     const pull = <T,>(url: string, key: keyof StatusState) =>
       api.get<T>(url)
         .then((v) => patch({ [key]: v } as Partial<StatusState>))
-        // a failed poll is state, not an exception: the row reads OFFLINE
+        // A failed poll clears the value so the row reads OFFLINE.
         .catch(() => patch({ [key]: null } as Partial<StatusState>));
     void Promise.allSettled([
       api.get<{ ok: boolean }>("/api/health")
@@ -70,8 +66,7 @@ export function useStatus() {
     return () => window.clearInterval(id);
   }, [refresh]);
 
-  /* The session rows read the live wall over the same socket the dashboard
-     uses, so the board cannot report a session the wall is not running. */
+  // Session rows follow the wall's own socket.
   useEffect(() => {
     let ws: WebSocket | null = null;
     let timer = 0;

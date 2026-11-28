@@ -12,8 +12,7 @@ type Wall = {
   metrics: Metrics;
   alerts: Alert[];
   classStats: Record<string, ClassStat>;
-  /* capture-second -> alert count, owned by the server and replaced wholesale
-     on every push, so the timeline cannot drift into a partial history. */
+  // capture-second -> alert count, replaced wholesale on every push
   timeline: Record<string, number>;
   classNames: Record<string, string>;
   threatLevels: Record<string, string>;
@@ -36,7 +35,7 @@ const INITIAL: Wall = {
   params: { source: "demo", window_s: 10, tick_ms: 1000 },
 };
 
-/* The store hands alerts oldest-first; the feed shows newest-first. */
+// The store sends alerts oldest-first.
 const newestFirst = (list: Alert[]) => [...list].reverse();
 
 function mergeFresh(prev: Alert[], incoming: Alert[]): Alert[] {
@@ -104,10 +103,7 @@ export function useWall() {
             if (m.state !== "idle" && m.state !== "loading") {
               return { ...w, sessionState: m.state };
             }
-            /* A fresh session wipes the wall: leftover cards would otherwise
-               read as evidence from a capture that never ran. The naming
-               tables and the chosen window survive, because only the snapshot
-               carries the words and the per-window pushes never re-send them. */
+            // A fresh session clears the wall; keep the naming tables and params.
             return {
               ...INITIAL,
               connected: w.connected,
@@ -148,8 +144,7 @@ export function useWall() {
 
   const classLabel = useMemo(() => {
     const names = wall.classNames;
-    // src/alerts/schema.py CLASS_NAMES owns the words; this is display_class()'s
-    // own fallback for a class nobody named, not a fourth spelling of it.
+    // Fallback only; src/alerts/schema.py CLASS_NAMES owns the labels.
     return (tc: string | null | undefined) =>
       names[tc || ""] || (tc || "").toUpperCase().replace(/_/g, " ");
   }, [wall.classNames]);

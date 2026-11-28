@@ -35,8 +35,7 @@ export default function HeroCard({
     api.sources().then(setSources).catch(() => setSources([]));
   }, []);
 
-  // A snapshot arrives on (re)connect and carries the session the shared wall
-  // is actually running; the pickers must not keep offering a stale choice.
+  // Follow the shared session's params, including after a reconnect.
   useEffect(() => {
     setParams(defaults);
   }, [defaults.source, defaults.window_s, defaults.tick_ms]);
@@ -69,7 +68,6 @@ export default function HeroCard({
         <span>{levelWord(sev)}</span>
       </div>
       <div className="hero-sub">
-        {/* A threat count carries no direction: green-as-growth on alerts is a lie. */}
         <span className="delta">{fmt(metrics.alerts)} alerts</span>
         <span className="muted">· {fmt(kpi.flows)} flows evaluated</span>
       </div>

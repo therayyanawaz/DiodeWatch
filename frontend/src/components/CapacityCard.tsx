@@ -2,9 +2,7 @@ import { fmt } from "../format";
 import type { Kpi } from "../useEased";
 import Help from "./Help";
 
-/* The deployment rating, not a measurement: one owner for the figure, because
-   the gauge divides by it and the printed target has to come from the same
-   constant rather than from markup that can disagree with the bar. */
+// Deployment rating, used by both the gauge and the printed target.
 const CAP_TARGET = 10000;
 
 export default function CapacityCard({ k }: { k: Kpi }) {

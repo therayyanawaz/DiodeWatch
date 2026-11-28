@@ -6,7 +6,6 @@ import Help from "./Help";
 type Lvl = "on" | "warn" | "bad" | "off";
 type Svc = { lvl: Lvl; text: string; detail: string };
 
-/* session state → chip level + label */
 const SESSION_UI: Record<string, [Lvl, string]> = {
   idle: ["off", "IDLE"],
   loading: ["warn", "ACQUIRING"],
@@ -16,9 +15,7 @@ const SESSION_UI: Record<string, [Lvl, string]> = {
   error: ["bad", "FAULT"],
 };
 
-/* Chip level → summary bucket. Four levels render, three boxes count: a fault
-   ("bad") is a degraded service, not an absent one, otherwise a row could read
-   DEGRADED while the Degraded box stayed at zero. */
+// Four chip levels, three summary boxes. A fault counts as degraded, not off.
 const BUCKET: Record<Lvl, "on" | "degraded" | "off"> = {
   on: "on", warn: "degraded", bad: "degraded", off: "off",
 };
@@ -35,7 +32,6 @@ function ago(iso?: string | null): string | null {
 const base = (v: unknown) => (["", ".", ".."].includes(String(v || ""))
   ? " -" : String(v).split(/[\\/]/).pop());
 
-/* ── service evaluations: each row reads one live source ───────────── */
 function svcApi(st: StatusState): Svc {
   return st.apiOk
     ? { lvl: "on", text: "ONLINE", detail: `FastAPI · ${location.host}` }
@@ -84,8 +80,7 @@ function svcMl(st: StatusState): Svc {
     return {
       lvl: "on", text: "LOADED",
       detail: `channels: ${models.length ? models.join(" · ") : "beacon · dga"}` +
-        // the channel's whole-capture count, not a scoreboard: mid-replay the
-        // feed has released only part of it, so say what the number is
+        // Whole-capture count; the feed has released only part mid-replay.
         (total ? ` · ${fmt(total)} detections in this capture` : ""),
     };
   }
@@ -103,15 +98,12 @@ function svcDiode(st: StatusState): Svc {
       detail: "egress monitor not running, start: python -m src.diode.cli monitor",
     };
   }
-  // -1 is the "no POSIX uid" sentinel on Windows; never dress it up as a uid.
+  // -1 is the no-POSIX-uid sentinel on Windows.
   const uid = d.protected_uid;
   const who = uid == null || uid < 0 ? "no POSIX uid"
     : `uid ${uid}${d.protected_user ? ` (${d.protected_user})` : ""}`;
-  // The verdict is computed by /api/diode from heartbeat age, heartbeat
-  // monotonicity and whether byte accounting actually ran. Deriving it here
-  // instead would let a hand-written or stale status file look like a live
-  // guarantee, and this board is the one surface a judge is most likely to
-  // photograph.
+  // /api/diode owns the verdict; recomputing it here would let a stale status
+  // file look like a live guarantee.
   const p = d.proof || {};
   const detail = [
     `backend ${d.backend || "none"}`,
@@ -151,10 +143,8 @@ function svcChain(st: StatusState): Svc {
     `db ${base(c.db)}`];
   if (c.rejected) parts.push(`${fmt(c.rejected)} dropped by schema (never shown)`);
   if (c.ledger_error) parts.push(`ledger write failed: ${c.ledger_error}`);
-  // `anchored` = an append-only ledger mirrors every link OUTSIDE the db. A
-  // chain alone only proves its rows agree with each other: rewriting the
-  // history and rehashing it verifies green. Without the second artifact the
-  // honest word for "INTACT" is "self-consistent".
+  // A chain alone proves only internal consistency. An external ledger is what
+  // makes "INTACT" meaningful after a rewrite.
   const structural: Svc = c.anchored
     ? { lvl: "on", text: "INTACT · ANCHORED", detail: parts.join(" · ") }
     : {
@@ -162,9 +152,7 @@ function svcChain(st: StatusState): Svc {
         detail: `no append-only ledger beside ${base(c.db)}, a rewritten chain `
           + `would still verify · ${parts.join(" · ")}`,
       };
-  // Everything above is described from what the session appended, so it reads
-  // INTACT even if a row was edited underneath it. Only the RE-VERIFY action
-  // re-hashes every payload, and it is on demand because it walks the session.
+  // Chain data alone cannot detect an edited row; only RE-VERIFY re-hashes it.
   if (st.verifying) return { lvl: "warn", text: "RECOMPUTING…", detail: structural.detail };
   const v = st.verify;
   if (!v) return structural;
@@ -175,8 +163,8 @@ function svcChain(st: StatusState): Svc {
         + structural.detail,
     };
   }
-  if (v.db !== c.db) return structural;   // a reset began a new chain, and this
-  // proof describes the previous db
+  // A reset started a new chain; this proof describes the previous db.
+  if (v.db !== c.db) return structural;
   if (!v.ok) {
     return {
       lvl: "bad", text: "BREAK DETECTED",
@@ -227,8 +215,7 @@ function svcQuality(st: StatusState): Svc {
 type Row = { name: string; icon: string; fn: (st: StatusState) => Svc; action?: string };
 type Group = { title: string; help: string; rows: Row[] };
 
-/* one action on the whole board: the chain row's re-verify, because that is the
-   only claim a row cannot make from a poll */
+// RE-VERIFY is the only action a poll cannot perform.
 const GROUPS: Group[] = [
   {
     title: "Platform",

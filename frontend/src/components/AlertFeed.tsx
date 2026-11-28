@@ -3,9 +3,7 @@ import { fmt, fmtTime } from "../format";
 import type { Alert, ClassStat, Custody } from "../types";
 import Help from "./Help";
 
-/* Cards on screen. The wire carries the last FEED_CAP (400) alerts and the
-   session holds thousands, so the feed keeps the newest head of a newest-first
-   array and lets the oldest fall off the tail. */
+// The wire carries the newest FEED_CAP alerts; keep the DOM much smaller.
 const DOM_CAP = 80;
 
 const SEVERITIES = ["all", "critical", "high", "medium", "low"] as const;
@@ -85,9 +83,7 @@ export default function AlertFeed({
 
   const cust = custodyNote(custody);
   const active = sevFilter !== "all" || clsFilter !== "all" || needle !== "";
-  // The wire carries at most the newest cards and the DOM holds 80 of those;
-  // metrics know the session total, so a trimmed feed says "last N of M"
-  // instead of under-reporting it.
+  // Say "last N of M" when the DOM cap hides older cards.
   const label = onScreen.length < sessionTotal
     ? `last ${fmt(onScreen.length)} of ${fmt(sessionTotal)} alerts`
     : `${fmt(onScreen.length)} alerts`;

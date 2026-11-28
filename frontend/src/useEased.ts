@@ -1,15 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-/* One owner for the animated numbers, exactly like the shipped wall's single
-   state.kpi: the stat tiles, the capacity card and the hero all read the same
-   eased object, so "Sustained Capacity" can never print a different flow rate
-   from the benchmark bar beside it.
-
-   The wall eases instead of snapping, a number that jumps 0 → 11,556 in one
-   frame reads as a glitch, and it runs on setInterval rather than
-   requestAnimationFrame, because a rAF loop stops in a hidden or occluded
-   webview and the figures would freeze mid-glide. Same 50 ms tick, same 0.16
-   rate, same deadband. */
+// One eased object feeds every animated figure. setInterval keeps running when
+// the webview is hidden, unlike requestAnimationFrame.
 const TICK_MS = 50;
 const RATE = 0.16;
 

@@ -1,16 +1,7 @@
-# Hooks run the tools CI runs, from the pins CI uses. A hook that fetched its
-# own ruff version could agree with a contributor's machine and disagree with
-# the workflow on Linux, which is exactly how an EXE001 once reached main: it
-# cannot fire on Windows, because Windows has no exec bit to miss.
-#
-# Install once per clone:
+# Run the same tool versions as CI. Install with:
 #   pip install pre-commit
 #   pre-commit install --hook-type pre-push
-#
-# The guardrail is attached to pre-push rather than pre-commit on purpose: it
-# re-derives the suite size by collecting pytest, so it needs the venv and about
-# ten seconds. The figures it reconciles only move when tests or documented
-# numbers move, so paying that on every commit buys nothing.
+# The claim guardrail runs on pre-push because it collects the test suite.
 repos:
   - repo: local
     hooks:

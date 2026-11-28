@@ -1,20 +1,7 @@
 #!/usr/bin/env bash
-# =============================================================================
-# DiodeWatch, offline environment setup
-#
-#   bash setup/setup.sh              # online: pip installs from PyPI
-#   bash setup/setup.sh --offline    # air-gapped: install from setup/wheels/
-#   bash setup/setup.sh --check      # verify the env only (no changes)
-#
-# What it does, in order:
-#   1. find a usable system Python (3.11+ preferred, 3.10 tolerated)
-#   2. create/refresh the local .venv (no sudo, no system packages touched)
-#   3. install requirements.txt, offline from setup/wheels/ when asked, or
-#      when no network is reachable (auto-fallback)
-#   4. verify the toolchain imports and print a summary
-#
-# No step needs root. Nothing outside the repo directory is modified.
-# =============================================================================
+# Create the local virtualenv and install dependencies without root.
+# Usage: bash setup/setup.sh [--offline|--check]
+# With --offline, install from setup/wheels/ instead of PyPI.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +9,7 @@ VENV="$REPO/.venv"
 WHEELS="$REPO/setup/wheels"
 REQ="$REPO/requirements.txt"
 
-# --- Windows Git-Bash quirk: venv python is Scripts/python.exe, not bin/ -----
+# Windows venv path.
 IS_WINDOWS=0
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;;
