@@ -39,6 +39,10 @@ def main() -> int:
     ap.add_argument("--db", type=Path,
                     default=REPO / "data" / "demo_rehearsal.db")
     args = ap.parse_args()
+    if args.db.exists() and args.db.is_dir():
+        ap.error(f"--db must be a file path, not a directory: {args.db}")
+    if not args.db.parent.exists():
+        ap.error(f"database directory does not exist: {args.db.parent}")
 
     ok = True
     t_start = time.perf_counter()
