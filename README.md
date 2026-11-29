@@ -84,7 +84,7 @@ Useful variants:
 ```bash
 run_demo.bat --port 8510              # choose a port
 run_rehearsal.bat                     # headless pre-flight
-setup\setup.bat --offline             # install from setup\wheels\
+setup\setup.bat --offline            # install from setup\wheels\
 .venv\Scripts\python.exe -m pytest tests/ -q
 ```
 
@@ -101,7 +101,6 @@ For an air-gapped room, build the wheelhouse once on a networked machine:
 ```bash
 pip download -r requirements.txt -d setup/wheels --python-version 3.11 --only-binary=:all:
 ```
-
 Then run `setup\setup.bat --offline`, `run_rehearsal.bat`, and `run_demo.bat`. Disable Streamlit telemetry with `[browser] gatherUsageStats = false` in `~/.streamlit/config.toml`. The application makes no external calls.
 
 ## Documentation
@@ -121,6 +120,9 @@ Then run `setup\setup.bat --offline`, `run_rehearsal.bat`, and `run_demo.bat`. D
 | [`docs/models/`](docs/models/README.md) | Model cards and feature-order pin |
 | [`docs/status.md`](docs/status.md) | Current status and remaining work |
 | [`docs/competition/judge-brief.md`](docs/competition/judge-brief.md) | Competition brief and evidence framing |
+| [`docs/competition/readiness.md`](docs/competition/readiness.md) | Internal readiness audit |
+
+For an up-to-date view of what is verified, remaining, and planned, see the status page above.
 
 ## License
 
@@ -128,8 +130,7 @@ Proprietary, all rights reserved. Source is published for evaluation only. For c
 
 ## References
 
-Datasets are pinned by URL and SHA-256 in [`docs/datasets.md`](docs/datasets.md).
-
+- Datasets are pinned by URL and SHA-256 in [`docs/datasets.md`](docs/datasets.md).
 - CIC-IDS2017: Sharafaldin et al., *Toward Generating a New Intrusion Detection Dataset*, ICISSP 2018, [doi:10.5220/0006639801080116](https://doi.org/10.5220/0006639801080116).
 - CIC-DDoS2019: Sharafaldin et al., *Developing Realistic Distributed Denial of Service (DDoS) Attack Dataset and Taxonomy*, ICCST 2019, [doi:10.1109/CCST.2019.8888419](https://doi.org/10.1109/CCST.2019.8888419).
 - CSE-CIC-IDS2018: UNB Canadian Institute for Cybersecurity, [dataset page](https://www.unb.ca/cic/datasets/ids-2018.html).

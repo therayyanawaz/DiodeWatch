@@ -1,51 +1,35 @@
 # Status
 
-DiodeWatch 1.0.0 is the shipped detection stack: ingest, frozen 73-feature registry, rule and gated ML channels, tamper-evident alert evidence, STIX 2.1 / OCSF 1.10 exports, and both analyst surfaces. This page summarizes what is verified, what remains, and what is planned. The internal audit trail is [`docs/competition/readiness.md`](competition/readiness.md).
+This page is a brief, evidence-backed snapshot of the repository state.
 
-## Verified
+## Shipped and verified
 
-| Area | Evidence |
-|---|---|
-| Detection | Rule, window-ensemble, flow-context, DGA/tunnel, beacon, TLS/JA3 novelty, and triage channels with run records under [`evaluation/runs/`](evaluation/runs/) |
-| Quality gates | `scripts/checks/check_claims.py`, `check_calibration.py`, and `check_drift.py` reconcile documented metrics against committed artifacts |
-| Test suite | `python -m pytest tests/ -q`; corpus-gated cells skip locally when corpora are absent and run in `.github/workflows/integration.yml` |
-| Diode posture | Mode-aware panel reports enforced, monitor-only, or unavailable; the application makes no external calls |
-| Evidence chain | Alert digests are verifiable with `python -m src.alerts.attest --verify <file>` |
+- Pipeline, API, dashboard, wall, alerting, STIX export, WAF, drift, calibration, evaluation, and diode guard are present in the repository.
+- Full local suite with the project dev environment: 670 passed, 1 skipped, 488 warnings in 185.93s (2026-11-29, `C:/Users/tariqul/Documents/copy/.venv/Scripts/python.exe -m pytest tests/ -q`).
+- `python -m scripts.checks.check_claims` passes; the claim guard re-derives the canonical collected count (671 collected, 2026-11-28).
+- `python -m scripts.checks.check_calibration` and `python -m scripts.checks.check_drift` pass with the project dev environment.
+- CI (`.github/workflows/ci.yml`) runs lint, claim guard, calibration, drift, tests, secret scan, dependency audit, SBOM, and bundle checks on push/PR.
+- Corpus integration (`.github/workflows/integration.yml`) is separate and fetches corpus-backed datasets that the repository does not commit.
 
-## Remaining
+## Remaining evidence gaps
 
-These items are open. None has a committed date.
+- **P0-4 Rootless diode proof (OPEN, env-blocked).** Container `--network=none` self-test and Windows elevated `.bat` auto-rollback proof are not published from a clean evaluator host on this dev box. Linux enforce mode and monitor-only fallback are implemented and tested where privileges allow; see [docs/diode.md](diode.md).
+- **P1-5 Live-interface rehearsal (OPEN, env-blocked).** No veth-pair or mirror-interface rehearsal clip is recorded from this Windows dev box; see [docs/competition/readiness.md](competition/readiness.md).
+- **P1-4 Dual-UI convergence audit (IN PROGRESS).** Streamlit and wall read the same session store, but the first demo on a machine with no existing `data/alerts/live_session.db` still needs the documented chained-session caveat; see [docs/competition/readiness.md](competition/readiness.md).
 
-| Item | What is needed |
-|---|---|
-| Rootless diode proof | End-to-end proof that diode deny persists without root on the target Linux path |
-| Live-interface rehearsal | A full rehearsal on a real capture interface (Linux/veth or mirror), not only the synthetic demo pack |
-| Scan and slow-DoS recall | Port-sweep rule covers 15/27 CIC-IDS2017 PortScan units; slow-DoS recall remains limited by the held-connection shape assumption |
-| Wall browser authentication | The wall can require a bearer token, but the shipped browser does not send one; a reachable listener is open to anyone who can reach it |
-
-## Planned
-
-| Item | Notes |
-|---|---|
-| Startup config validation | Validate environment variables at startup; most are currently read at call sites |
-| Alert-store schema versioning | Record schema version and provide a migration path; tables are currently created if absent |
-| Triage daemon entry point | Triage currently ticks only while a dashboard session is open |
-
-## Deliberately out of scope
-
-- No in-app TLS, RBAC, or multi-tenancy. TLS terminates at the shipped nginx template; the app serves HTTP on loopback.
-- No public API documentation routes. `docs_url` and `redoc_url` remain off.
-- No CORS. The wall is same-origin by design.
-- No claim of container or process-level enforcement until rootless proof is closed.
-
-## Verify locally
+## Quick verification
 
 ```bash
-python -m pytest tests/ -q
+python -m ruff check src/ tests/
 python -m scripts.checks.check_claims
 python -m scripts.checks.check_calibration
 python -m scripts.checks.check_drift
-python -m src.alerts.attest --verify <file>
+python -m pytest tests/ -q
 ```
 
-CI: `.github/workflows/ci.yml` runs on every push. `.github/workflows/integration.yml` fetches corpora and requires corpus-gated cells to run.
+## References
+
+- [Competition readiness ledger](competition/readiness.md)
+- [Threat model](threat-model.md)
+- [Diode guard](diode.md)
+- [Evaluation](evaluation/README.md)
