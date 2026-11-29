@@ -2,7 +2,7 @@
 
 TLS/JA3 channel: an abuse.ch SSLBL watchlist plus an IsolationForest novelty
 model over five aggregate connection features. The watchlist is a lookup, not a
-statistical guess; the novelty model is the part that can generalize to a
+statistical estimate; the novelty model is the part that can generalize to a
 fingerprint the list does not contain.
 
 ## What it reads

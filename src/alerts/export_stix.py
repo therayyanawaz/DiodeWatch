@@ -209,7 +209,7 @@ def _describe(a: Alert) -> str:
 
 
 # Indicator.pattern is mandatory, but a rule window with no address or domain anywhere has nothing to name.
-# 0.0.0.0 (the unspecified address) is the honest placeholder: no consumer matches it to a host, and the evidence lives in the description instead of in an observable that was never seen.
+# 0.0.0.0 (the unspecified address) is the explicit placeholder: no consumer matches it to a host, and the evidence lives in the description instead of in an observable that was never seen.
 _SENTINEL_PATTERN = "[ipv4-addr:value = '0.0.0.0']"
 
 

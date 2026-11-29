@@ -79,7 +79,7 @@ METRIC_CLAIMS = [
     (("novelty layer", "f1"), "tls", "synthetic_plant_eval.novelty_only.f1"),
 ]
 
-# Scope contract: denominator -> the two facts that make its file honest.
+# Scope contract: denominator -> the two facts that make its file defensible.
 FP_DENOMINATORS = ("440,031", "440031", "2.03M")
 LAYER_QUALIFIER = re.compile(
     r"\b(ml channel|ml flow-context|flow-context channel|rule layer|"
@@ -385,7 +385,7 @@ def check_commands(root: Path, texts: list[tuple[str, str]]) -> list[dict]:
 
     def resolves(rel: str, target: str) -> bool:
         """A pointer is written relative to the repository root, or to the document that names it.
-        The second half was missing: every link in ``docs/pipeline.md`` was a ``file:///`` URL to one workstation, and the nearest honest repair (a document-relative path) resolved for a reader on GitHub and for nothing in this check."""
+        The second half was missing: every link in ``docs/pipeline.md`` was a ``file:///`` URL to one workstation, and the nearest defensible repair (a document-relative path) resolved for a reader on GitHub and for nothing in this check."""
         if (root / target).exists():
             return True
         return ((root / rel).parent / target).exists()

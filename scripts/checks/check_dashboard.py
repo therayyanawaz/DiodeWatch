@@ -7,7 +7,7 @@ The Streamlit UI is a thin layer over this pipeline; the acceptance criteria are
   2. replay of the demo capture fires all four rule signatures - ddos, slowdos, scan, exfil, with ZERO alerts on benign windows;
   3. performance counters populate (flows/sec, alerts/sec, p95 latency);
   4. alert→evidence→export chain works: STIX bundle validates, incident report renders, both from a session alert;
-  5. the diode status path the Diode Proof tab polls returns honest data;
+  5. the diode status path the Diode Proof tab polls returns measured data;
   6. apps/dashboard/app.py imports clean, declares the four tabs, and gates both Streamlit surfaces before session state or a status file is read.
 
     python scripts/checks/check_dashboard.py
@@ -123,7 +123,7 @@ def main() -> int:
         status = reader.read()
     check("diode status JSON available", status["available"])
     if status["available"]:
-        check("diode status honest",
+        check("diode status measured",
               status.get("mode") in ("enforced", "monitor-only")
               and "monitor_available" in status,
               f"mode={status.get('mode')} backend={status.get('backend')}")

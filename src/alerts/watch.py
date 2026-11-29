@@ -102,7 +102,7 @@ class ReplayStats:
 
     def summary(self) -> dict[str, float]:
         lat = sorted(self.eval_ms)
-        # per-window evaluation of n flows: per-flow latency = eval/n; the p95 over those is the honest "how long did a flow wait" proxy for batch evaluation (empty windows contribute nothing).
+        # per-window evaluation of n flows: per-flow latency = eval/n; the p95 over those is the documented "how long did a flow wait" proxy for batch evaluation (empty windows contribute nothing).
         per_flow = sorted(ms / n for ms, n in zip(self.eval_ms, self.window_flows)
                           if n > 0)
         span = max(self.windows * self.window_s, 1e-9)

@@ -307,7 +307,7 @@ def test_degrades_to_ring_buffer_on_bad_path(tmp_path, monkeypatch):
         # the feed keeps working
         live.absorb(_window(0, n=3))
         assert len(live.alerts) == 3
-        assert live.chain()["links"] == 0   # honest: no chain, not a fake
+        assert live.chain()["links"] == 0   # measured: no chain, not a fabricated value
     finally:
         live.close()
 

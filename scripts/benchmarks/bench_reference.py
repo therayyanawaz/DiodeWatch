@@ -1,6 +1,6 @@
 """Run a stock IDS over one capture and report what it cost to do it.
 
-The honest comparison to Suricata or Zeek is about the *shape* of the work, and that is what this measures:
+A defensible comparison with Suricata or Zeek concerns the *shape* of the work, which is what this measures:
 
   * how many alerts the tool raised on a capture the analyst has labels for,
   * how many CPU-seconds and wall-clock seconds it spent,

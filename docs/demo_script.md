@@ -1,8 +1,8 @@
 # Live demonstration script (3-5 minutes)
 
 Everything runs **offline** on this laptop: no cloud, no APIs, no internet.
-Pre-flight (once, before judges arrive): `python run.py cli` twice (two green
-`demo is GO` runs), then open the dashboard:
+Pre-flight (once, before judges arrive): run `python run.py cli` twice (two
+successful `demo is GO` runs), then open the dashboard:
 
     python run.py web
     # http://localhost:8501, keep the 🔴 Live tab selected, demo pcap source
@@ -17,7 +17,7 @@ numbers, one shared replay session, see `docs/dashboard.md`.)
 
 ## 0. The scenario (30 s, talk over the idle dashboard)
 
-> "This is an AI watchtower for a **unidirectional** network, the kind of
+> "This is a passive detection system for a **unidirectional** network, the type of
 > one-way link NTRO protects with **data diodes**. Traffic can only flow OUT
 > of the secure enclave, and nothing can flow back in. That keeps the
 > classified network safe, but it also blinds us: no active scanning, no
@@ -87,10 +87,10 @@ Switch to 🔒 Diode Proof.
 > same panel reads **MONITOR-ONLY** with `not observed` counters, because
 > Windows gives the monitor no `/proc/net` to read. It prints that instead of a
 > zero it did not measure, and that refusal is half the guarantee: a readout
-> that looks clean while blind would prove nothing. The watchtower can see
+> that looks clean while blind would prove nothing. The observer can see
 > everything and touch nothing."
 
-## 5. Close (30 s), the second story: C2 + DNS (optional, if time)
+## 5. Close (30 s): C2 and DNS scenario (optional, if time)
 
 > "One more scenario, live in the same dashboard. Under **Demo pack
 > (scenario)** pick *02 · C2 beaconing*: the beacon model fires on the

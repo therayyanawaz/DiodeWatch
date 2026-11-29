@@ -16,7 +16,7 @@ from .specs import ACTIVE_NAMES, FEATURES, describe
 
 
 def read_flows(path: Path, limit: int | None = None) -> pd.DataFrame:
-    """Load canonical flow NDJSON (streamed line-array to keep dtypes honest)."""
+    """Load canonical flow NDJSON (streamed line-array to keep dtypes consistent)."""
     import json
 
     recs: list[dict] = []

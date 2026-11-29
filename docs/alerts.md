@@ -18,7 +18,7 @@ consumes. `to_dict()` produces JSON-safe plain types:
 | `timestamp` | ISO-8601 UTC (detection time / window end) |
 | `flow_id`, `src_ip`, `dst_ip`, `src_port`, `dst_port`, `proto` | flow 5-tuple; best-effort, flow-level detectors (rules, ML on features) fill it, aggregate/window alerts may leave parts unset |
 | `threat_class` | `ddos` · `scan` · `exfil` · `slowdos`-family · `bot` · `beacon` · `dga` · `dns_tunnel` · `tls_anomaly` · `bruteforce` · `webattack` · `infiltration`, of these, `dns_tunnel` is a severity/ATT&CK mapping kept for a channel no detector ships yet; `slowdos` is a live rule class (`src/detectors/slowdos.py`), while the pinned ML classifier still folds it into `ddos` until its artifacts are retrained |
-| `severity` | **derived, never hand-set**: base from `SEVERITY_BY_CLASS` (exfil/webattack `critical`, most C2/DoS `high`, scan `medium`); a very confident alert (conf ≥ 0.9) escalates one notch; unknown classes stay `medium` without escalation |
+| `severity` | **derived, never hand-set**: base from `SEVERITY_BY_CLASS` (exfil/webattack `critical`, most C2/DoS `high`, scan `medium`); a high-confidence alert (conf ≥ 0.9) escalates one notch; unknown classes stay `medium` without escalation |
 | `confidence` | 0..1 (rules: fired-conditions fraction, coverage not probability; ML: raw score until the calibration policy is applied, then the calibrated probability, see [calibration.md](calibration.md)) |
 | `evidence[]` | `{condition, operator, observed, threshold, description, unit}`, observed **vs** threshold, human-auditable |
 | `detector` | module id, e.g. `ddos`, `ml.flowctx`, `ml.beacon` |
@@ -91,7 +91,7 @@ Emitted object types, all with deterministic `<type>--uuid5` ids and
   carried beside it, one object per distinct value, shared by every
   observation that saw it.
 
-Honest limitations: patterns are single-item equality patterns (no boolean
+Limitations: patterns are single-item equality patterns (no boolean
 composition); alerts with **no** observable (no IP/domain anywhere) fall back
 to a never-matching sentinel pattern and carry the full detail in the
 description, observed-data is omitted rather than fabricated. `confidence` is
@@ -170,10 +170,10 @@ Neither renderer opens the side table: a surface that wants the advisory trail
 asks `src.alerts.triage_store.join_verdicts` first, so a report prints the
 verdicts the pipeline recorded rather than only the ones that happen to be in
 this process's memory. The join returns copies, an alert the wall is still
-broadcasting must not change because somebody downloaded its report.
+broadcasting must not change because a user downloaded its report.
 
 Threat classes print through `schema.display_class`, the one table that names
-them for a reader (`Recon Scan`, `C2 Beacon`; a class nobody named keeps its
+them for a reader (`Recon Scan`, `C2 Beacon`; a class without a display name keeps its
 own words upper-cased, a blank one prints `UNCLASSIFIED`). The report used to
 pass the detector's identifier straight through, which is how the same alert
 was "Recon Scan" on both screens and "scan" on the page printed from it. Both
@@ -204,7 +204,7 @@ that leg is structural and uses no labels.
   duplicates (idempotent by stable `alert_id`);
 * **schema audit**: severity ∈ ladder, UUID alert_ids, evidence present on
   100% of the sample;
-* **quick queries**: `recent(20)` newest-first plus class/severity filters
+* **common queries**: `recent(20)` newest-first plus class/severity filters
   answer in milliseconds over the 50k-row store;
 * **STIX 2.1**: class-balanced bundle exports with clean structural
   validation;

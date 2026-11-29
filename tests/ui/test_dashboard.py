@@ -311,7 +311,7 @@ def test_chain_panel_names_its_anchor(tmp_path, monkeypatch,
 # the diode tab's own counters
 def test_diode_card_prints_no_zero_it_did_not_observe(
         tmp_path, monkeypatch, dashboard_local_demo):
-    """`_diode_card()` is the tab's second renderer of the same status file (`apps/dashboard/diode_panel.py` is the standalone one), and it used to print `Outbound connections 0` / `Violations 0` next to an honest `Outbound bytes not observed`: on a host with no kernel socket table those are an absent observer, not an absent egress, and the paragraph under them claimed the OS refuses the packets whatever the verdict said.
+    """`_diode_card()` is the tab's second renderer of the same status file (`apps/dashboard/diode_panel.py` is the standalone one), and it used to print `Outbound connections 0` / `Violations 0` next to a measured `Outbound bytes not observed`: on a host with no kernel socket table those are an absent observer, not an absent egress, and the paragraph under them claimed the OS refuses the packets whatever the verdict said.
     """
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest

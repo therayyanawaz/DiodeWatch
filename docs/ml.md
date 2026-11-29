@@ -22,14 +22,14 @@ python scripts/checks/check_ml.py train-windows train-beacon train-dga train-tls
 ```
 
 Input must be a FULL corpus day, not a subsampled slice, the window-context
-models are calibrated to the full-day aggregation horizon (see Honest
+models are calibrated to the full-day aggregation horizon (see Documented
 limitations). `check_ml.py engine` picks the full Wednesday parquet
 automatically.
 
 ## Two feature registries, do not confuse them
 
 The codebase has two different, deliberately separate feature lists, and the
-numbers `73` and `38` refer to different things:
+numbers `73` and `38` refer to different quantities:
 
 | | count | source of truth | what it is |
 |---|---|---|---|
@@ -113,7 +113,7 @@ print('declared', len(FEATURES), '| active', len(a), '| model', len(MODEL_FEATUR
    in-sample self-check (log + one negative-halved retry) and its own
    threshold tuned on a train-side slice (max F1 with precision >= 0.5
    preference). `infiltration` (29 flows corpus-wide) is excluded and
-   documented rather than trained dishonestly.
+   documented because the sample is too small for a valid training or evaluation split.
 2. **Beacons are pair-level candidates, not flows.** CTU-13's bidirectional
    NetFlow representation contains almost no classic periodic beacons: the
    bot C2 is bursty spam/DNS, and the strongly periodic pairs are Background
@@ -121,7 +121,7 @@ print('declared', len(FEATURES), '| active', len(a), '| model', len(MODEL_FEATUR
    >= 5 flows and >= 60 s span (a definition, not a learned parameter),
    (b) learns behavioral C2 features with interval periodicity (incl. jitter
    vs median-interval) among them, and (c) is gated on ROC-AUC, ranking
-   quality, rather than a single global threshold that cannot serve very
+   quality, rather than a single global threshold that cannot serve materially
    different scenarios.
 3. **DGA threshold is operational.** The decision threshold is picked on the
    known corpus (argencon + tunnels) for benign FPR <= 0.5%, not for precision
@@ -147,7 +147,7 @@ in evidence. `ml_engine` and `LiveEvidenceStore` apply it before writing; rules
 keep their coverage fraction and bypass it. On the pinned split, beacon precision
 rises 0.301 to 0.791 and DGA precision 0.99716 to 0.99767, while flowctx thresholds
 are already tighter than the gate. The scenario-holdout beacon result (3 alerts, 0
-true positives) is the honest warning that a random-split guarantee does not survive
+true positives) is the explicit warning that a random-split guarantee does not survive
 distribution shift. Artifact: [`evaluation/models/calibration.json`](evaluation/models/calibration.json).
 
 Feature drift is a separate gate that runs before calibration. The three shipped
@@ -161,7 +161,7 @@ and identity TLS bypass the gate. Artifact,
 thresholds and limitations: [drift.md](drift.md) and
 [`evaluation/runs/drift.json`](evaluation/runs/drift.json).
 
-## Honest limitations
+## Documented limitations
 
 - **The flowctx models are calibrated to a full-day aggregation horizon.**
   Per-flow columns like `src_flow_count` / `dst_src_port_count` are

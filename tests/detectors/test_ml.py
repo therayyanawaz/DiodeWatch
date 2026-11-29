@@ -1,7 +1,7 @@
 """ML-detector tests: supervised, beacon, DGA, TLS + ml_engine.
 
 Unit tests use tiny synthetic fixtures with known ground truth so they run in seconds.
-Slice-level regression tests run the REAL corpora when present (skipped otherwise): those are the honest end-to-end checks.
+Slice-level regression tests run the REAL corpora when present (skipped otherwise): those are the end-to-end checks.
 """
 from __future__ import annotations
 
@@ -666,7 +666,7 @@ def test_dga_demo_alert_is_lexical_not_tld_based():
     """`tld_suspicious` flags a TLD outside the benign prior.
     The pack's tunnel names end in .com/.net/.tk, all inside that prior, so the flag is 0 for every domain the DGA demo alerts on: the demo proves shape/entropy/bigram detection, never cheap-TLD detection.
     Measured on the pinned corpora the flag fires on ~11% of benign names and ~3% of argencon DGA names, so it is a negative indicator there, not a positive one.
-    The second half keeps the mechanism honest: the flag must still fire outside the prior.
+    The second half keeps the mechanism constrained: the flag must still fire outside the prior.
     """
     from src.alerts.pack import PACK_DIR, ensure_pack
 

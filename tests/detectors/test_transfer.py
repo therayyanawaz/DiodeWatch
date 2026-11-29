@@ -1,6 +1,6 @@
 """Transfer-evaluation harness tests (synthetic corpus, no downloads).
 
-Covers the P0-1 bench_transfer.py contract: deterministic selftest corpus in the CIC-DDoS2019 table shape, explicit label harmonization (unmapped labels reported, never merged), metrics math, PSI drift, pre-committed gates, and the honest fail-closed ML cell.
+Covers the P0-1 bench_transfer.py contract: deterministic selftest corpus in the CIC-DDoS2019 table shape, explicit label harmonization (unmapped labels reported, never merged), metrics math, PSI drift, pre-committed gates, and the measured fail-closed ML cell.
 """
 from __future__ import annotations
 
@@ -165,7 +165,7 @@ def test_evaluate_corpus_rules_cell_and_gates():
     assert checks and all(c["passes"] for c in checks)
 
 
-def test_ml_cell_fail_closed_or_honest():
+def test_ml_cell_fail_closed_or_measured():
     """With artifacts present the ML cell runs the real feature engine; the feature families the registry declares but the engine does not compute must be reported, never faked.
     Without artifacts the cell carries an explicit error, never silent junk scores."""
     df = bt.synth_ddos2019(n_benign=100, n_attack=100)

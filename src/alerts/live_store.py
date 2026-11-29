@@ -246,7 +246,7 @@ class LiveEvidenceStore:
         return self.drift_monitor.status()
 
     def chain(self) -> dict[str, Any]:
-        """Everything /api/chain and the Metrics tab need, honestly."""
+        """Everything /api/chain and the Metrics tab need, as measured."""
         if self.degraded:
             return {"available": False, "degraded": True,
                     "error": self.error, "links": 0, "head": None,

@@ -1,4 +1,4 @@
-"""The reference-IDS harness has to fail honestly when nothing is installed.
+"""The reference-IDS harness has to fail explicitly when nothing is installed.
 
 That is the property worth locking: a comparison script that prints a plausible row for a tool it never ran is worse than one that stops, because the row travels into a slide.
 The measurement half runs here against the demo capture, which needs no external tool.

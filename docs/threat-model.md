@@ -2,10 +2,10 @@
 
 DiodeWatch sits on the analysis side of a one-way link. This page states what it
 is defending, what it is not, and which parts of each boundary are actually
-implemented in this tree. It is written in STRIDE because that is the vocabulary a
-reviewer arrives with, and it is written honestly because a threat model that
-claims nothing is out of scope reads as a marketing page, and one that claims
-everything reads as a lie.
+implemented in this tree. It uses STRIDE because that is the vocabulary reviewers bring, and it records
+both implemented controls and explicit exclusions. A threat model that claims
+nothing is out of scope is not useful, and one that claims everything is not
+credible.
 
 ## The deployment being modelled
 
@@ -83,7 +83,7 @@ root on the analysis host.
 | Threat | How it lands | What this tree does | Residual risk |
 |---|---|---|---|
 | **Tampering** with stored alerts after the fact | Editing rows, deleting rows, re-ordering | Hash chain over every alert row; `verify_chain` names the first break; the ledger mirrors each head to an append-only file (`src/alerts/store.py`) | Chain and ledger live on the same host: root can rebuild both consistently. The chain proves in-place edits, not a wholesale rewrite |
-| **Repudiation** of the chain's head at a point in time | "That head never existed then" | `src/alerts/attest.py` exports a canonical digest and, with OpenSSL, an RFC 3161 request bound to a wall clock | Nothing contacts a TSA automatically, by design; a digest nobody timestamped proves only self-consistency |
+| **Repudiation** of the chain's head at a point in time | "That head never existed then" | `src/alerts/attest.py` exports a canonical digest and, with OpenSSL, an RFC 3161 request bound to a wall clock | Nothing contacts a TSA automatically, by design; a digest without a trusted timestamp proves only self-consistency |
 | **Information disclosure** in an incident pack | A pack shared with a third party carrying more than intended | `src/alerts/pack.py` builds a bundle with a manifest hash; contents are alerts and evidence, not captures | A pack is meant to leave the enclave. Treat one as a disclosure by definition and review it first |
 | **Spoofing** the pack's origin | A modified bundle presented as original | Deterministic manifest hash, `--verify` re-derives it | Signature, not identity: the hash proves the bytes are the ones packaged, not who packaged them |
 
@@ -98,11 +98,11 @@ compromised build step.
 | **Tampering** with a model artifact | A replaced `.joblib` | Cards record the digest of the shipped bytes and a test fails when they disagree (`docs/models/`) | `models/` is git-ignored: a locally trained artifact has no digest in the tree |
 | **Tampering** with the shipped UI | An edited bundle in the tree that no source produces | CI rebuilds the wall and requires the committed bytes to match (`git diff --exit-code` in `.github/workflows/ci.yml`) | The hand-written `static/js` and `static/css` are not build output; they are reviewed as source |
 | **Information disclosure** through an inventory | Not knowing what is installed | CycloneDX SBOM emitted on every build (`scripts/checks/make_sbom.py`) | The SBOM lists versions, not vulnerabilities; it is the input to a scanner, not the scanner |
-| **Repudiation** of provenance | "It was built from something else" | CI is the only path that produces a green tree, and it runs the full suite plus the guards | Commits are authored by accounts, which is attribution, not proof |
+| **Repudiation** of provenance | "It was built from something else" | CI is the only path that produces a passing tree, and it runs the full suite plus the guards | Commits are authored by accounts, which is attribution, not proof |
 
 ## Explicitly out of scope
 
-Named so nobody assumes coverage that does not exist:
+Named so that no coverage is assumed:
 
 * **Compromise of the analysis host by root.** Full control of the enclave means
   full control of the chain, the ledger and the models. Off-box timestamping is
@@ -127,8 +127,8 @@ The claims above are executable, which is what keeps them true:
 | Claim | Check |
 |---|---|
 | Every response carries the hardening headers | `tests/ui/test_wall_security.py` |
-| A token really stops `/api` without it | `tests/ui/test_wall_security.py` |
-| A token really stops the live socket too | `tests/ui/test_wall_security.py` |
+| A token blocks `/api` without it | `tests/ui/test_wall_security.py` |
+| A token blocks the live socket as well | `tests/ui/test_wall_security.py` |
 | A one-way bind refuses to start unauthenticated | `tests/ui/test_wall_security.py` |
 | A foreign Host, an oversized body and a request loop are refused | `tests/ui/test_wall_limits.py` |
 | The Streamlit surfaces lock without a secret, and anonymous mode is loopback-only | `tests/ui/test_dashboard_auth.py` |

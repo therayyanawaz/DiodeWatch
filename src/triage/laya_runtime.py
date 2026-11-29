@@ -87,7 +87,7 @@ class Answer:
     # shared
     probabilities: dict[str, float] | None = None
     confidence: float = 0.0          # 1 - normalized entropy of p
-    act_probability: float = 0.0     # act head P(answer honest)
+    act_probability: float = 0.0     # act head P(answer well-supported)
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {"type": self.type,
@@ -304,7 +304,7 @@ class Laya:
              execution_providers: list[str] | None = None,
              intra_op_threads: int | None = None) -> Laya:
         """Load the bundle from disk.
-        Raises LayaUnavailable with an honest reason when anything is missing (callers degrade to silent)."""
+        Raises LayaUnavailable with an explicit reason when anything is missing (callers degrade to silent)."""
         d = Path(model_dir)
         missing = [f for f in BUNDLE_FILES if not (d / f).exists()]
         if missing:

@@ -2,7 +2,7 @@
 
 <h1>DiodeWatch</h1>
 
-<h3>See what leaves. Never reach back.</h3>
+<h3>Observe what leaves. Prove the boundary.</h3>
 
 **Passive, evidence-first threat detection for one-way networks.**
 
@@ -24,40 +24,40 @@
 
 DiodeWatch is a passive detection system for the traffic that leaves a protected network through a **data diode**. It watches one direction, builds a defensible evidence trail, and never asks for a return channel.
 
-It is not a firewall, not an inline blocker, and not a decryption appliance. It is the observer on the far side of the boundary: the thing that tells you **what left, when, from whom, and why it matters** — after the network has already made bidirectional control impossible.
+It is not a firewall, not an inline blocker, and not a decryption appliance. It observes the far side of the boundary and records **what left, when, from whom, and why it matters** after bidirectional control has been made impossible.
 
 > [!IMPORTANT]
 > **The diode removes the return path. It does not remove the adversary.**
-> A worm can cross on a single packet. A misconfigured exporter can lie. A model can be confident and wrong. DiodeWatch is built around those facts: passive by construction, gated by measured precision, and explicit about what it cannot prove.
+> A worm can cross in a single packet. A misconfigured exporter can report false data. A model can be confident and wrong. DiodeWatch is built around those facts: passive by construction, gated by measured precision, and explicit about what it cannot prove.
 
-## Find your way
+## Start here
 
-| I want to… | Start here |
+| Goal | Entry point |
 |---|---|
 | See it running in five minutes | [Quick start](#quick-start) |
 | Understand the architecture | [System map](#system-map) |
-| Check the detection claims | [Detection stack](#detection-stack) · [Results](#results-that-survive-scrutiny) |
+| Check the detection claims | [Detection stack](#detection-stack) · [Measured results](#measured-results) |
 | Know what is still missing | [Status page](docs/status.md) · [Open gaps](docs/status.md#open-gaps) |
 | Operate it offline | [Deployment](#deployment) · [Air-gapped install](#air-gapped-install) |
 | Read the evidence model | [Alerts](docs/alerts.md) · [OCSF](docs/ocsf.md) · [Threat model](docs/threat-model.md) |
 | Judge the project | [Judge brief](docs/competition/judge-brief.md) · [Evaluation](docs/evaluation/README.md) |
 
-## The 60-second version
+## At a glance
 
-| The blind spot | The DiodeWatch move | The artifact |
+| Problem | DiodeWatch approach | Evidence |
 |---|---|---|
-| A one-way link gives you packets, not sessions, probes, or second chances. | Reconstruct canonical flows, then score them with rules and gated ML that never need to call back. | 47-field flow contract · [pipeline](docs/pipeline.md) |
+| A one-way link provides packets, not sessions, probes, or retries. | Reconstruct canonical flows, then score them with rules and gated ML that never need to call back. | 47-field flow contract · [pipeline](docs/pipeline.md) |
 | An analyst cannot act on a score with no provenance. | Every alert carries the observed value, the threshold, the model or rule, and a stable identity. | [Alert schema](docs/alerts.md) |
-| A detection demo dies the moment the corpus changes. | Publish the transfer failure, the incident-recall gap, and the platform boundary next to the wins. | [Status](docs/status.md) · [Transfer](docs/evaluation/transfer.md) |
-| An “offline” tool often phones home for models, fonts, or telemetry. | Ship the demo pack, pinned models, wheelhouse path, and offline checks. | [Deployment](docs/deployment.md) |
+| A detection result can fail when the corpus changes. | Publish the transfer failure, the incident-recall gap, and the platform boundary alongside the measured results. | [Status](docs/status.md) · [Transfer](docs/evaluation/transfer.md) |
+| An offline tool may still request remote models, fonts, or telemetry. | Ship the demo pack, pinned models, wheelhouse path, and offline checks. | [Deployment](docs/deployment.md) |
 
-### What it refuses to do
+### Deliberate exclusions
 
 - **No inline blocking.** The protected network is not ours to control, and a false positive must not become an outage.
 - **No active probing.** There is no return path to probe; inventing one would break the premise.
 - **No payload decryption.** Metadata and flow behavior are enough for the claims made here.
 - **No silent model.** A channel that misses its precision gate disables itself and says why.
-- **No unqualified green board.** A number without its corpus, layer, and denominator is decoration.
+- **No unqualified positive status.** A number without its corpus, layer, and denominator is not evidence.
 
 ## System map
 
@@ -102,9 +102,9 @@ Rules are deterministic, auditable, and cheap enough to run on every window. The
 
 ### The ML contract
 
-ML channels are additive, not authoritative. Each has a precision gate, a calibration policy, and a drift check. `ml.flowctx` fails closed when the distribution moves; `ml.tls` reports `novelty_available: false` rather than alerting on a degenerate baseline. The system prefers an honest abstention to a confident fiction.
+ML channels are additive, not authoritative. Each has a precision gate, a calibration policy, and a drift check. `ml.flowctx` fails closed when the distribution moves; `ml.tls` reports `novelty_available: false` rather than alerting on a degenerate baseline. The system prefers a documented abstention to an unsupported alert.
 
-## Results that survive scrutiny
+## Measured results
 
 | Claim | Measured result | Scope |
 |---|---|---|
@@ -113,14 +113,14 @@ ML channels are additive, not authoritative. Each has a precision gate, a calibr
 | **Benign-flow FPR** | **0.00242971** (5,523 / 2,273,108) · **0.00044804** (51 / 113,828) | Rule layer, named denominators; gates at 0.02 |
 | **Ingest-to-alert p95** | **11.81 s** at 5,000 flows/s · **12.68 s** at 10,000 flows/s | Includes 10 s window fill, queue wait, and frame assembly |
 | **Validated scale** | **5** corpora · **50** files · **109,643,423** flows | CIC-IDS2017, CIC-DDoS2019, CIC-IDS2018, UNSW-NB15, CTU-13 |
-| **Cross-corpus ML** | **0.005954** macro F1 on CIC-DDoS2019; zero recall on untrained DDoS and slow-DoS | `ml.flowctx`, out-of-corpus prefix; the failure is the finding |
+| **Cross-corpus ML** | **0.005954** macro F1 on CIC-DDoS2019; zero recall on untrained DDoS and slow-DoS | `ml.flowctx`, out-of-corpus prefix; the transfer failure is reported explicitly |
 
 $$\text{FPR} = \frac{\text{FP}}{\text{FP} + \text{TN}}$$
 
 > [!NOTE]
 > The rule layer's full-register FPR is not the system's false-positive rate. The ML channels have their own operating points, and their own failures. Every row above names the layer it measures.
 
-**The honest headline:** the rule layer is strong on the corpora it was calibrated against, the ML layer does not transfer, and incident recall is materially lower than flow recall. The status page publishes all three side by side. See [transfer](docs/evaluation/transfer.md) and [max-scale evaluation](docs/evaluation/runs/max_scale.md).
+**Principal finding:** the rule layer performs strongly on the corpora against which it was calibrated, the ML layer does not transfer, and incident recall is materially lower than flow recall. The status page publishes all three side by side. See [transfer](docs/evaluation/transfer.md) and [max-scale evaluation](docs/evaluation/runs/max_scale.md).
 
 ### Throughput ladder
 
@@ -132,7 +132,7 @@ $$\text{FPR} = \frac{\text{FP}}{\text{FP} + \text{TN}}$$
 | 7,500 | 75,000 | 1,838 ms | 1,926 ms | 5.4× |
 | **10,000** | **100,000** | **2,397 ms** | **2,563 ms** | **4.2×** |
 
-At 50,000 flows/s the pipeline is in **overload**, not in a bigger green cell: the bounded queue saturates, achieved ingress falls to 23,880 flows/s, and p95 rises to 39.92 s. The queue drops nothing; it applies backpressure. That result is published too.
+At 50,000 flows/s the pipeline is in **overload**, not in a higher-capacity state: the bounded queue saturates, achieved ingress falls to 23,880 flows/s, and p95 rises to 39.92 s. The queue drops nothing; it applies backpressure. That result is published too.
 
 ## Quick start
 
@@ -257,14 +257,14 @@ The repository treats claims as code. A number that cannot be re-derived fails t
 | Gate | Command | What it catches |
 |---|---|---|
 | Lint | `python -m ruff check src/ tests/` | Dead imports, style regressions, obvious defects. |
-| Claims | `python -m scripts.checks.check_claims` | Banned phrasing, metric drift, unscoped denominators, stale counts, dead commands, wrong repository URL. |
+| Claims | `python -m scripts.checks.check_claims` | Banned phrasing, metric drift, unscoped denominators, stale counts, invalid commands, and incorrect repository URLs. |
 | Calibration | `python -m scripts.checks.check_calibration` | Threshold-policy floors and before/after consistency. |
 | Drift | `python -m scripts.checks.check_drift` | PSI threshold, null maximum, and alarm behavior. |
 | Links | `python -m pytest tests/test_docs_links.py -q` | Every relative Markdown link resolves in the committed tree. |
 | Tests | `python -m pytest tests/ -q` | Behavior, coverage floor, UI and API contracts. |
 | Rehearsal | `python -m scripts.checks.rehearse_demo` | The launcher's own pre-flight, not a hand-written happy path. |
 
-**Current public count: 671 collected tests.** The local development environment reports one skip; CI reports three because corpus-backed tests skip when the fetched corpora are absent. The claim guard reconciles the published count with pytest collection, so a stale number fails the build.
+**Current public count: 671 collected tests.** On this Windows development host, 667 pass and four skip: three require corpora that the repository does not commit, and one checks POSIX file modes. CI fetches those corpora and runs the POSIX check. The claim guard reconciles the published count with pytest collection, so a stale number fails the build.
 
 ## Deployment
 
@@ -332,7 +332,7 @@ No. The TLS channel uses metadata and JA3 fingerprints against a pinned watchlis
 <details>
 <summary><strong>Why is the cross-corpus ML number so low?</strong></summary>
 
-Because flow-context features learn corpus-specific aggregates. On CIC-DDoS2019, a corpus the shipped model never trained on, macro F1 is 0.005954 and recall on DDoS and slow-DoS is zero. That is a transfer failure, not a rounding error. The rule layer and the gated channels are the honest system; the ML number is published to prevent a stronger claim.
+Because flow-context features learn corpus-specific aggregates. On CIC-DDoS2019, a corpus the shipped model never trained on, macro F1 is 0.005954 and recall on DDoS and slow-DoS is zero. That is a transfer failure, not a rounding error. The rule layer and the gated channels form the production system; the ML result is published to prevent a stronger claim.
 </details>
 
 <details>
@@ -357,6 +357,7 @@ DiodeWatch/
 ├── frontend/              React wall source and built assets
 ├── scripts/               Benchmarks, checks, generators, fetch and experiment tools
 ├── setup/                 Windows/Linux setup and offline wheelhouse
+├── waf/                   Separate ModSecurity v3 grading harness
 ├── src/
 │   ├── alerts/            Schema, store, chain, calibration, drift, exports, packs
 │   ├── detectors/         Rules, windows, ML channels, scoring engine
@@ -365,9 +366,23 @@ DiodeWatch/
 │   ├── ingest/            PCAP, table, NetFlow, TLS metadata, unify
 │   └── triage/            Laya runtime, questions, worker
 ├── tests/                 Behavior, contracts, claim guard, UI and deploy checks
-├── models/                Pinned runtime artifacts (restored when absent)
+├── data/                  Generated captures, replay state and logs (ignored by Git)
+├── models/                Runtime model copies, restored from pinned artifacts (ignored)
 └── results/               Generated evaluation outputs (ignored by Git)
 ```
+
+### What ships, and what a run creates
+
+The tracked tree is source and proof, not a snapshot of someone's test run.
+
+| Shipped in Git | Created locally and ignored |
+|---|---|
+| Application source, launcher, setup, CI, the test suite, and the WAF harness | `data/`: generated pcaps, replay databases, logs, and exports |
+| Demo generators and the pinned evaluation artifacts under `docs/evaluation/` | `models/`: runtime copies restored from those pins |
+| Documentation, screenshots, and the measured result files the docs cite | `results/`: benchmark and evaluation output |
+| Check scripts and their fixtures | `.venv/`, caches, coverage, and test summaries |
+
+The tests, WAF harness, and demo generators are intentional: they are the reproducible verification path and CI uses them. Individual test output, ad-hoc probes, and generated demo artifacts are not tracked. A Git clone or archive therefore contains no replay database, logs, generated capture, copied model, or test summary; `python run.py web` and `python run.py cli` recreate the demo state, and tests write to temporary directories or the ignored `data/` tree.
 
 ## Documentation
 
@@ -379,7 +394,7 @@ DiodeWatch/
 | [ML](docs/ml.md) | Training, gates, calibration, drift, and transfer protocol. |
 | [Alerts](docs/alerts.md) | Schema, stable identity, store, chain, and exports. |
 | [OCSF](docs/ocsf.md) | OCSF 1.10 Detection Finding mapping. |
-| [Diode](docs/diode.md) | Enforcement, monitor-only fallback, and honest limitations. |
+| [Diode](docs/diode.md) | Enforcement, monitor-only fallback, and documented limitations. |
 | [Threat model](docs/threat-model.md) | Trust assumptions and non-goals. |
 | [Benchmarks](docs/benchmarks.md) | Throughput, accuracy, methodology, and caveats. |
 | [Evaluation](docs/evaluation/README.md) | Provenance and cross-corpus results. |
@@ -388,7 +403,7 @@ DiodeWatch/
 | [Deployment](docs/deployment.md) | nginx, systemd, state paths, and offline install. |
 | [Datasets](docs/datasets.md) | Five corpora, pinned URLs, and SHA-256. |
 | [Status](docs/status.md) | Verified, scoped, open, and planned — with the full roadmap. |
-| [Judge brief](docs/competition/judge-brief.md) | Five-minute narrative and failure drills. |
+| [Judge brief](docs/competition/judge-brief.md) | Five-minute briefing and failure drills. |
 | [Readiness](docs/competition/readiness.md) | Internal readiness audit and environment-blocked items. |
 
 ## Contributing and security
@@ -407,7 +422,7 @@ For a vulnerability, use the private advisory flow in [SECURITY.md](SECURITY.md)
 - UNSW-NB15: Moustafa and Slay, MilCIS 2015, [doi:10.1109/MilCIS.2015.7348942](https://doi.org/10.1109/MilCIS.2015.7348942).
 - DGA corpus: Catania et al., CACIC 2018, [doi:10.1007/978-3-030-20787-8_23](https://doi.org/10.1007/978-3-030-20787-8_23); Cisco Umbrella top-1M; abuse.ch JA3 feed.
 - Methods: LightGBM (Ke et al., NeurIPS 2017), Isolation Forest (Liu et al., ICDM 2008), scikit-learn (Pedregosa et al., JMLR 2011), NumPy (Harris et al., Nature 2020), pandas (McKinney, 2010).
-- Standards: MITRE ATT&CK, STIX 2.1, OCSF 1.10, and JA3.[^1]
+- Standards: MITRE ATT&CK, STIX 2.1, OCSF 1.10, and JA3.
 
 ---
 
@@ -421,4 +436,3 @@ For a vulnerability, use the private advisory flow in [SECURITY.md](SECURITY.md)
 
 </div>
 
-[^1]: TAXII 2.1 is named in the standards literature, but DiodeWatch does not ship a TAXII server. The status page keeps that distinction explicit.

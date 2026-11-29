@@ -114,7 +114,7 @@ def train_tls() -> dict:
 def _synthetic_ssl_baseline() -> object:
     """Benign-shaped TLS client workload for the novelty baseline.
 
-    HONESTY NOTE: this lab has no Zeek and no pcap of real TLS sessions, so the novelty channel is fit on a generated benign-shaped workload and the evaluation is the labelled synthetic-plant experiment.
+    VALIDATION NOTE: this lab has no Zeek and no pcap of real TLS sessions, so the novelty channel is fit on a generated benign-shaped workload and the evaluation is the labelled synthetic-plant experiment.
     The watchlist channel, by contrast, is fully real (97 pinned abuse.ch hashes).
     """
     import numpy as np

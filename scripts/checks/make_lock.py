@@ -69,7 +69,7 @@ def _get_json(url: str) -> dict[str, Any]:
 def _hashes(name: str, version: str) -> list[str]:
     """Every SHA256 the index publishes for one release, or [] when it cannot say.
 
-    An empty list is the honest answer for a version the index does not serve;
+    An empty list is the correct answer for a version the index does not serve;
     inventing a digest would turn a missing pin into a false one."""
     try:
         doc = _get_json(f"https://pypi.org/pypi/{name}/{version}/json")

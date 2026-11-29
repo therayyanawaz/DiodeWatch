@@ -31,7 +31,7 @@ MODEL_FEATURES_CTX = (MODEL_FEATURES
                       + [f"wdst_{c}" for c in DST_CTX]
                       + [f"wsrc_{c}" for c in SRC_CTX])
 
-# classes trained as one-vs-rest binaries (infiltration: 29 flows corpus-wide, far too few to train or evaluate honestly -> excluded, see caveats)
+# classes trained as one-vs-rest binaries (infiltration: 29 flows corpus-wide, far too few for a valid training or evaluation split -> excluded, see caveats)
 THREAT_CLASSES = ["ddos", "scan", "bruteforce", "webattack", "bot"]
 
 NEG_CAP = 300_000          # min total negatives per binary fit
@@ -445,7 +445,7 @@ def train_windows(flows_parquets: list[str | Path],
         auc = (round(float(roc_auc_score(is_pos.astype(int), tp_by[cls])), 4)
                if is_pos.any() and (~is_pos).any() else None)
         if pred_pos is None:
-            # alerting disabled on the tuning slice: threshold-free ranking quality is still reported, alert metrics honestly read zero
+            # alerting disabled on the tuning slice: threshold-free ranking quality is still reported, while alert metrics are correctly zero
             per_class[cls].update({
                 "precision": 0.0, "recall": 0.0, "f1": 0.0,
                 "support": int(is_pos.sum()), "false_positives": 0,
@@ -587,7 +587,7 @@ def train_windows(flows_parquets: list[str | Path],
              "sklearn mechanisms; same code learns scan at 0.99 on a 400k "
              "subsample), binary objective is stable at all tested scales"),
             ("infiltration excluded from the ensemble: 29 flows corpus-wide "
-             "cannot be trained or evaluated honestly"),
+             "cannot support a valid training or evaluation split"),
             ("protocol A shares window context across neighbouring flows "
              "(mild leakage); protocol B (LOSO) is the strict cross-day "
              "number for ddos: the ROC-AUC transfers (0.92-0.997) while "

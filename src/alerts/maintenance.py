@@ -101,7 +101,7 @@ def vacuum_db(db_path: str | Path) -> dict[str, Any]:
 def prune_families(directory: str | Path, stem: str, keep: int = 8) -> dict[str, Any]:
     """Delete whole backups beyond the newest `keep`, never live files.
 
-    A backup unit is one db plus its ledger and journal. Counting dbs rather than stamps keeps `keep` honest when several land in the same second.
+    A backup unit is one db plus its ledger and journal. Counting dbs rather than stamps keeps `keep` accurate when several land in the same second.
     """
     directory = Path(directory)
     keep = max(1, int(keep))

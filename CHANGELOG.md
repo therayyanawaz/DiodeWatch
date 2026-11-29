@@ -247,7 +247,7 @@ All notable changes to DiodeWatch are documented here.
   counts and CIC-IDS2017 FPR in the entry below: 85 alerts with exact precision
   80/85 = 0.941176, 5 benign-only, slow-DoS recall 28/46, and benign FPR
   5,453/2,273,108 = 0.00239892. DDoS flow and CIC-DDoS2019 cells are unchanged.
-  The ten added slow windows paint 94 more benign flows but create no new
+  The ten added slow windows mark 94 more benign flows but create no new
   benign-only alert.
 - The full-corpus record is republished with the corrected denominators: all
   four pre-committed gates pass (CIC-IDS2017 F1 0.989026 / FPR 0.00235757,
@@ -348,7 +348,7 @@ CI run.
 
 ### Added
 - The wall's new client begins: a Vite + TypeScript build with a typed API
-  client, the wall/status/theme hooks, the topbar and clock, the hero session
+  client, the wall/status/theme hooks, the topbar and clock, the primary session
   controls, the detectors grid, the class tiles and the alert feed.
 - The judge brief.
 

@@ -381,7 +381,7 @@ def test_the_wall_rebuild_lands_the_order_the_live_path_drew():
 
 def test_the_wall_ships_one_clock_formatter():
     """`scripts/checks/check_timefmt.mjs` runs against `dom.js` on a non-UTC CI host, and its whole argument is that the wall renders one clock, not two.
-    A client that carried its own copy of the same helpers would leave the check proving one file honest while a second, unverified one was on screen, and the naive-UTC rule that took a bug to write is exactly the rule a later edit breaks in one copy only.
+    A client that carried its own copy of the same helpers would leave the check proving one file consistent while a second, unverified one was on screen, and the naive-UTC rule that took a bug to write is exactly the rule a later edit breaks in one copy only.
     So `dom.js` owns the formatters, the client imports it across the boundary, and no component file may re-declare one.
     """
     import re

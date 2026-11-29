@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exit check: the calibration artifact is internally consistent and honest.
+"""Exit check: the calibration artifact is internally consistent and correctly scoped.
 
     python scripts/checks/check_calibration.py
 

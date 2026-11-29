@@ -166,9 +166,9 @@ URI that normalises above the root, so rule 100110's `403` is never reached)
 and `atk-trace` with `405` (nginx does not proxy TRACE, so rule 100130 is not
 what stops it). Measured p50/p95 latency was 16/47 ms.
 
-Two things this exposed that the shadow validator cannot see:
+Two findings this exposed that the shadow validator cannot see:
 
-- Rule 100130 and the traversal branch of 100110 are effectively dead in this
+- Rule 100130 and the traversal branch of 100110 are unused in this
   stack, nginx answers first. They still hold for other front ends.
 - The ruleset sets no `SecAuditEngine`/`SecAuditLog`, so there is no audit
   trail naming which rule fired; attribution had to come from the armed vs

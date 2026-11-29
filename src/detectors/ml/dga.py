@@ -1,7 +1,7 @@
 """Lexical DGA and DNS-tunnel classifier for domain names.
 
 Scores length, entropy, character mix, TLD shape, and bigrams learned from benign names only.
-Family-holdout CV keeps the reported numbers honest."""
+Family-holdout CV prevents leakage in the reported numbers."""
 from __future__ import annotations
 
 import hashlib
@@ -221,7 +221,7 @@ def _fold_of(family: str) -> int:
 
 
 def _domain_fold(domain: str) -> int:
-    """Deterministic benign-domain fold so benigns also get honest OOF scores."""
+    """Deterministic benign-domain fold so benigns also receive out-of-fold scores."""
     return int(hashlib.md5(str(domain).encode()).hexdigest(), 16) % 2
 
 
@@ -346,7 +346,7 @@ def train_dga(model_dir: str | Path = "models",
         clf = lgb.LGBMClassifier(**DGA_LGBM)
         clf.fit(Xtr, ytr)
 
-        # honest OOF scores for every held-out row (incl. umbrella + tunnels)
+        # out-of-fold scores for every held-out row (incl. umbrella + tunnels)
         for k in ("argencon", "tunnels", "umbrella"):
             if not len(te_idx[k]):
                 continue

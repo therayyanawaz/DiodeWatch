@@ -20,8 +20,8 @@ _SPEC.loader.exec_module(cc)
 BEACON = {"roc_auc_macro": 0.9184}
 ROW = "| beacon (C2 periodicity) | leave-one-scenario-out, CTU-13 " \
       "| ROC-AUC (macro) | **{}** |"
-# a file that quotes the benign denominator honestly: layer named, 5 stated
-HONEST_FP = "The ML engine measured 1 FP in 440,031 benign flows; the rule " \
+# a file that scopes the benign denominator correctly: layer named, 5 stated
+SCOPED_FP = "The ML engine measured 1 FP in 440,031 benign flows; the rule " \
             "layer fires 5 benign-only alerts on the full CIC-IDS2017 " \
             "register.\n"
 SLOGAN_FP = "Measured 1 FP in 440,031 benign flows.\n"
@@ -155,7 +155,7 @@ def test_bare_fp_slogan_is_rejected(tmp_path):
 
 
 def test_scoped_fp_claim_is_accepted(tmp_path):
-    root = tree(tmp_path, {"README.md": HONEST_FP})
+    root = tree(tmp_path, {"README.md": SCOPED_FP})
     assert cc.scan(root)["findings"] == []
 
 
@@ -302,7 +302,7 @@ def test_origin_slug_reads_the_live_checkout():
 
 # CLI
 def test_main_exit_codes(tmp_path):
-    clean = tree(tmp_path, {"README.md": HONEST_FP}, {"beacon": BEACON})
+    clean = tree(tmp_path, {"README.md": SCOPED_FP}, {"beacon": BEACON})
     dirty = tree(tmp_path / "d", {"README.md":
                                   "SHAP value + zero false positives\n"})
     assert cc.main(["--quiet", "--root", str(clean)]) == 0
