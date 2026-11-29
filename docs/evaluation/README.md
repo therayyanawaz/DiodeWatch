@@ -54,7 +54,7 @@ already detected are now true positives instead of false positives.
 
 Every flow cell is a projection of an alert, not the alert itself. An alert is
 scoped to one entity and one 10-second window, and the last matching alert
-wins; it no longer paints a whole capture file. A window can still contain
+takes precedence; it no longer marks a whole capture file. A window can still contain
 benign flows of the same entity, so flow-level FPR is not alert-level FPR.
 
 The full-corpus rules cells also carry raw alert counts. An alert is
@@ -86,7 +86,7 @@ tested; nothing in this tree now depends on the withdrawn bytes.
 
 ## The full-corpus pass (2026-11-27)
 
-[`max_scale.md`](runs/max_scale.md) is a different kind of record: not a phase,
+[`max_scale.md`](runs/max_scale.md) is a different category of record: not a phase,
 but every pinned file of all five corpora scored at its full row count, 50 files
 and 109,643,423 flows. The rule layer streams each file in 250,000-flow chunks;
 the ML channel scores the first 200,000 contiguous flows of each file, because
@@ -117,7 +117,7 @@ pass to 102. The 20 KB/s floor below 250 flows/s then removed the last
 busy-server claim, and the reply-aware port gate removed 26 multi-port fan-in
 or high-port sweeps,
 leaving 5 benign-only alerts out of 75 before the slow-DoS work. All 27 DDoS
-false bursts are gone; DDoS flow recall is unchanged at 0.979339 and precision
+false bursts have been removed; DDoS flow recall is unchanged at 0.979339 and precision
 rose from 0.94683 to 0.998907.
 Raising the slow-request ceiling and keeping strong first windows then added ten
 attack-side slow alerts, taking the pass from 75 to 85 without a new benign-only

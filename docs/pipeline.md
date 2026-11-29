@@ -15,7 +15,7 @@ its own, so you can jump to the one you are touching.
 
 ---
 
-## The 60-second version
+## At a glance
 
 Something crosses a network link that only goes one way. DiodeWatch reads a copy
 of that traffic, groups the individual packets into conversations (called
@@ -29,7 +29,7 @@ question about them:
    conversations first, so it answers with a probability instead of a yes/no.
 
 When either one says something looks like an attack, DiodeWatch writes an
-**alert**. An alert is not just a notification. It is a sealed piece of evidence:
+**alert**. An alert is not merely a notification. It is a sealed piece of evidence:
 what fired, the observed value, the threshold, the time window, the attacker and
 victim addresses, and a MITRE ATT&CK label. Alerts go into a SQLite database
 that is chained with hashes so a changed record is detectable, and they show up
@@ -40,7 +40,7 @@ ingest.
 Running beside all of this, a small component proves that DiodeWatch itself has
 sent **zero packets back** into the network it watches. That proof is on the
 screen too, and if the machine cannot observe it, the screen says so instead of
-showing a fake zero.
+showing a fabricated zero.
 
 ---
 
@@ -93,7 +93,7 @@ flowchart LR
 
 | Layer | Job in one sentence | Code |
 |---|---|---|
-| **1 · Ingest & Diode Guard** | Turn whatever arrived into one honest flow record per conversation, and prove nothing left | [src/ingest/](../src/ingest), [src/diode/](../src/diode) |
+| **1 · Ingest & Diode Guard** | Turn whatever arrived into one canonical flow record per conversation, and prove nothing left | [src/ingest/](../src/ingest), [src/diode/](../src/diode) |
 | **2 · Feature Engine** | Measure each flow into a fixed set of numbers that never changes between runs | [src/features/](../src/features) |
 | **3 · Detection Engines** | Ask rule questions and model questions, and disable any channel that fails its quality gate | [src/detectors/](../src/detectors) |
 | **4 · Alerts & Evidence** | Wrap every detection in auditable evidence, store it tamper-evidently, export it | [src/alerts/](../src/alerts) |
@@ -118,7 +118,7 @@ an air-gapped room, `setup\setup.bat --offline` installs from `setup\wheels\`
 instead of the internet, and `setup.sh` falls back to that wheelhouse by itself
 when there is no network.
 
-Then `python run.py web` does four things in order, and each one is worth
+Then `python run.py web` performs four steps in order, and each one is worth
 knowing because it explains a behaviour you will otherwise see on screen:
 
 1. It verifies `.venv` with the same core-import check setup uses, and repairs
@@ -159,7 +159,7 @@ one at a time and three decisions happen per packet:
 1. **Is it IP at all?** The reader looks for an IPv4 or IPv6 layer, takes the
    protocol number, and pulls TCP or UDP ports and TCP flag bits if present. A
    packet with no IP layer is skipped, but counted, so the summary line can
-   honestly report `packets=… ip=… skipped=…`.
+   report exactly `packets=… ip=… skipped=…`.
 2. **Which conversation does it belong to?** The flow key is built by sorting the
    two endpoints
    ([`_endpoint_key`](../src/ingest/pcap_reader.py#L68)).
@@ -169,8 +169,8 @@ one at a time and three decisions happen per packet:
    behind most of the detections later on.
 3. **Is it forward or backward traffic?** If the packet's source matches the flow's
    recorded source, it counts into `fwd_pkts`/`fwd_bytes`; otherwise into
-   `bwd_pkts`/`bwd_bytes`. "Forward" is simply *the direction the first packet
-   went*, which is why the reply channel is "backward".
+   `bwd_pkts`/`bwd_bytes`. "Forward" is *the direction the first packet went*,
+   which is why the reply channel is "backward".
 
 A flow **closes** when it has been silent for `flow_timeout` seconds (120 by
 default, matching CICFlowMeter's own semantics). If the same 5-tuple comes back to
@@ -200,7 +200,7 @@ NDJSON, one flow per line, with exactly the same keys every time.
 [src/ingest/flow_reader.py](../src/ingest/flow_reader.py),
 [src/ingest/unify.py](../src/ingest/unify.py)
 
-Real published captures are messy in a specific way: the same field appears as
+Real published captures are inconsistent in a specific way: the same field appears as
 `Destination Port`, `" Destination Port"` (leading space), `Dst Port`, or
 `Total Length of Fwd Packets` versus `Total Length of Fwd Packet`. Some mirrors
 store an IP address as a giant decimal integer. Timestamps appear in several
@@ -273,7 +273,7 @@ drift. Today: **73 active** columns and 6 more *declared but not yet emitted*.
 | iat | 14 | inter-arrival time in microseconds: mean, spread, extremes over the whole flow and separately over each direction |
 | pktlen | 12 | per-packet size in bytes: min, max, mean, standard deviation over the whole flow and separately over each direction |
 
-The 26 `iat`/`pktlen` columns are a different kind of citizen from the rest: the
+The 26 `iat`/`pktlen` columns are handled differently from the rest: the
 ingest stage already holds the per-packet clock and per-packet sizes, so it folds
 them into the record itself (Welford accumulators, one pass, no packet list kept)
 and the engine passes them through unchanged rather than recomputing them from
@@ -310,14 +310,14 @@ has low port entropy. A scanner hitting 300 random ports has high port entropy. 
 human-readable domain like `github.com` has low character entropy; a
 machine-generated one like `x7kq2pw9z.net` has high.
 
-The declared-future entries are honest placeholders in the feature registry, not
+The declared-future entries are explicit placeholders in the feature registry, not
 columns emitted by the 73-feature builder. The four DNS and TLS ones name what
 the 73-feature registry *would* consume if it had Zeek `dns.log` and `ssl.log`
 (domain length and entropy, NXDOMAIN rate, JA3/JA3S fingerprints), and
 `active_idle_*` stayed future on evidence: measured against the pinned CIC slice,
 the burst floor that separates an active period from an idle one is 5,000,002 µs,
 but the aggregation on top of it reproduces only 98.13% of the published columns,
-so this project refuses to emit a column whose name would mean two different things
+so this project refuses to emit a column whose name would denote two different quantities
 depending on who computed it. They are excluded from `ACTIVE_NAMES`, so no model
 ever sees a column that does not exist.
 
@@ -363,10 +363,10 @@ Three quiet correctness details here:
   so a window summary can never quietly be built on a fraction of the data.
 * CIC's sentinel `Flow Duration == -1` means "unknown" and is excluded from
   duration statistics instead of being averaged in as a negative number.
-* Labels roll up so an attack label wins over `BENIGN` in a mixed window, but a
+* Labels roll up so an attack label takes precedence over `BENIGN` in a mixed window, but a
   window with **no labels at all** stays `None`. A pcap replay is unlabelled, and
   "we have no ground truth" is recorded as such rather than being talked into
-  "BENIGN". That distinction is what keeps evaluation numbers honest.
+  "BENIGN". That distinction keeps evaluation numbers defensible.
 
 ---
 
@@ -405,7 +405,7 @@ that did not. A reader can therefore never mistake a rule score for a calibrated
 model score.
 
 Every threshold above was calibrated against a named corpus, and each module's
-docstring carries the honest state on that corpus rather than the best case. The
+docstring records the measured state on that corpus rather than the best case. The
 DDoS docstring, for example, records that benign traffic on that corpus reaches
 210.9 flows/s and 77 benign windows cross the 50 flows/s line (74 of them against
 one destination), and it explicitly retracts an earlier claim that did not
@@ -441,8 +441,8 @@ attack traffic well. A single 40-packet HTTP flow is identical whether or not th
 host is mid-flood. The context ("this destination is receiving 900 flows/s from
 340 sources") is the discriminative signal.
 
-Why **one-vs-rest binaries** instead of one multiclass model, which is the kind of
-decision that normally gets hand-waved: at full production scale (2.26M training
+Why **one-vs-rest binaries** instead of one multiclass model, a choice that is
+often asserted without justification: at full production scale (2.26M training
 rows) the 7-class LightGBM fit silently collapsed in this environment. In-sample
 recall was 0.97 for ddos but 0.00 for scan, through either scikit-learn weighting
 mechanism, while identical code learned scan at 0.99 on a 400k subsample. Binary
@@ -605,7 +605,7 @@ fields:
   lets a judge see "728.4 flows/s to 192.168.10.3, threshold 50/s" without any
   further tooling.
 
-Four things are derived automatically in `__post_init__`, so no detector can set
+Four values are derived automatically in `__post_init__`, so no detector can set
 them inconsistently:
 
 1. **MITRE ATT&CK tags.** `ATTACK_MAP` turns the threat class into a technique and a
@@ -664,7 +664,7 @@ chain_hash   = SHA256(prev_hash || payload_hash)
 Recomputing the chain in `rowid` order verifies it. Editing or deleting any row
 breaks every link after it, and the verifier names the first break.
 
-An honest limit is stated in the code rather than left to the reader: the database
+A documented limitation is stated in the code rather than left to the reader: the database
 alone is only tamper-evident against someone who cannot write it. With write access,
 a forged history can be re-hashed link by link. So each new head is also appended to
 a second file beside the database ([`ledger_path()`](../src/alerts/store.py#L141)).
@@ -745,7 +745,7 @@ wait. This is a flow-ingest-to-alert clock. It still excludes packet capture and
 the exporter's capture-to-flow assembly, so it is not NIC-to-alert.
 
 **Streamlit dashboard** ([apps/dashboard/app.py](../apps/dashboard/app.py),
-port 8501) is four tabs following one storyline: **Live** (pick a capture, replay it
+port 8501) has four tabs following one workflow: **Live** (pick a capture, replay it
 window by window, watch alerts arrive with flows/s and p95 latency), **Evidence**
 (click a row, see the whole envelope), **Metrics** (held-out per-class precision,
 recall, F1 and the live counters), **Diode Proof** (the guard's live status).
@@ -786,9 +786,9 @@ offline in seconds
 | `06_exfil_ratio` | 28:1 asymmetric upload, under the bulk bar | rule layer |
 
 Scenarios 2 and 3 are the interesting ones for a demonstration: they show a channel
-firing that the rule layer would never catch, and they do it honestly. The pack's
+firing that the rule layer would never catch, and they do so through the production path. The pack's
 sidecar alerts are produced by the same loaders, models and thresholds as
-`python -m src.detectors.ml_engine`, and the story line names which owner computes
+`python -m src.detectors.ml_engine`, and the on-screen labels name which owner computes
 each on-screen number.
 
 ---
@@ -915,8 +915,8 @@ enforced mode the kernel drops its packets so `outbound_bytes` stays at zero: th
 monitor both proves the guarantee and catches the attempts, which is a strictly
 stronger claim than either alone.
 
-The honest bit is the deepest part of the design. The status JSON is written by the
-very host whose innocence it attests, so it is an **allegation**, not evidence.
+The key integrity property is the deepest part of the design. The status JSON is written by the
+same host whose innocence it attests, so it is an **allegation**, not evidence.
 `assess()` is the single place that decides what a user interface may claim from it,
 and every surface (the FastAPI backend, both dashboards, both JS clients) renders
 that verdict instead of re-deriving its own. The verdicts are named:
@@ -927,7 +927,7 @@ On a non-Linux host there is no `/proc/net`, so the monitor still writes a statu
 file, with `monitor_available: false` and a reason. The dashboard then shows an amber
 MONITOR-ONLY banner and empty counters that say why they are empty. A fabricated zero
 is the failure mode this whole module is designed against, and the screenshot in the
-README is deliberately of a degraded host, not a green one.
+README is deliberately of a degraded host, not a passing one.
 
 ---
 
@@ -1004,9 +1004,9 @@ before the alert existed.
 
 ---
 
-## 6. How the project stops itself from lying
+## 6. How the project enforces evidentiary accuracy
 
-This is a real subsystem, not a value statement, and it is the reason the numbers in
+This is a functional subsystem, not a statement of intent, and it is the reason the numbers in
 [benchmarks.md](benchmarks.md) can be quoted at all.
 
 `scripts/checks/check_claims.py` fails CI if a judge-facing document over-claims. It
@@ -1027,7 +1027,7 @@ scans README, `docs/**/*.md`, the web UI and the Streamlit UI against six contra
    windows of that corpus; [rules.md](rules.md#acceptance-reality) carries that count,
    and it is why rule and ML numbers are reported separately.
 4. **Suite-size contract.** Any documented "N collected" must equal what
-   `pytest --collect-only` actually finds here. A hand-kept count had gone stale by
+   `pytest --collect-only` actually finds here. A hand-kept count had become stale by
    more than 160 tests and nothing noticed.
 5. **Command contract.** Every documented module invocation and every documented
    script path must resolve to a file that exists, including repo-relative `.py`
@@ -1089,7 +1089,7 @@ matching works", not "it finds real malware". The novelty channel genuinely scor
 no published metric; it is not quoted as a result.
 Full-day false-positive behaviour is scoped in [benchmarks.md](benchmarks.md) and
 [evaluation/transfer.md](evaluation/transfer.md), and the transfer ledger states
-plainly that the ML flow-context channel reports recall 0.0 on corpora it was not
+directly that the ML flow-context channel reports recall 0.0 on corpora it was not
 trained for, publishes PSI drift as the reason, and fails closed instead of guessing.
 
 **PSI** (Population Stability Index) is a drift measure: it compares the distribution
@@ -1146,7 +1146,7 @@ python -m src.diode.cli verify                   # confirm the kernel has them l
 python -m src.diode.cli monitor --enforce        # background monitor loop
 python -m src.diode.cli status                   # one-shot monitor snapshot
 
-# The truth machinery
+# The evidence audit
 python -m scripts.checks.check_claims
 python   scripts/checks/check_thresholds.py
 python   scripts/benchmarks/bench_throughput.py
@@ -1222,7 +1222,7 @@ analyst dashboard, `python run.py web --ui wall` for the mission-control wall,
 
 ## 12. What this project does not do
 
-Stated plainly, because the boundary is part of the design:
+Stated directly, because the boundary is part of the design:
 
 * It does not respond. No blocking, no resets, no inline mitigation. The link has no
   return path, so any design assuming one is wrong here.

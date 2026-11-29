@@ -155,8 +155,8 @@ def build_packets() -> list:
              bulk exfiltration (10.20.0.9, 86-88 s, window [80,90)
              fires slowdos + exfil together)
     Attacks target different entities, so per-entity window aggregates
-    keep their exact firing shapes; only the timeline gets honest -
-    two threats landing in the same window, like a real incident.
+    keep their exact firing shapes; only the timeline reflects the scenario:
+    two threats landing in the same window, as in a real incident.
     """
     pkts: list = []
     t = BASE_TS

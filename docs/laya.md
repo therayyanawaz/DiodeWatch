@@ -23,8 +23,8 @@ fetcher `scripts/fetch/fetch_laya.py`; the reference ports it follows are
 | `corroborate` | noul | Does the evidence genuinely support the assigned class? | calibrated P(true) |
 
 Every answer carries `confidence` (1 - normalized entropy) and
-`act_probability` (the act head's P(answer honest), Laya's own calibrated
-self-check trained with RLCD).
+`act_probability` (the act head's calibrated probability that an answer is
+well-supported, Laya's own self-check trained with RLCD).
 
 The **state** passed to the model is the alert envelope an analyst would
 read: threat class, confidence, severity, detector, 5-tuple, and every
@@ -56,17 +56,17 @@ python scripts/checks/check_laya.py --infer  # + real triage (needs models/laya-
 The bundle (~1.7 GB fp32) lands in `models/laya-onnx/` (git-ignored,
 SHA256s printed at fetch). `huggingface_hub` is used **only** by the fetcher;
 at inference the runtime touches nothing but disk and CPU. Missing runtime or
-bundle = the channel degrades loudly (`LayaUnavailable` with the fix in the
-message), never silently.
+bundle causes an explicit failure (`LayaUnavailable` with the fix in the
+message), never silent degradation.
 
-## Honest operating envelope
+## Operating envelope
 
 * **Not in the flow-rate path.** Triage is post-detection over finished
   alerts; the 5,000 flows/s window loop never calls it.
 * **Latency is hardware-bound and reported, not promised.** The 424M-param
   encoder costs **seconds per alert on a typical laptop CPU**, measured
   **~7 s/alert** on the dev box (8-core x86, fp32 CPU EP). `status().avg_ms`
-  reports the local truth after warm-up; do not assume another machine's
+  reports the local measurement after warm-up; do not assume another machine's
   number. The operating pattern is bounded triage: newest-first over the
   current alert set (`--limit`), not blanket scoring of every alert.
 * **fp32 only, measured.** int8 dynamic quantization was evaluated and
@@ -171,7 +171,7 @@ The join is a copy, not a mutation, and it attaches both halves of what the
 worker produces (`.triage` plus the `triage.disposition` evidence row derived
 from it). Neither end creates the database: a surface with no chained session
 to write into records nothing, so there is no file holding verdicts for
-detections nobody persisted.
+detections that were not persisted.
 
 ## Future work (documented, not built)
 

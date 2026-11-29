@@ -306,7 +306,7 @@ def train_tls(ssl_frames: list[pd.DataFrame],
         "baseline_flag_rate_on_real_eval": round(base_flag_rate, 5),
         "synthetic_plant_eval": {
             "note": ("planted = watchlisted-JA3 clients with malware-ish shapes "
-                     "injected into the held-out slice; honest synthetic "
+                     "injected into the held-out slice; synthetic "
                      "evaluation, not real-data performance"),
             **combined,
             # reported per channel so a dead layer can never be credited for a metric the other channel produced on its own

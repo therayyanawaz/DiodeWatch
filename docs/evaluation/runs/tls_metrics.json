@@ -8,7 +8,7 @@
   "novelty_available": false,
   "baseline_flag_rate_on_real_eval": 0.0,
   "synthetic_plant_eval": {
-    "note": "planted = watchlisted-JA3 clients with malware-ish shapes injected into the held-out slice; honest synthetic evaluation, not real-data performance",
+    "note": "planted = watchlisted-JA3 clients with malware-ish shapes injected into the held-out slice; synthetic evaluation, not real-data performance",
     "precision": 1.0,
     "recall": 1.0,
     "f1": 1.0,

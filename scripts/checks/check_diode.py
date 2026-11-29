@@ -9,7 +9,7 @@ Two acceptance paths, chosen automatically:
    * mid-attempt, the egress monitor reports the attempt as a violation while `outbound_bytes` stays 0 (the kernel drops the packets);
    * the nft drop counter increments - kernel-level proof of denial.
 
-2. **Monitor-only (no root / no firewall tooling / non-Linux)** - graceful degradation: the monitor runs, writes an honest status JSON, and the script reports enforcement as unavailable with the reason.
+2. **Monitor-only (no root / no firewall tooling / non-Linux)** - graceful degradation: the monitor runs, writes a status JSON that reports what was measured, and the script reports enforcement as unavailable with the reason.
   This is the nodal-centre fallback path and it must work, not error.
 
 Exit code 0 = acceptance criteria met (or correctly degraded).
@@ -220,14 +220,14 @@ def check_monitor_only(status_file: Path) -> bool:
     print(f"  proof      : {verdict['verdict']} ({verdict['proof']})")
     for why in verdict["reasons"]:
         print(f"               - {why}")
-    # The contract on a host with no observer is *honest degradation*, not compliance: a status that claims clean while nothing was measured fails.
+    # The contract on a host with no observer is *measured degradation*, not compliance: a status that claims clean while nothing was measured fails.
     if verdict["proof"] == "fail":
         print("  [FAIL] outbound traffic observed")
         return False
     if st.get("compliant") and not verdict["observed"]:
         print("  [FAIL] status reports compliance the monitor never observed")
         return False
-    print("  status json: schema valid, degradation honest [ok]")
+    print("  status json: schema valid, degradation measured [ok]")
     print("  [note] this host cannot observe egress at all, the run below "
           "proves the degradation contract ONLY, not zero outbound traffic")
     return True

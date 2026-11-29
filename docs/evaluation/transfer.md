@@ -84,7 +84,7 @@ incident recall are not pre-committed gates; they are reported beside the
 gated flow metrics so a pass cannot hide a detector that fires on benign
 windows or misses small incidents.
 
-## Honest limitations
+## Documented limitations
 
 1. **The shipped artifact set is the CIC-IDS2017 one, and it is pinned.** The flow-context model behind every ML cell is the 2,326,265-byte artifact in `docs/evaluation/models/`, rebuilt on scikit-learn 1.9.0 on 2026-11-27. Its 2,264,599 training rows are the 80% split of the 2,830,743-flow CIC-IDS2017 register, which is what makes that corpus in-sample and nothing else. The retrained phase was withdrawn with its unpinned bytes, so no published number now depends on a model that cannot be loaded.
 2. **IDS2018 ML DDoS recall is 0.34% at 3.288e-05 benign FPR** for the flowctx channel (no identity columns → 0 training windows), measured on 1.78M prefix flows. The old 0.56% at 17% figure is withdrawn with the label correction. The supervised reference was part of the withdrawn retrained phase; its in-sample table is not published here.
@@ -92,7 +92,7 @@ windows or misses small incidents.
 4. **The CIC-IDS2017 benign denominator is real traffic.** The Thursday-Morning WebAttacks file carries 288,602 all-null padding rows (a doubled header in the original export). They are dropped and counted, so the 2,830,743-flow total and the 2,273,108 benign flows are real rows, not padding.
 5. **LOSO threshold-transfer gap, disclosed:** the two leave-one-day-out ddos folds measure AUC 0.9205 (Friday) and 0.9971 (Wednesday), but the fixed training threshold yields recall 0.0 on both held-out days. The oracle operating points are F1 0.9024 and 0.9834. The pooled in-sample result must never be quoted as cross-day generalization; the fold counts are in `window_metrics.json`.
 6. Mirror row caps (2^20/day) and the Infilteration official misspelling are export artifacts, documented here.
-7. CTU-13 scenarios 45-50 were attempted for beacon expansion but the source server delivers ~100 KB/s (hours per file); the beacon model remains LOSO-validated on scenarios 42/43/51/52/53 and was **not retrained**, its metrics are unchanged and still honest.
+7. CTU-13 scenarios 45-50 were attempted for beacon expansion but the source server delivers ~100 KB/s (hours per file); the beacon model remains LOSO-validated on scenarios 42/43/51/52/53 and was **not retrained**, its metrics are unchanged and still valid.
 8. **Alert-level scoring exposes misses the flow gates hide.** On CIC-DDoS2019 flow recall is 0.99788 but incident recall is 0.1184, because a few large floods carry most of the volume. On CIC-IDS2017 exact alert precision is 0.927083 and 5 of 96 alerts are benign-only; slow-DoS recall is 33/46 and canonical scan recall is 15/222 (15/27 PortScan; 195 Patator/web units folded in). The pre-committed gates cover only DDoS and benign FPR; passing them is not evidence that the rule layer covers every class.
 
 ## Reproduce

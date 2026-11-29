@@ -10,7 +10,7 @@ A classified network crosses a hardware **data diode**: monitoring data can leav
 
 ## Why detection, not prevention
 
-The diode makes return traffic **physically impossible**, and the problem statement explicitly excludes inline blocking, active probing and live source queries. The only honest control we can offer is detection with auditable proof that we never violated the one-way boundary, so we audit that boundary live rather than merely asserting it.
+The diode makes return traffic **physically impossible**, and the problem statement explicitly excludes inline blocking, active probing and live source queries. The only defensible control is detection with auditable proof that the one-way boundary was never violated, so that boundary is audited continuously rather than merely asserted.
 
 ## Architecture, five one-way layers behind the diode
 
@@ -47,7 +47,7 @@ NetFlow with neither flow channel, so those cells are reported not evaluable rat
 ML artifact is the shipped CIC-IDS2017 model: it is in-sample there and calls
 0 of 3.36M CIC-DDoS2019 attack flows DDoS, 0.34% of IDS2018 DDoS flows and
 0.13% of UNSW DoS flows. It fails closed under drift (PSI 1.0-14.4), which is
-honest but is not cross-corpus detection. After the LOIC label correction the
+defensible within its training scope but is not cross-corpus detection. After the LOIC label correction the
 IDS2018 flow-context FPR is 3.3e-05, not the archived 17%. Slow-DoS and scan
 rule recall are zero in the full pass. Encrypted malware is classified from
 metadata only, with no payload decryption. On Windows the kernel egress path

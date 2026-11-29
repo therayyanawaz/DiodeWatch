@@ -16,8 +16,7 @@ evidence list means. Rules therefore bypass this policy unchanged.
 
 An ML alert carries a **model score**. The score ranks well but it is not the
 frequency with which an alert of that score is correct, and the shipped thresholds
-were chosen for recall or FPR, not for probability. The policy makes it honest in
-two steps:
+were chosen for recall or FPR, not for probability. The policy applies it in two steps:
 
 1. **Isotonic calibration** fits a monotone map from raw score to the observed
    correctness frequency on a labelled fit split. The map is stored as knots;
@@ -102,13 +101,13 @@ Flowctx overall: 54,192 alerts at precision 0.999945 before and after. Its exist
 thresholds are already stricter than the conformal gate at `alpha = 0.01`, so no
 flowctx alert abstains on this split. The calibration still changes the confidence
 and improves Brier for ddos, bruteforce and webattack; scan and bot are already at
-the ceiling. Reporting "no alert change" is the honest outcome, not a reason to
+the ceiling. Reporting "no alert change" is the correct outcome, not a reason to
 loosen the gate.
 
 Beacon is where the policy earns its place: precision rises from 0.301 to 0.791 and
 ECE falls from 0.0132 to 0.0016, at the cost of recall 0.195 to 0.070. DGA keeps
 precision and loses 1.8 points of recall; its ECE improves from 0.180 to 0.147.
-These are trade-offs, not free wins.
+These are trade-offs, not unqualified improvements.
 
 ## What these numbers do not show
 

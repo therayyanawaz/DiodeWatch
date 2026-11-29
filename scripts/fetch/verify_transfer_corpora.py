@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Verify every transfer corpus: rows, columns, labels, identity fields.
 
-Writes data/raw/corpus_ledger.json (the honest ledger) and prints a table.
+Writes data/raw/corpus_ledger.json (the verified ledger) and prints a table.
 """
 from __future__ import annotations
 

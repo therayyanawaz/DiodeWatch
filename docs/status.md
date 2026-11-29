@@ -22,12 +22,12 @@
 |---|---|---|
 | ✅ **Verified** | Reproduced from a committed artifact, a check, or a test on the recorded host. | The artifact exists; the command exits 0. |
 | 🟡 **Scoped** | True only for the named corpus, platform, threshold, or privilege level. | The qualifier is printed next to the number. |
-| 🟠 **Open** | Implemented in part, but the proof is missing or environment-blocked. | No completed artifact; no green claim. |
+| 🟠 **Open** | Implemented in part, but the proof is missing or environment-blocked. | No completed artifact; no positive claim. |
 | 🔵 **Planned** | Sequenced work, not shipped. | Tracked by a stable `FU-NN` id. |
 
 ## At a glance
 
-| Dimension | State | The short truth |
+| Dimension | State | Summary |
 |---|---|---|
 | **Identity** | ✅ | Passive, offline, receiver-side detection for one-way links. |
 | **Ingest** | ✅ | PCAP, CIC tables, Argus/nfdump/goflow2 exports, and canonical NDJSON normalize into a 47-field flow record. |
@@ -54,7 +54,7 @@
 
 The gate is DDoS F1 ≥ 0.95 and benign FPR ≤ 0.02. Both pass on both corpora. The macro figure on CIC-DDoS2019 is low because slow-rate DoS is a different shape from UDPLag, not because the volume rule is weak.
 
-**Incident recall is the honest number.** One scoped alert cannot cover every small victim window in a long capture:
+**Incident recall is reported separately.** One scoped alert cannot cover every small victim window in a long capture:
 
 | Corpus | DDoS incidents | Slow-DoS incidents | Scan incidents |
 |---|---:|---:|---:|
@@ -153,7 +153,7 @@ Open means the capability may exist in part, but the proof does not. These are n
 | **P0-3** | Wall browser auth | 🟠 | The API and WebSocket accept a bearer header; the shipped browser does not complete a token flow. | Login/session obtains a token; missing and expired tokens fail closed on API and WS. |
 | **P0-4** | Cold-start dual-UI convergence | 🟠 | The first demo on a host with no existing live store still needs a documented chained-session caveat. | One cold-start run drives both UIs from one store with no manual repair. |
 
-### P1 — limits the detection story
+### P1 — detection limitations
 
 | ID | Gap | State | Why it matters |
 |---|---|---|---|
@@ -163,7 +163,7 @@ Open means the capability may exist in part, but the proof does not. These are n
 | **P1-4** | DGA recall and umbrella FPR | 🟡 | Recall 0.5955 and umbrella FPR 0.01864 are acceptable only behind a gate; the gate must be documented per deployment. |
 | **P1-5** | TLS novelty | 🟡 | The synthetic baseline has zero fit spread; novelty-only F1 is 0.0, so the layer disables itself. |
 | **P1-6** | Slow-DoS transfer | 🟡 | UDPLag is a low-rate flood without the held-connection shape; CIC-DDoS2019 recall is 0/448. |
-| **P1-7** | Windows enforcement | 🟡 | Monitor-only is honest, but it narrows the supported platform story. |
+| **P1-7** | Windows enforcement | 🟡 | Monitor-only operation is accurate, but it narrows the supported platform scope. |
 
 ### P2 — product depth
 
@@ -270,7 +270,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 | Wall token gap is discovered during judging. | Medium | High | Browser auth is a Now item, not a Later item. |
 | Test-count drift returns. | Medium | Medium | Claim-guard reconciliation now; generated counts and CI regeneration land with FU-05. |
 | Diode proof needs privileges the host lacks. | High | High | Rootless harness plus a visible monitor-only verdict. |
-| A green benchmark hides incident recall. | Medium | High | Publish flow and incident recall together. |
+| A passing benchmark can obscure incident recall. | Medium | High | Publish flow and incident recall together. |
 | Evidence chain is mistaken for external notarization. | Low | Medium | Label it a local hash chain; request verification is not a trusted timestamp. |
 
 ## Decision log
@@ -281,7 +281,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 | Publish flow recall and incident recall side by side. | The gap is real and must not be hidden by a flattering aggregate. |
 | Keep ML channels gated and self-disabling. | A channel that cannot meet its precision target should say so. |
 | Treat the local hash chain as tamper evidence, not notarization. | External timestamping is a separate trust claim. |
-| Keep Windows monitor-only until an enforcement backend is proven. | A platform gap stated plainly is safer than a false green. |
+| Keep Windows monitor-only until an enforcement backend is proven. | A documented platform gap is preferable to a false positive status. |
 | Keep the research ledger outside Git. | Working notes must not become judge-facing claims. |
 | Collapse six OS-specific entry points into one launcher with explicit modes. | Three surfaces had two scripts each, duplicating environment and data preparation; one owner keeps the web and CLI paths on the same prepared state and gives the tests one contract. |
 
@@ -309,7 +309,7 @@ Expected shape:
 | Calibration | policy floors satisfied |
 | Drift | no alarm above the recorded threshold |
 | Documentation links | every relative link resolves |
-| Pytest | 671 collected; skips only where the environment lacks corpus artifacts |
+| Pytest | 671 collected; skips are limited to corpora not present and platform-specific POSIX checks |
 
 The CI workflow additionally runs lint, the claim guard, calibration, drift, tests, clock checks under `Asia/Kolkata`, demo rehearsal, secret scan, dependency audit, SBOM, lock check, and frontend bundle checks. Corpus integration is a separate workflow because the public corpora are not committed.
 
@@ -339,14 +339,14 @@ The CI workflow additionally runs lint, the claim guard, calibration, drift, tes
 | [`evaluation/runs/tls_metrics.json`](evaluation/runs/tls_metrics.json) | Synthetic plant F1, novelty F1, availability flag. |
 | [`evaluation/runs/window_metrics.json`](evaluation/runs/window_metrics.json) | Window ensemble class results. |
 | [`benchmarks.md`](benchmarks.md) | Throughput ladder, deployment rating, methodology caveats. |
-| [`evaluation/transfer.md`](evaluation/transfer.md) | Cross-corpus transfer failure, stated plainly. |
+| [`evaluation/transfer.md`](evaluation/transfer.md) | Cross-corpus transfer failure, stated directly. |
 | [`competition/readiness.md`](competition/readiness.md) | Readiness ledger and environment-blocked items. |
 
 ---
 
 <div align="center">
 
-**A green number without its denominator is decoration.**
+**A positive number without its denominator is not evidence.**
 
 <sub>Status page policy: every claim names its layer, corpus, platform, or privilege level. Open gaps stay visible until a reproduced artifact closes them.</sub>
 

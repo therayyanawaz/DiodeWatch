@@ -57,7 +57,7 @@ The limits are the ones that matter when someone reads an alert:
 * **Bidirectional NetFlow bot traffic is not mostly beacons.** In CTU-13 the
   labelled bot conversations are bursty C2 and spam; periodicity is one shape of
   malicious repetition, not the shape. The pair framework is what carries the
-  signal, and it is honest about being weaker on that corpus.
+  signal, and it is explicit about its weaker performance on that corpus.
 * **A pair needs repetition to be scorable.** A single flow, or two flows an hour
   apart, gives the timing features nothing to describe.
 * **A regular legitimate job looks like a beacon.** Polling agents, NTP-adjacent

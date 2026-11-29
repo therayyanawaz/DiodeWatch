@@ -87,7 +87,7 @@ def gather() -> dict:
             "plant_f1": tls["synthetic_plant_eval"]["f1"],
             "plant_precision": tls["synthetic_plant_eval"]["precision"],
             "watchlist_size": tls.get("watchlist_size"),
-            "honesty_note": "synthetic baseline (no real TLS pcap in the lab)",
+            "scope_note": "synthetic baseline (no real TLS pcap in the lab)",
         },
     }
     fpr = rule_slice_fpr() if "--rules" in sys.argv else None

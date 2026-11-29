@@ -624,7 +624,7 @@ with tab_metrics:
 with tab_diode:
     @st.fragment(run_every=2)
     def _diode_card() -> None:
-        # the same reader and the same renderer as the standalone Diode Proof page: one status file, one staleness window, one set of honesty gates, so the two Streamlit surfaces cannot diverge again.
+        # the same reader and the same renderer as the standalone Diode Proof page: one status file, one staleness window, one set of accuracy gates, so the two Streamlit surfaces cannot diverge again.
         reader = st.session_state.setdefault("diode_reader", ProofReader())
         st.subheader("🔒 One-way guarantee, enforced, not claimed")
         render_diode_proof(reader.read())

@@ -1,4 +1,4 @@
-# Benchmarks: final numbers
+# Benchmarks: measured results
 
 All measurements on one Windows development workstation; timings are this
 machine, not a deployment target. Every number is reproducible from the scripts
@@ -115,8 +115,8 @@ so it is flow-ingest-to-alert, not NIC-to-alert.
 The rule-layer row is the 50/50 acceptance slice. On the full pinned Wednesday
 table (692,703 flows, 440,031 benign) the same thresholds emit 57 alerts, none on
 benign windows; on the full CIC-IDS2017 register they emit 96 alerts, 5 benign-only
-(2 scan, 2 exfil, 1 slow DoS). All 27 DDoS false bursts are gone from the
-full register. See [rules.md](rules.md#acceptance-reality). All numbers are
+(2 scan, 2 exfil, 1 slow DoS). All 27 DDoS false bursts have been removed from
+the full register. See [rules.md](rules.md#acceptance-reality). All numbers are
 measured, not estimated.
 
 The two TLS rows are one plant evaluation split by channel, so a lookup cannot
@@ -125,7 +125,7 @@ IsolationForest novelty layer scores 0.0 because the lab's generated baseline
 gives every client the same aggregate vector (zero fit spread), so it reports
 itself unavailable instead of alerting on noise, see [ml.md](ml.md).
 
-All documented gates PASS (`scripts/benchmarks/bench_accuracy.py` exit 0). Honest
+All documented gates PASS (`scripts/benchmarks/bench_accuracy.py` exit 0). Documented
 caveats carried over from the ML evaluation: the reference flow-level model
 plateaus well below the production flow+window ensemble (it is a design
 reference, not a shipped artifact), and the TLS channel has no real TLS pcap in
@@ -149,8 +149,8 @@ itself bought, not as the current figure.
 
 ## Against a stock IDS (Suricata, Zeek)
 
-Comparing DiodeWatch to Suricata or Zeek is a fair question, and the honest answer
-needs a number measured on the reviewer's own capture, not one copied from a
+Comparing DiodeWatch to Suricata or Zeek is a legitimate question, and the answer
+requires a number measured on the reviewer's own capture, not one copied from a
 blog. `scripts/benchmarks/bench_reference.py` measures what is comparable:
 
 ```bash
@@ -163,8 +163,8 @@ decisions are deliberate:
 
 * **Volumes and cost only, never precision or recall.** A rule set fires on a
   signature and a window ensemble fires on a window; lining those up needs a
-  mapping between class names that nobody has validated. A figure derived from a
-  guessed mapping is a fabricated figure, so the script does not produce one.
+  mapping between class names that has not been validated. A figure derived from
+  an inferred mapping is a fabricated figure, so the script does not produce one.
 * **A missing tool is reported, not simulated.** With neither binary on PATH the
   script exits 2 and prints how to install each one; it never emits a placeholder
   row that reads like a measurement.

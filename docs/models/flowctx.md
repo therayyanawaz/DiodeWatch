@@ -111,8 +111,8 @@ artifact identity and the decision contract, not a second copy of the metrics.
   roughly one to two thousand positives; treat those operating points as
   indicative. The dedicated beacon and TLS channels carry most of the bot
   coverage.
-* **Infiltration is not trained.** Twenty-nine flows corpus-wide cannot train
-  or evaluate a class honestly.
+* **Infiltration is not trained.** Twenty-nine flows corpus-wide cannot support
+a valid training or evaluation split.
 * **This is the CIC-IDS2017 model.** It is in-sample for CIC-IDS2017 and
   out-of-sample for every other corpus. The full-corpus evaluation names that
   status per family.

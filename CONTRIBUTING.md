@@ -33,10 +33,10 @@ workflow on Linux.
    [docs/competition/readiness.md](docs/competition/readiness.md).
 3. **Fail closed.** If a detector channel cannot meet its quality gate on
    new data, it must disable itself and say so, never emit low-confidence
-   guesses.
-4. **Never fake a zero.** The diode proof must always reflect the real
-   enforcement mode of the machine it runs on.
-5. **Tests and lint green:** `pytest tests/ -q` and
+   estimates.
+4. **Never report an unmeasured zero.** The diode proof must always reflect the
+   measured enforcement mode of the machine it runs on.
+5. **Tests and lint pass:** `pytest tests/ -q` and
    `python -m ruff check src/ scripts/ tests/ apps/ waf/` must pass before
    any commit. That is CI's scope verbatim, a narrower list can hide a
    finding CI raises on Linux, which is how one `EXE001` (shebang without

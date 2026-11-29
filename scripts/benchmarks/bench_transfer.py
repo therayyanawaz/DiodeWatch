@@ -645,7 +645,7 @@ def evaluate_corpus(name: str, df: pd.DataFrame, *, model_dir: Path,
 
 def _resolve_ts_epoch(df: pd.DataFrame) -> pd.Series:
     """Real ts_epoch from the corpus timestamp column when present (dd/mm/yyyy CIC convention, 2017 am/pm variants included); synthetic spread only as a last resort (selftest).
-    Real clock time is what makes rule windows honest."""
+    Real clock time is what keeps rule windows aligned with wall-clock time."""
     if "ts_epoch" in df.columns:
         return pd.to_numeric(df["ts_epoch"], errors="coerce").fillna(0)
     if "timestamp" in df.columns:

@@ -162,7 +162,7 @@ def _per_day_split(df: pd.DataFrame, day_col: str, test_frac: float = 0.2,
                    ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Chronological split within each (day, class) group, then concatenate.
 
-    Per DAY keeps every corpus day in both sides; per CLASS within the day guarantees every attack class has both a train portion and an honest out-of-sample tail (attacks cluster in short morning windows, so a plain per-day tail can leave a class with zero test support).
+    Per DAY keeps every corpus day in both sides; per CLASS within the day guarantees every attack class has both a train portion and a genuine out-of-sample tail (attacks cluster in short morning windows, so a plain per-day tail can leave a class with zero test support).
     """
     from .features import split_temporal
 
@@ -179,7 +179,7 @@ def train_supervised(corpus_parquets: list[str | Path],
                      results_dir: str | Path = "results/ml",
                      test_frac: float = 0.2,
                      params: dict | None = None) -> tuple[SupervisedModel, dict]:
-    """Train on the given features parquets; evaluate honestly; save artifacts.
+    """Train on the given features parquets; evaluate on held-out data; save artifacts.
 
     Returns (model, metrics dict).
     The metrics dict is also written to results/ml/supervised_metrics.json and mirrored into the model card.

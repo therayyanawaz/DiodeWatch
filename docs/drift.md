@@ -107,7 +107,7 @@ must not take the detection wall down.
 The canned `02_c2_beacon` sidecar has **2** candidate pairs and `03_dga_tunnel`
 has **46** domains. Both are below `min_samples = 500`, so the policy reports
 `2 rows, need 500 for a PSI reading` or `46 rows, need 500` and does not alarm.
-The demo therefore keeps its beacon and DGA alerts. This is deliberate: a toy
+The demo therefore keeps its beacon and DGA alerts. This is deliberate: a synthetic
 sidecar is not evidence of drift, and inventing a PSI from 46 rows would be
 worse than abstaining from the judgment. It also means the canned demo does not
 demonstrate suppression. The measured alarm evidence is in the evaluation

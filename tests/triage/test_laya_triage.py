@@ -2,7 +2,7 @@
 
 Covered:
   * runtime port parity, Jev state serialization, option rendering, temperature buckets, sequence layout, confidence math;
-  * degradation contract, LayaUnavailable with an actionable reason when the bundle or onnxruntime is missing; engine status stays honest;
+  * degradation contract, LayaUnavailable with an actionable reason when the bundle or onnxruntime is missing; engine status remains measured;
   * question mapping, alert envelope -> state + typed questions -> summary;
   * advisory evidence attach, verdict lands as an evidence item without touching the detection fields the hash chain covers;
   * triage side table, record/join/counts outside the evidence hash chain, with the chain's own verifier still green afterwards.
@@ -108,7 +108,7 @@ def test_missing_bundle_degrades_with_actionable_reason(tmp_path):
     assert "fetch_laya" in msg and "missing" in msg
 
 
-def test_engine_status_honest_when_unavailable(tmp_path):
+def test_engine_status_measured_when_unavailable(tmp_path):
     eng = LayaTriage(tmp_path / "nope")
     assert eng.available() is False
     st = eng.status()

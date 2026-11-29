@@ -77,7 +77,7 @@ own.
 | `volumetric_rate` (port gate) | ≤ 16 dst ports, or ≥ 500 KB/s plus 3 sources, 500 flows/s, or ≤ 1 reply/flow, or ≥ 5,000 ports at ≥ 500 flows/s | a low-bandwidth burst over hundreds of ports is a sweep; a multi-port burst is a reflection flood only when distributed, fast, or unanswered; a 1,200-port answered transfer is a sweep, while CIC-DDoS2019 single-source random-port floods still fire; 46k ports at 8k flows/s is a random-port SYN flood (the scan rule caps at 5,000) |
 | `volumetric_rate` (baseline) | rate >= max(50, 3× online baseline) after 10 windows | tracks each destination's own normal rate; EWMA α 0.2, 60 s gap tolerance for minute-granular exports |
 | `volumetric_rate` (bandwidth branch) | ≥ 2 MB/s fwd with ≥ 3 srcs | bandwidth floods that shard across many ports |
-| `fan_in_distinct_sources` | ≥ 50 distinct srcs AND src_conc ≤ 0.3 AND the destination looks like a service (≤ 16 ports, or a high-rate random-port burst) | clean on both pinned corpora: 19 benign CIC-IDS2017 windows fan in over 102-1,025 ports and are rejected by the service shape; the old 2-concentrated-windows caveat is gone |
+| `fan_in_distinct_sources` | ≥ 50 distinct srcs AND src_conc ≤ 0.3 AND the destination looks like a service (≤ 16 ports, or a high-rate random-port burst) | clean on both pinned corpora: 19 benign CIC-IDS2017 windows fan in over 102-1,025 ports and are rejected by the service shape; the old 2-concentrated-windows caveat has been removed |
 | `syn_flood_half_open` | SYN share ≥ 0.8 of fwd pkts AND ≥ 50 unacked SYNs | classic fwd ≫ bwd half-open signature |
 
 The fan-in branch remains a strong separator, but it is service-gated:
@@ -94,7 +94,7 @@ The volume branch is a gated rate claim, not a bare constant.
 | `mean_fwd_pkt_size` | ≤ 160 B | partial-header dribble, not real requests; CIC slowloris is 49-160 B, the demo is 15 B |
 | `held_connections` | ≥ 5 connections still open past the window | **the decisive separator**: benign small-packet pollers hold 0 (mean duration < 0.5 s), slowloris holds 100-400 across consecutive windows |
 
-The held-connections condition is what kills the false positives that the
+The held-connections condition suppresses the false positives that the
 first four conditions alone produce (scheduled pollers, CDN beacons). The
 10 B floor rejects 14 Thursday benign windows of about 2,000 flows each whose
 mean forward packet is 2.7-3.5 B; those are ACK-only bursts, not requests.
@@ -127,7 +127,7 @@ not assume it.
 | `upload_ratio` | ≥ 10:1 fwd:bwd bytes AND ≥ 20 flows AND ≥ 500 kB uploaded | ratio without volume is noise (a 600 B DNS burst hit 17:1); the old 10 kB floor produced 63 benign alerts, 61 under 200 kB, and the largest benign ratio window is 141,375 B, so 500 kB keeps 3.5x headroom |
 | `bulk_upload_bytes` | ≥ 5 MB fwd in one window | Wednesday benign max is 4,369.8 kB/window, below the gate; the full eight-day corpus has two benign bulk windows, 5.29 MB on Tuesday and 12.9 MB in Thursday's Infiltration capture, which the rule reports (truth scores both benign), so do not claim the gate is globally benign-free |
 
-## Confidence (start simple)
+## Confidence (initial calibration)
 
 `confidence = fired_conditions / total_conditions` of the rule, unweighted and
 interpretable. It is an evidence-coverage fraction, not a probability, and rules
@@ -161,10 +161,10 @@ Per-rule thresholds are overridable:
 run_rules(flows, rules=make_rules({"ddos": {"flows_per_sec": 100.0}}))
 ```
 
-## Known limits (documented, honest)
+## Known limits (documented)
 
 * Slow-rate attacks whose connections turn over faster than the window
-  (e.g. very short slowloris cycles) can evade `held_connections`, the ML
+  (e.g. short slowloris cycles) can evade `held_connections`, the ML
   layer is the intended backstop.
 * Exfil targets outside RFC1918 are judged "external" purely by IP; a pinned
   per-deployment CIDR allowlist (the monitored prefix) should replace the

@@ -8,7 +8,7 @@ This script recomputes each one from the pinned corpus and compares it against t
 Exit codes:
     0  every claim reproduced (within tolerance)
     1  at least one documented number no longer matches the data
-    2  corpus unavailable, nothing verified (a distinct, honest failure:
+    2  corpus unavailable, nothing verified (a distinct, measured failure:
        never report "calibration verified" when no data was read)
 
 Usage:

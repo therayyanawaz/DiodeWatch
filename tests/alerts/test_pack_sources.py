@@ -61,7 +61,7 @@ def test_every_rule_scenario_replays_and_fires():
 
 
 def test_ml_scenarios_fire_in_their_channels():
-    """Beacon + DGA detections come from the sidecar channels (the honest path)."""
+    """Beacon + DGA detections come from the sidecar channels (the production path)."""
     from src.detectors.ml import beacon as beacon_mod
     from src.detectors.ml.dga import DgaModel
 

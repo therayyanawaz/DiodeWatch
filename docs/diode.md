@@ -60,7 +60,7 @@ Status JSON (`data/diode_status.json`, atomic write) is the UI's contract:
 Every surface opens that file through one `ProofReader`, it resolves
 `DIODE_STATUS_FILE` and the `DIODE_PROOF_MAX_AGE_S` staleness window, remembers
 the `seq` heartbeat across reads, and hands the UI `assess()`'s verdict rather
-than the raw fields, because the file is written by the very host it attests.
+than the raw fields, because the file is written by the same host it attests.
 The monitor's own CLI default resolves the same variable, so a relocated status
 file is written where the UIs look for it.
 
@@ -87,7 +87,7 @@ python scripts/checks/check_diode.py      # auto-selects enforced vs monitor-onl
 
 If root, nftables/iptables, or Linux are unavailable, the enforcer reports
 `backend="none"` + a reason and **everything falls back to monitor-only**:
-the monitor keeps running and writing honest status; the panel shows an
+the monitor keeps running and writing measured status; the panel shows an
 amber **MONITOR-ONLY** banner explaining that strict enforcement is disabled
 due to environment constraints. Enforcement is never silently assumed and a
 fabricated zero is never shown (`monitor_available: false` + reason when
@@ -117,7 +117,7 @@ already gave. A surface prints `not observed` for the connection and violation
 counters whenever `monitor_available` is false, so an absent observer never
 renders as an absent egress.
 
-## Honest limitations
+## Documented limitations
 
 * `outbound_bytes` is TCP `bytes_sent` (netlink TCP_INFO). UDP sockets are
   counted as connections but have no byte counter in `ss`; in enforced mode
@@ -136,4 +136,4 @@ renders as an absent egress.
 8.8.8.8:443 **blocked** (TimeoutError, SYNs dropped), loopback connect
 **allowed**, monitor mid-attempt reported `outbound_connections=1` and
 `outbound_bytes=0`, kernel drop counter 0 → 6, rules removed cleanly.
-Windows dev box: monitor-only path exercised, honest status, exit 0.
+Windows dev box: monitor-only path exercised, measured status, exit 0.
