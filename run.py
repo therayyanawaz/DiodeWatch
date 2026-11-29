@@ -188,9 +188,16 @@ def has_models() -> bool:
     return any((ROOT / "models").glob("*.joblib"))
 
 
+def _open_browser(url: str) -> None:
+    try:
+        webbrowser.open(url)
+    except (webbrowser.Error, OSError):
+        pass
+
+
 def open_browser_later(url: str) -> None:
     """Open once the local server has had a moment to bind."""
-    timer = threading.Timer(1.5, webbrowser.open, args=(url,))
+    timer = threading.Timer(1.5, _open_browser, args=(url,))
     timer.daemon = True
     timer.start()
 
@@ -332,15 +339,15 @@ def interactive(parser: argparse.ArgumentParser) -> argparse.Namespace | None:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.mode is None:
-        if not sys.stdin.isatty():
-            parser.print_help()
-            return 2
-        args = interactive(parser)
-        if args is None:
-            return 2
-
     try:
+        if args.mode is None:
+            if not sys.stdin.isatty():
+                parser.print_help()
+                return 2
+            args = interactive(parser)
+            if args is None:
+                return 2
+
         if args.mode == "web":
             return run_web(args)
         return run_cli(args)
