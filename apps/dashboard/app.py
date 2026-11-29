@@ -208,7 +208,7 @@ with st.sidebar:
     st.divider()
     st.caption(f"Session: {len(st.session_state.store.alerts):,} alerts · "
                f"{st.session_state.store.stats.flows:,} flows evaluated")
-    if st.button("↺ Reset session", use_container_width=True):
+    if st.button("↺ Reset session", width="stretch"):
         _reset_session()
         st.rerun()
 
@@ -289,7 +289,7 @@ def _render_live() -> None:
                     "ATT&CK": a.attack_technique or "",
                 } for a in shown]
                 event = st.dataframe(
-                    pd.DataFrame(rows), use_container_width=True, height=360,
+                    pd.DataFrame(rows), width="stretch", height=360,
                     on_select="rerun", selection_mode="single-row", key="feed")
                 sel_rows = event.selection.rows
                 if sel_rows:
@@ -418,15 +418,21 @@ with tab_ev:
             f"**Time:** {sel.timestamp}")
 
         st.markdown("**Evidence, observed vs threshold**")
+        # Every cell is text: observed/threshold mix numbers and strings across
+        # detectors ("2.00", 2, 0.5). One object column lets Arrow guess an
+        # integer type and fail; the display table needs no numeric typing.
+        def _text(value: object) -> str:
+            return "" if value is None else str(value)
+
         ev_rows = [{
-            "condition": e.condition,
-            "observed": e.observed,
-            "op": e.operator,
-            "threshold": e.threshold,
-            "unit": e.unit,
-            "description": e.description,
+            "condition": _text(e.condition),
+            "observed": _text(e.observed),
+            "op": _text(e.operator),
+            "threshold": _text(e.threshold),
+            "unit": _text(e.unit),
+            "description": _text(e.description),
         } for e in sel.evidence]
-        st.dataframe(pd.DataFrame(ev_rows), use_container_width=True,
+        st.dataframe(pd.DataFrame(ev_rows), width="stretch",
                      height=min(80 + 28 * max(len(ev_rows) - 1, 0), 340))
 
         d1, d2, d3, _ = st.columns([1, 1, 1, 1])
@@ -502,7 +508,7 @@ with tab_metrics:
                      "F1": pc.get("f1", 0.0),
                      "support": pc.get("support", 0)})
     if rows:
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, height=270)
+        st.dataframe(pd.DataFrame(rows), width="stretch", height=270)
         st.caption("Protocol A: stratified per-day holdout. The reference "
                    "flow-level model plateaus at macro-F1 ≈ 0.30 (documented "
                    "in docs/ml.md); the flow+window ensemble is the "
@@ -553,7 +559,7 @@ with tab_metrics:
     if fpd:
         fp = pd.DataFrame({"corpus day": list(fpd.keys()),
                            "benign rows flagged": list(fpd.values())})
-        st.dataframe(fp, use_container_width=True, height=200)
+        st.dataframe(fp, width="stretch", height=200)
         total_fp = sum(fpd.values())
         st.metric("Total benign false positives (held-out days)",
                   total_fp,
