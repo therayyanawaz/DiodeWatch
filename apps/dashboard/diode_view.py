@@ -88,7 +88,7 @@ def render_diode_proof(status: dict) -> None:
     st.subheader("Violations seen")
     violations = status.get("violations") or []
     if violations:
-        st.dataframe(violations, use_container_width=True, height=200)
+        st.dataframe(violations, width="stretch", height=200)
     elif seen:
         st.caption("None since monitor start.")
     else:

@@ -4,6 +4,20 @@ All notable changes to DiodeWatch are documented here.
 
 ## [Unreleased]
 
+### Changed
+- One cross-platform launcher, `run.py`, replaces the six
+  `run_demo`/`run_web`/`run_rehearsal` batch and shell entry points.
+  `python run.py web` starts the analyst dashboard,
+  `python run.py web --ui wall` starts Mission Control, and
+  `python run.py cli` runs the headless rehearsal. Every path checks the
+  virtual environment, repairs it through setup when needed, restores the
+  deterministic pack and pinned model artifacts, and then starts exactly one
+  surface. `tests/deploy/test_deploy_configs.py` guards the two web modes, the
+  CLI mode, and the absence of the old scripts. The setup path now accepts
+  `setup.bat`'s default `--setup` mode, and `setup.bat` returns the setup
+  script's real exit code, so a failed bootstrap cannot look successful to the
+  launcher.
+
 ### Added
 - Streamlit dashboard authentication: `apps/dashboard/auth.py` locks the
   dashboard and the standalone Diode Proof panel before either reads a store,
@@ -14,7 +28,7 @@ All notable changes to DiodeWatch are documented here.
   `DIODE_DASHBOARD_ALLOW_ANONYMOUS=1` is the explicit local-demo opt-out and
   is refused off loopback. The repository `.streamlit/config.toml` binds
   Streamlit to `127.0.0.1` instead of its every-interface default, the demo
-  launchers opt in explicitly, and a changed password invalidates an open
+  launcher opts in explicitly, and a changed password invalidates an open
   session on its next rerun. This is one shared secret, not identity: no
   usernames, RBAC or per-user audit, and remote access needs TLS in front.
   Tests: `tests/ui/test_dashboard_auth.py`.

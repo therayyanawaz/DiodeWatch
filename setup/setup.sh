@@ -35,6 +35,7 @@ OFFLINE=0
 CHECK_ONLY=0
 for arg in "$@"; do
   case "$arg" in
+    --setup)   ;;                    # setup.bat's default install mode
     --offline) OFFLINE=1 ;;
     --check)   CHECK_ONLY=1 ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
@@ -136,7 +137,9 @@ sys.exit(1 if missing else 0)
 EOF
 
 say "Setup complete"
+PY_CMD=python3
+[ "$IS_WINDOWS" = "1" ] && PY_CMD=python
 echo "    python : $PY_BIN"
-echo "    next   : bash run_demo.sh        (full demo)"
-echo "             bash run_rehearsal.sh   (headless pre-flight)"
+echo "    next   : $PY_CMD run.py web        (full demo)"
+echo "             $PY_CMD run.py cli        (headless pre-flight)"
 [ "$IS_WINDOWS" = "1" ] && echo "    note   : run these from Git Bash (bundled with Git for Windows)"

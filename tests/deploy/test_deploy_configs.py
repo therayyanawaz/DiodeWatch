@@ -112,9 +112,31 @@ def test_nginx_access_log_cannot_record_the_query_string() -> None:
 
 
 def test_launchers_use_the_module_form() -> None:
-    assert "exec \"$PY\" -m apps.mission_control.server" in _read("run_web.sh")
-    assert "-m apps.mission_control.server" in _read("run_web.bat")
-    assert "python -m apps.mission_control.server" in _read("docs/dashboard.md")
+    launcher = _read("run.py")
+    assert "apps.mission_control.server" in launcher
+    assert "apps/dashboard/app.py" in launcher
+    assert "scripts/checks/rehearse_demo.py" in launcher
+    assert "python run.py web --ui wall" in _read("docs/dashboard.md")
+
+    for stale in (
+        "run_demo.bat",
+        "run_demo.sh",
+        "run_rehearsal.bat",
+        "run_rehearsal.sh",
+        "run_web.bat",
+        "run_web.sh",
+    ):
+        assert not (ROOT / stale).exists(), f"{stale} still exists"
+
+    import run as launcher_module
+
+    parser = launcher_module.build_parser()
+    assert parser.parse_args(["web"]).ui == "dashboard"
+    wall = parser.parse_args(["web", "--ui", "wall"])
+    assert wall.mode == "web" and wall.ui == "wall" and wall.port is None
+    cli = parser.parse_args(["cli", "--db", "data/demo.db", "--offline"])
+    assert cli.mode == "cli" and cli.db == Path("data/demo.db")
+    assert cli.offline is True
 
 
 def test_cli_passes_one_worker_to_uvicorn(monkeypatch: pytest.MonkeyPatch) -> None:
