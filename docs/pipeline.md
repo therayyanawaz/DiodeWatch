@@ -118,19 +118,21 @@ an air-gapped room, `setup\setup.bat --offline` installs from `setup\wheels\`
 instead of the internet, and `setup.sh` falls back to that wheelhouse by itself
 when there is no network.
 
-Then `run_demo.bat` does four things in order, and each one is worth knowing
-because it explains a behaviour you will otherwise see on screen:
+Then `python run.py web` does four things in order, and each one is worth
+knowing because it explains a behaviour you will otherwise see on screen:
 
-1. It verifies `.venv` by running `setup/setup.sh --check`, and repairs it if a
-   package is missing.
+1. It verifies `.venv` with the same core-import check setup uses, and repairs
+   it through setup if a package is missing.
 2. It regenerates the demo captures offline if they are absent
    ([scripts/generators/make_demo_pack.py](../scripts/generators/make_demo_pack.py)),
    in seconds, from a fixed recipe. No datasets are needed to run the demo.
-3. If `models/` is empty but the pinned evaluation models exist under
-   `docs/evaluation/models/`, it copies them back in, which is what enables the
+3. It restores missing pinned artifacts from `docs/evaluation/models/`
+   (`*.joblib` plus the calibration and drift JSON), which is what enables the
    C2-beacon and DGA channels. If there is nothing to copy, it **warns** and the
    ML channels stay silent while the rules still fire.
-4. It launches the dashboard.
+4. It launches the selected surface. `python run.py web --ui wall` starts
+   Mission Control and `python run.py cli` runs the headless rehearsal, with
+   the same environment and data preparation.
 
 Two facts about this stage that matter later:
 
@@ -932,7 +934,7 @@ README is deliberately of a degraded host, not a green one.
 ## 5. One flood, start to finish
 
 This traces a real run, not an illustration. The numbers below are the committed
-rehearsal output that `run_rehearsal.bat` writes into `results/demo/` when it
+rehearsal output that `python run.py cli` writes into `results/demo/` when it
 replays the demo pack (that directory is generated, never committed), so you can
 diff the numbers against your own run.
 
@@ -1151,9 +1153,9 @@ python   scripts/benchmarks/bench_throughput.py
 .venv/Scripts/python.exe -m pytest tests/ -q
 ```
 
-Or skip all of it and watch the whole chain move: `run_demo.bat` for the analyst
-dashboard, `run_web.bat` for the mission-control wall, `run_rehearsal.bat` for a
-headless pre-flight that prints "demo is GO".
+Or skip all of it and watch the whole chain move: `python run.py web` for the
+analyst dashboard, `python run.py web --ui wall` for the mission-control wall,
+`python run.py cli` for a headless pre-flight that prints "demo is GO".
 
 ---
 

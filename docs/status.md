@@ -283,6 +283,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 | Treat the local hash chain as tamper evidence, not notarization. | External timestamping is a separate trust claim. |
 | Keep Windows monitor-only until an enforcement backend is proven. | A platform gap stated plainly is safer than a false green. |
 | Keep the research ledger outside Git. | Working notes must not become judge-facing claims. |
+| Collapse six OS-specific entry points into one launcher with explicit modes. | Three surfaces had two scripts each, duplicating environment and data preparation; one owner keeps the web and CLI paths on the same prepared state and gives the tests one contract. |
 
 ---
 

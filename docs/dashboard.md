@@ -8,9 +8,10 @@ shows the honest evaluation numbers, and proves zero egress. The wall is
 documented first, then the Streamlit tabs.
 
 ```bash
-python -m apps.mission_control.server --port 8530     # or: run_web.bat
-# local demo only; the repository config binds Streamlit to 127.0.0.1
-DIODE_DASHBOARD_ALLOW_ANONYMOUS=1 streamlit run apps/dashboard/app.py
+python run.py web --ui wall                          # wall on :8530
+python run.py web                                    # dashboard on :8501
+# The launcher sets the anonymous gate only for the loopback dashboard demo;
+# the repository config binds Streamlit to 127.0.0.1 either way.
 ```
 
 ## The mission-control wall, `apps/mission_control/` (:8530)
@@ -249,9 +250,10 @@ origin. The
 wall at `:8530` is a separate surface with a separate boundary: its browser
 authentication is a later item, and this password is not a wall credential.
 
-`run_demo.bat` and `run_demo.sh` set `DIODE_DASHBOARD_ALLOW_ANONYMOUS=1` and pin
-`--server.address 127.0.0.1` for the double-click demo. They are the only shipped
-launchers that do so.
+`python run.py web` sets `DIODE_DASHBOARD_ALLOW_ANONYMOUS=1` and pins
+`--server.address 127.0.0.1` for the local demo. It is the only shipped launcher
+that does so. `python run.py web --ui wall` is loopback-only but has its own
+boundary; it does not carry the dashboard password.
 
 ## The Streamlit dashboard, four tabs
 

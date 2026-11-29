@@ -142,7 +142,7 @@ At 50,000 flows/s the pipeline is in **overload**, not in a bigger green cell: t
 git clone https://github.com/therayyanawaz/DiodeWatch.git
 cd DiodeWatch
 setup\setup.bat
-run_demo.bat
+python run.py web
 ```
 
 ### Linux, macOS, or WSL
@@ -150,24 +150,26 @@ run_demo.bat
 ```bash
 git clone https://github.com/therayyanawaz/DiodeWatch.git
 cd DiodeWatch
-bash setup/setup.sh && bash run_demo.sh
+bash setup/setup.sh && python3 run.py web
 ```
 
-The launcher is deliberately boring: it checks the virtual environment, generates the deterministic demo pack if missing, restores pinned evaluation models when present, and starts the dashboard on loopback. **No administrator rights and no network are required for the demo.**
+One launcher owns every entry point. `python run.py web` checks the virtual environment, generates the deterministic demo pack and capture if missing, restores pinned evaluation artifacts when present, and starts the analyst dashboard on loopback. `python run.py web --ui wall` starts Mission Control instead, and `python run.py cli` runs the same preparation before a headless rehearsal. **No administrator rights and no network are required for the demo.**
 
 <details>
 <summary><strong>Useful variants</strong> (click to expand)</summary>
 
 ```bash
-run_demo.bat --port 8510              # choose a port
-run_rehearsal.bat                     # headless pre-flight, no browser
+python run.py web --port 8510         # choose a port
+python run.py web --ui wall           # Mission Control on :8530
+python run.py web --no-browser        # server only, do not open a browser
+python run.py cli                     # headless pre-flight, no browser
 setup\setup.bat --offline            # install from setup\wheels\
 .venv\Scripts\python.exe -m pytest tests/ -q
 ```
 
 ```bash
-bash run_demo.sh --port 8510
-bash run_rehearsal.sh
+python3 run.py web --port 8510
+python3 run.py cli
 bash setup/setup.sh --offline
 .venv/bin/python -m pytest tests/ -q
 ```
@@ -200,8 +202,9 @@ The pack is synthetic, deterministic, and regenerated locally. It is a demo, not
 
 | Surface | Command | What it is for |
 |---|---|---|
-| **Streamlit dashboard** | `run_demo.bat` or `python -m streamlit run apps/dashboard/app.py` | Pipeline health, alerts, diode state, ML metrics, triage, evidence. |
-| **Mission Control wall** | `python -m apps.mission_control.server --port 8530` | Live WebSocket feed, timeline, class tiles, evidence drawer, capacity, diode proof. |
+| **Streamlit dashboard** | `python run.py web` | Pipeline health, alerts, diode state, ML metrics, triage, evidence. |
+| **Mission Control wall** | `python run.py web --ui wall` | Live WebSocket feed, timeline, class tiles, evidence drawer, capacity, diode proof. |
+| **Headless rehearsal** | `python run.py cli` | The CLI path: pack, replay, models, schema, store, STIX, report, diode status, `demo is GO`. |
 | **Rules** | `python -m src.detectors.rules --input flows.ndjson --out alerts.jsonl` | Deterministic scoring without a model. |
 | **ML engine** | `python -m src.detectors.ml_engine --input flows.ndjson --out alerts.jsonl` | Gated model scoring with calibration and drift controls. |
 | **Alert store** | `python -m src.alerts.cli store --alerts alerts.jsonl --db alerts.db` | Durable, queryable evidence. |
@@ -284,8 +287,8 @@ On the isolated host:
 
 ```bat
 setup\setup.bat --offline
-run_rehearsal.bat
-run_demo.bat
+python run.py cli
+python run.py web
 ```
 
 The repository config sets `[browser] gatherUsageStats = false`, so Streamlit's usage telemetry does not leave the host. The detection pipeline makes no external calls. The demo capture is generated locally; the models are restored from pinned evaluation artifacts.
@@ -348,6 +351,7 @@ It means a committed artifact or a command on the recorded host reproduces the c
 
 ```text
 DiodeWatch/
+├── run.py                 One launcher: web dashboard/wall or CLI rehearsal
 ├── apps/                  Streamlit dashboard, Mission Control server, UI panels
 ├── docs/                  Pipeline, rules, ML, alerts, status, evaluation, models
 ├── frontend/              React wall source and built assets

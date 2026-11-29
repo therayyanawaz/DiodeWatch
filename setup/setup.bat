@@ -22,15 +22,16 @@ set "BASH_EXE="
 where bash >nul 2>nul && set "BASH_EXE=bash"
 if not defined BASH_EXE if exist "%ProgramFiles%\Git\bin\bash.exe" set "BASH_EXE=%ProgramFiles%\Git\bin\bash.exe"
 
-if defined BASH_EXE (
-    pushd "%~dp0.."
-    "%BASH_EXE%" setup/setup.sh %MODE%
-    set "RC=%errorlevel%"
-    popd
-    exit /b %RC%
-)
+if not defined BASH_EXE goto :native
+
+pushd "%~dp0.."
+"%BASH_EXE%" setup/setup.sh %MODE%
+set "RC=%errorlevel%"
+popd
+exit /b %RC%
 
 rem --- native fallback (no bash anywhere): pure Python ------------------------
+:native
 echo [setup] bash not found - using native Windows fallback
 rem wheelhouse wheels are CPython 3.11 - prefer py -3.11 over newer pythons
 set "PY="
@@ -75,8 +76,8 @@ if errorlevel 1 exit /b 1
 
 echo [setup] Setup complete
 echo     python : %CD%\.venv\Scripts\python.exe
-echo     next   : run_demo.bat   ^(full demo^)
-echo              run_rehearsal.bat   ^(headless pre-flight^)
+echo     next   : python run.py web   ^(full demo^)
+echo              python run.py cli   ^(headless pre-flight^)
 exit /b 0
 
 exit /b 0
