@@ -1,19 +1,6 @@
 #!/usr/bin/env bash
-# =============================================================================
-# DiodeWatch, one-command demo launcher
-#
-#   bash run_demo.sh
-#   bash run_demo.sh --port 8510          # pick a port
-#   bash run_demo.sh --pack 02_c2_beacon  # preselect a demo-pack scenario
-#   bash run_demo.sh --no-headless        # let Streamlit open the browser
-#
-# Does, in order:
-#   1. verify the .venv (runs setup/setup.sh --check, offers to fix)
-#   2. generate the demo pack + demo pcap if missing (offline, seconds)
-#   3. launch the analyst dashboard with headless-friendly Streamlit settings
-#
-# Stop with Ctrl-C.
-# =============================================================================
+# Launch the demo dashboard, preparing offline demo data when missing.
+# Usage: bash run_demo.sh [--port 8510] [--pack 02_c2_beacon] [--no-headless]
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,7 +21,7 @@ while [ $# -gt 0 ]; do
     --port) PORT="$2"; shift 2 ;;
     --pack) PACK_KEY="$2"; shift 2 ;;
     --no-headless) HEADLESS=0; shift ;;
-    -h|--help) sed -n '3,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,3p' "$0"; exit 0 ;;
     *) echo "unknown option: $1"; exit 2 ;;
   esac
 done
@@ -44,7 +31,7 @@ ok()   { printf '\033[1;32m  ✓ %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31m  ✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
-# --- 1. environment ----------------------------------------------------------
+# Environment.
 if [ ! -x "$PY_BIN" ]; then
   say ".venv missing, running setup"
   bash setup/setup.sh || die "setup failed, fix the error above and re-run"
@@ -56,7 +43,7 @@ else
   fi
 fi
 
-# --- 2. demo data ------------------------------------------------------------
+# Demo data.
 say "Ensuring demo data (offline, deterministic)"
 PACK_DIR="data/pcaps/pack"
 if [ ! -f "$PACK_DIR/pack_manifest.json" ]; then
@@ -84,14 +71,13 @@ if [ -z "$(ls models/*.joblib 2>/dev/null)" ]; then
   warn "rule detectors still fire. Train with scripts/checks/check_ml.py (see README)."
 fi
 
-# --- 3. launch ---------------------------------------------------------------
+# Launch.
 URL="http://localhost:$PORT"
 say "Launching dashboard on $URL"
 [ "$HEADLESS" = "1" ] && ok "headless mode, open $URL in a browser"
 
-# Local-only dashboard: loopback bind, and the password gate is explicitly
-# off for the one-command demo. A network deployment sets
-# DIODE_DASHBOARD_PASSWORD instead; see docs/dashboard.md.
+# Local-only dashboard: loopback bind, and the password gate is explicitly off for the one-command demo.
+# A network deployment sets DIODE_DASHBOARD_PASSWORD instead; see docs/dashboard.md.
 export DIODE_DASHBOARD_ALLOW_ANONYMOUS=1
 
 ARGS=(run apps/dashboard/app.py --server.port "$PORT" --server.address 127.0.0.1)

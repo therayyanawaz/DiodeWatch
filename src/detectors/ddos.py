@@ -1,49 +1,7 @@
-"""DDoS rule detector: volumetric floods, distributed fan-in, SYN floods.
+"""Volumetric, fan-in, and SYN-flood rules over destination windows.
 
-Windows are 10 s by default; signals are per-destination.
-
-Calibration re-derived 2026-08-30 from the pinned CIC-IDS2017 Wednesday
-table (692,703 flows / 440,031 BENIGN / 57,134 benign dst windows). Reproduce
-every number quoted below with:
-
-    python scripts/checks/check_thresholds.py
-
-HONEST STATE ON THIS CORPUS, read before re-tuning. The raw 50 flows/s rate is
-NOT clean: benign traffic reaches 210.9 flows/s and 77 benign windows cross
-that line, 74 of them against 192.168.10.3 (median 66.9 flows/s). Fan-in
-separates better: 73 benign windows reach 50 distinct sources; 19 are also
-concentrated (src_conc <= 0.3), but all fan in over 102-1,025 ports, so the
-branch requires a service shape too. The volume branch adds four guards before
-it claims a flood: an online rate baseline, persistence, a minimum byte rate
-below 250 flows/s, and a destination-port cardinality check. Those guards cut
-the full rule-layer benign FPR from 0.0111 to 0.00236; the branch now
-contributes no benign-only CIC-IDS2017 alert, so do not quote the raw
-threshold as a detector on its own.
-
-Three interpretable signatures (any combination fires; each contributes an
-evidence item):
-
-  volumetric   flows_per_sec >= 50 with all of:
-                 - rate at or above max(50, 3x its online baseline) once 10 windows
-                   have been seen
-                 - persistence: >= 250 flows/s needs one window; 200-250 needs
-                   two; 50-200 needs three. Every volume claim below 250
-                   flows/s must also carry 20 KB/s; only 250+ is self-credible
-                 - a multi-port burst needs 500 KB/s plus either 3 sources,
-                   500 flows/s, or at most one reply per flow; a >= 5000-port
-                   burst at >= 500 flows/s is also a flood: 46k ports at 8k
-                   flows/s is a random-port SYN flood, not a sweep (the scan
-                   rule caps at 5000 ports)
-               OR fwd_bytes_per_sec >= 2 MB/s when n_src >= 3 (bandwidth flood)
-  fan_in       n_src >= 50 AND src_conc <= 0.3 AND the destination looks
-               like a service: <= 16 ports, or a high-rate random-port burst.
-               19 benign CIC-IDS2017 windows fan in over 102-1,025 ports, so
-               a distributed port sweep is not a DDoS claim
-  syn_flood    syn_share >= 0.8 AND half_open >= 50 (fwd pkts ≫ bwd, unacked SYNs)
-
-Slow-rate asymmetric DoS (slowloris-style: many small held connections) is
-deliberately NOT folded in here, it is a distinct signature with different
-thresholds and its own detector (`slowdos`).
+A rate spike alone is not a flood: the volume branch also requires persistence and a byte floor.
+Slow-rate DoS has its own detector.
 """
 from __future__ import annotations
 
@@ -60,16 +18,14 @@ IMMEDIATE_RATE = 250.0          # a flood this fast is not a busy-server spike
 MIN_FLOOD_BPS = 20_000.0        # a low-rate flood must still move real bytes
 BYTES_PER_SEC = 2_000_000.0     # 2 MB/s sustained to one destination
 FANIN_SRC_IPS = 50              # benign max is 136 srcs/window, but only 2 of
-                                 # those windows are also concentrated
-                                 # (src_conc <= 0.3), see module docstring
+                                 # those windows are also concentrated (src_conc <= 0.3), see module docstring
 FANIN_CONCENTRATION = 0.3
 SYN_SHARE = 0.8
 HALF_OPEN = 50
 
-# Online per-destination rate baseline. The absolute threshold is the cold
-# start; once a destination has a history, its own normal rate is the floor.
-# Updates skip anomalous windows, so an attack cannot raise the baseline it is
-# being measured against, while a busy server learns its own sustained rate.
+# Online per-destination rate baseline.
+# The absolute threshold is the cold start; once a destination has a history, its own normal rate is the floor.
+# Updates skip anomalous windows, so an attack cannot raise the baseline it is being measured against, while a busy server learns its own sustained rate.
 BASELINE_ALPHA = 0.2
 BASELINE_RATIO = 3.0
 BASELINE_MIN_WINDOWS = 10
@@ -112,15 +68,12 @@ class DDoSRule(Rule):
             self._vol_run: dict[str, tuple[int, int]] = {}
             self._last_win: int | None = None
 
-        # Baseline updates need chronological windows. The groupby preserves
-        # first-seen order, which is not guaranteed when a batch is appended,
-        # so sort the much smaller (window, destination) frame explicitly.
+        # Baseline updates need chronological windows.
+        # The groupby preserves first-seen order, which is not guaranteed when a batch is appended, so sort the much smaller (window, destination) frame explicitly.
         d: pd.DataFrame = wf.dst.sort_index()
         alerts: list[Alert] = []
-        # itertuples (~10x faster than iterrows) + two-phase: cheap numeric
-        # pre-check first; build EvidenceItems only when something fires.
-        # Benign-heavy windows (the common case) previously paid full _fmt/ev
-        # formatting per group then discarded it in decide().
+        # itertuples (~10x faster than iterrows) + two-phase: cheap numeric pre-check first; build EvidenceItems only when something fires.
+        # Benign-heavy windows (the common case) previously paid full _fmt/ev formatting per group then discarded it in decide().
         for tup in d.itertuples():
             win_idx, dst_ip = tup.Index
             if self._last_win is not None and (
@@ -143,13 +96,9 @@ class DDoSRule(Rule):
             raw_vol = bool(fps >= fps_th
                            or (fwd_bps >= bps_th and n_src >= 3))
             n_dports = float(getattr(tup, "n_dports", 0.0) or 0.0)
-            # A flood against a service touches a handful of destination
-            # ports. A low-bandwidth burst spread over hundreds of ports is
-            # a port sweep and belongs to the scan class. A multi-port burst
-            # at 500 kB/s is a reflection flood when it has several sources,
-            # or a single-source random-port flood when it is fast or
-            # unanswered; a 1,200-port transfer with 6 replies per flow is
-            # a sweep, not a DDoS.
+            # A flood against a service touches a handful of destination ports.
+            # A low-bandwidth burst spread over hundreds of ports is a port sweep and belongs to the scan class.
+            # A multi-port burst at 500 kB/s is a reflection flood when it has several sources, or a single-source random-port flood when it is fast or unanswered; a 1,200-port transfer with 6 replies per flow is a sweep, not a DDoS.
             low_reply = bool(tup.bwd_pkts <= tup.flows)
             service = bool(n_dports == 0 or n_dports <= dport_max
                             or (fwd_bps >= DPORT_SWEEP_BPS
@@ -158,16 +107,13 @@ class DDoSRule(Rule):
                                      or low_reply))
                             or (n_dports >= dport_random_min
                                 and fps >= dport_random_rate))
-            # Tiny request traffic below 250 flows/s is ordinary server
-            # chatter. A 200-250 claim is still in that band and must carry
-            # real bytes; only a 250+ flood is self-credible.
+            # Tiny request traffic below 250 flows/s is ordinary server chatter.
+            # A 200-250 claim is still in that band and must carry real bytes; only a 250+ flood is self-credible.
             credible = bool(fps >= IMMEDIATE_RATE
                             or fwd_bps >= MIN_FLOOD_BPS)
             flood = bool(raw_vol and novelty_ok and service and credible)
-            # CIC-IDS2017 exports only whole minutes, so occupied 10 s buckets
-            # are 60 s apart. Treat any gap up to one minute as consecutive;
-            # a truly idle minute in finer captures is still below the rate
-            # threshold in the intervening buckets.
+            # CIC-IDS2017 exports only whole minutes, so occupied 10 s buckets are 60 s apart.
+            # Treat any gap up to one minute as consecutive; a truly idle minute in finer captures is still below the rate threshold in the intervening buckets.
             max_gap = round(VOLUME_PERSISTENCE_GAP_S / wf.window_s)
             prev = self._vol_run.get(str(dst_ip))
             if flood:
@@ -176,12 +122,9 @@ class DDoSRule(Rule):
             else:
                 run = 0
             self._vol_run[str(dst_ip)] = (int(win_idx), run)
-            # A one-window burst is not a flood. A flood above 250 flows/s
-            # passes the persistence gate in that window; 200-250 needs two
-            # windows and a lower rate needs three, because a busy server can
-            # spike to a couple of hundred flows/s for a minute. Fan-in and SYN
-            # signatures stay immediate: they are shape evidence, not a rate
-            # spike.
+            # A one-window burst is not a flood.
+            # A flood above 250 flows/s passes the persistence gate in that window; 200-250 needs two windows and a lower rate needs three, because a busy server can spike to a couple of hundred flows/s for a minute.
+            # Fan-in and SYN signatures stay immediate: they are shape evidence, not a rate spike.
             if fps >= IMMEDIATE_RATE:
                 needed = 1
             elif fps >= HIGH_RATE:
@@ -189,18 +132,14 @@ class DDoSRule(Rule):
             else:
                 needed = 3
             vol = bool(flood and run >= needed)
-            # NaN-safe by IEEE semantics: NaN comparisons are always False,
-            # identical to the old explicit (x if x==x else fallback) guards
-            # (NaN src_conc/syn_share never fired before, never fires now).
+            # NaN-safe by IEEE semantics: NaN comparisons are always False, identical to the old explicit (x if x==x else fallback) guards (NaN src_conc/syn_share never fired before, never fires now).
             fan = bool(n_src >= fanin_n and tup.src_conc <= fanin_c
                        and service)
             syn = bool(tup.syn_share >= syn_sh
                        and tup.half_open >= half_open_th)
 
-            # Learn before the early return: quiet windows are exactly the
-            # history a destination's baseline needs. A window above its own
-            # baseline is the anomaly being claimed, so it must not raise the
-            # baseline it is measured against.
+            # Learn before the early return: quiet windows are exactly the history a destination's baseline needs.
+            # A window above its own baseline is the anomaly being claimed, so it must not raise the baseline it is measured against.
             if base is None:
                 base = min(float(fps), init_cap)
                 samples = 1

@@ -1,13 +1,10 @@
 """Every script that claims to be executable must actually be executable in git.
 
-CI runs `ruff check src/ scripts/ tests/ apps/ waf/` on Linux, and ruff's
-EXE001 fires when a file starts with `#!` but git recorded mode 100644. That
-check cannot fail on Windows: the filesystem has no exec bit, so a shebang
-script committed from here lands in CI unexecutable and the workflow goes red.
+CI runs `ruff check src/ scripts/ tests/ apps/ waf/` on Linux, and ruff's EXE001 fires when a file starts with `#!` but git recorded mode 100644.
+That check cannot fail on Windows: the filesystem has no exec bit, so a shebang script committed from here lands in CI unexecutable and the workflow goes red.
 One such file (`waf/waf_replay.py`) did exactly that.
 
-The mode is read from git's index rather than the filesystem, so this is the
-same number a Linux checkout receives, and it is checkable from any OS.
+The mode is read from git's index rather than the filesystem, so this is the same number a Linux checkout receives, and it is checkable from any OS.
 """
 from __future__ import annotations
 
@@ -43,8 +40,7 @@ def test_shebang_scripts_are_recorded_executable():
     shebanged = [p for p in modes
                  if p.endswith((".py", ".sh"))
                  and (REPO / p).read_bytes()[:2] == b"#!"]
-    # if parsing ever degrades so far that nothing looks like a script, this
-    # test must fail rather than quietly certify the whole repo
+    # if parsing ever degrades so far that nothing looks like a script, this test must fail rather than quietly certify the whole repo
     assert len(shebanged) > 10, f"only {len(shebanged)} shebang scripts found"
 
     unexecutable = sorted(p for p in shebanged if modes[p] != "100755")

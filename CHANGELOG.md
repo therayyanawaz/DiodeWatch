@@ -289,8 +289,8 @@ CI run.
   output drifting from its source.
 - Dependency and release automation (`.github/dependabot.yml`,
   `.github/release.yml`), and citation metadata (`CITATION.cff`).
-- `AUTHORS.md`, `.github/CODEOWNERS` and `docs/roadmap.md`: the team, the area
-  each person owns, and the thirteen-week schedule the releases were cut on.
+- `AUTHORS.md` and `.github/CODEOWNERS`: the team and the area each person
+  owns.
 
 ### Changed
 - `docs/competition/readiness.md` re-verified against this tree, with the

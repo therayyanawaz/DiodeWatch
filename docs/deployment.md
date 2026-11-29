@@ -262,8 +262,8 @@ commitment is one event loop and one session, not one request at a time.
 ## Limits
 
 * TLS terminates at nginx. The application still speaks plain HTTP on
-  loopback, and `docs/status.md` is the authority on which hardening items
-  are shipped.
+  loopback; the remaining trust boundaries are listed in
+  `docs/threat-model.md`.
 * The proxy does not authenticate. HTTP Basic was not added here because
   the browser WebSocket handshake does not reliably carry cached Basic
   credentials, and a live feed that fails after login is worse than an

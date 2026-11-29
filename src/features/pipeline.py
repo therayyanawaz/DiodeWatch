@@ -1,13 +1,6 @@
-"""Feature pipeline CLI: canonical flow records -> frozen feature parquet.
+"""Command line for canonical flows to feature parquet.
 
-    python -m src.features.pipeline --input data/slices/flows.ndjson \
-                                    --out data/slices/features.parquet
-
-Reads the unify NDJSON (one canonical flow record per line), computes the
-feature frame declared in specs.FEATURES (see `python -m src.features.pipeline
---describe`), and writes a parquet whose column list is exactly the active
-registry in order.
-"""
+Output columns are exactly the active registry, in order."""
 from __future__ import annotations
 
 import argparse

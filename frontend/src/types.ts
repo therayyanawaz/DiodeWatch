@@ -1,5 +1,4 @@
-/* Wire types for server.py's payloads. Field-for-field, so a rename on the
-   server fails `npm run typecheck` instead of printing `undefined`. */
+// Wire types for server.py; a rename fails typecheck instead of printing undefined.
 
 export type Metrics = {
   replay_fps?: number;
@@ -59,8 +58,7 @@ export type ClassStat = {
   attack: string | null;
 };
 
-/* What the evidence store hands the wall: the two ways a feed row can fail to
-   be a chain link, both named rather than hidden. */
+// Evidence custody for the current session.
 export type Custody = {
   persisted: boolean;
   rejected: number;
@@ -102,9 +100,7 @@ export type LiveMessage =
   | { type: "state"; state: string; message?: string }
   | { type: "error"; message: string };
 
-/* /api/diode: the file's own fields are allegations the attesting host wrote;
-   `proof` is the server's verdict over them and the only thing a client may
-   turn into a claim on screen. */
+// /api/diode: `proof` is the server's verdict over the self-reported fields.
 export type DiodeProof = {
   proof?: string;
   verdict?: string;
@@ -143,17 +139,13 @@ export type Source = {
   note?: string;
 };
 
-/* /api/ml_metrics: the committed held-out artifacts, channel-keyed by
-   load_ml_metrics() and present only where a pin exists, so every field is
-   optional and a missing channel is a state the board renders, not an error. */
+// /api/ml_metrics: fields are optional because a missing channel is a state.
 export type PerClassRow = {
   precision?: number | null;
   recall?: number | null;
   f1?: number | null;
   support?: number | null;
-  /* null = the tuning slice never reached the precision gate, so this class is
-     rank-only and can never alert. Its 0.000 hold-out row would read as a
-     measured failure, which is the wrong claim. */
+  // null means the class is rank-only and cannot alert.
   threshold?: number | null;
 };
 
@@ -194,9 +186,7 @@ export type MlMetrics = {
   [k: string]: unknown;
 };
 
-/* /api/chain describes what the session appended; /api/chain/verify is the
-   only thing that re-hashes it. Kept as two types because the board must not
-   turn the first into the second's claim. */
+// /api/chain describes the session; /api/chain/verify re-hashes it.
 export type Chain = {
   available: boolean;
   degraded: boolean;
@@ -217,7 +207,6 @@ export type ChainVerify = {
   error?: string | null;
   db?: string;
   degraded?: boolean;
-  /* Set client-side when the request itself never answered, so the row can say
-     "re-verify failed" instead of borrowing the previous verdict. */
+  // Set client-side when the verify request never answered.
   failed?: boolean;
 };

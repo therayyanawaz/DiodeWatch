@@ -1,42 +1,7 @@
-"""OCSF 1.10.0 Detection Finding export for alerts, offline and stdlib only.
+"""OCSF 1.10 Detection Finding export, one JSON object per alert.
 
-The SOC contract beside the STIX bundle is an OCSF event stream. Each alert
-becomes one Detection Finding (class UID 2004, category UID 2, activity Create,
-type UID 200401), serialized as one compact JSON object per line. OCSF defines
-events, not a bundle envelope, so the file is JSONL: a consumer can read it
-without unwrapping an array, and every line can be validated on its own.
-
-No OCSF SDK is a dependency. The emitted subset is built here and checked
-structurally before writing. The check is deliberately stricter than the OCSF
-minimum: it enforces the required Detection Finding attributes, sibling labels,
-MITRE identifiers, endpoint and observable value types, and that every
-observable points at the event value it claims to summarize. It is not a full
-OCSF meta-schema validator and does not pretend to cover classes this exporter
-never emits.
-
-The mapping is intentionally conservative:
-
-* the finding is a Create event; this exporter has no lifecycle history, so it
-  does not invent Update or Close activities;
-* `time` is the detection instant the Finding class calls creation time: the
-  alert timestamp, normally the end of its window, never the export clock. The
-  underlying span is carried separately in `start_time`, `end_time`,
-  `finding_info.first_seen_time` and `finding_info.last_seen_time`;
-* `evidences[0].data` carries the complete observed-vs-threshold evidence, the
-  detector id, flow id, key and window seconds, so no source detail is lost
-  when OCSF has no first-class field for it;
-* domains become DNS query evidence only for the DGA and DNS-tunnel classes,
-  where a queried hostname is what the detector actually saw. Other classes do
-  not get a fabricated `query`;
-* source and destination endpoints are emitted only when the alert carries
-  them, and observables point into those same fields instead of introducing
-  values that are absent from the event;
-* `confidence` is the alert's stored detector or calibrated confidence, mapped
-  to the OCSF low/medium/high ladder. It is not a probability of intrusion and
-  the export does not claim calibration where the alert carries none.
-
-Ids are deterministic: `finding_info.uid` and `metadata.uid` are the alert's
-stable uuid5, so re-exporting the same alerts produces byte-identical JSONL.
+The mapping is conservative: no fabricated lifecycle events, unobserved queries, or endpoints.
+The structural check covers the subset this exporter emits, not the full OCSF schema.
 """
 from __future__ import annotations
 
@@ -84,8 +49,8 @@ def _is_domain(value: str) -> bool:
     """A DNS name with an alphabetic TLD, never an address or a bare word."""
     if not _DOMAIN_RE.match(value):
         return False
-    # DNS has no all-numeric TLD. Without this, a dotted IPv4 literal passes
-    # the label grammar and is emitted as a query hostname it never was.
+    # DNS has no all-numeric TLD.
+    # Without this, a dotted IPv4 literal passes the label grammar and is emitted as a query hostname it never was.
     return any(ch.isalpha() for ch in value.rsplit(".", 1)[-1])
 
 _SEVERITY = {
@@ -110,8 +75,8 @@ _OBSERVABLE_TYPES = {1: "Hostname", 2: "IP Address"}
 def _finding_uid(a: Alert) -> str:
     """Stable finding id, the alert id when present.
 
-    Alerts normally carry that id already. The fallback keeps hand-built or
-    legacy alerts deterministic too; it never uses the export clock.
+    Alerts normally carry that id already.
+    The fallback keeps hand-built or legacy alerts deterministic too; it never uses the export clock.
     """
     if a.alert_id:
         return str(a.alert_id)
@@ -152,9 +117,8 @@ def _epoch_ms(value: Any) -> int | None:
 def _finding_time(a: Alert) -> int | None:
     """Creation time for the finding: alert time, then the window end.
 
-    The Finding class redefines `time` as creation time. Falling back to the
-    window end is explicit, and an alert with neither is refused by the
-    validator instead of being stamped with a fake epoch.
+    The Finding class redefines `time` as creation time.
+    Falling back to the window end is explicit, and an alert with neither is refused by the validator instead of being stamped with a fake epoch.
     """
     return _epoch_ms(a.timestamp) or _epoch_ms(a.window_end)
 
@@ -233,9 +197,8 @@ def _attack(a: Alert) -> list[dict[str, Any]]:
     if technique:
         name = next((t[1] for t in ATTACK_MAP.values() if t[0] == technique), "")
         if "." in technique:
-            # OCSF separates a technique from its sub-technique. Keep both ids
-            # rather than putting a dotted id in the technique field where a
-            # consumer filtering T1499 would not find it.
+            # OCSF separates a technique from its sub-technique.
+            # Keep both ids rather than putting a dotted id in the technique field where a consumer filtering T1499 would not find it.
             base = technique.split(".", 1)[0]
             base_name = next((t[1] for t in ATTACK_MAP.values()
                               if t[0] == base), "")
@@ -497,13 +460,10 @@ def _resolve_observable(event: dict[str, Any], name: str) -> tuple[Any, str] | N
 
 
 def validate_event(event: dict[str, Any]) -> list[str]:
-    """Check the OCSF subset this exporter emits, including required fields.
+    """Check the OCSF subset this exporter emits.
 
-    This is the gate `write_ocsf` runs before touching disk. It catches the
-    failures a consumer would hit first: missing base attributes, wrong
-    class/type identity, sibling labels that disagree with their ids, malformed
-    ATT&CK ids, invalid endpoints, and observables whose name or value does not
-    resolve to the event. It is not a complete OCSF schema validator.
+    Covers required fields, class identity, labels, ATT&CK ids, endpoints, and observables.
+    It is not a full OCSF schema validator.
     """
     if not isinstance(event, dict):
         return ["event is not a JSON object"]
@@ -722,14 +682,10 @@ def validate_events(events: list[dict[str, Any]]) -> list[str]:
 
 def write_ocsf(alerts: Iterable[Alert],
                path: str | Path) -> tuple[list[dict[str, Any]], list[str]]:
-    """Build, validate, and only then write newline-delimited JSON.
+    """Validate the events, then write them atomically as JSONL.
 
-    Returns (events, problems). If any event fails validation no new output
-    is written and an existing file is left untouched: an un-ingestible export
-    in the alert directory is worse than no export at all, because an operator
-    can still fix a missing file. A successful write goes to a temporary file
-    in the same directory and is then replaced atomically, so a crash cannot
-    leave a half-written stream under the requested name.
+    On any validation failure nothing is written and an existing file is left alone.
+    A crash cannot leave a partial stream under the requested name.
     """
     events = ocsf_events(alerts)
     problems = validate_events(events)

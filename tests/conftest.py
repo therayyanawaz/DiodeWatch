@@ -1,9 +1,7 @@
 """Shared test setup.
 
-CI restores the pinned evaluation artifacts (models + metric JSONs) before
-running pytest. Do the same locally so a fresh clone, where ``models/`` and
-``results/`` are git-ignored, runs the identical suite instead of failing on
-missing files that are committed under ``docs/evaluation/``.
+CI restores the pinned evaluation artifacts (models + metric JSONs) before running pytest.
+Do the same locally so a fresh clone, where ``models/`` and ``results/`` are git-ignored, runs the identical suite instead of failing on missing files that are committed under ``docs/evaluation/``.
 """
 from __future__ import annotations
 
@@ -13,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-# The live store loads models/calibration.json by default in production. Tests
-# must not depend on a repo artifact: calibration tests build their own policy.
+# The live store loads models/calibration.json by default in production.
+# Tests must not depend on a repo artifact: calibration tests build their own policy.
 os.environ["DIODE_CALIBRATION"] = "off"
 # Same for the drift policy: tests that gate construct their own baselines.
 os.environ["DIODE_DRIFT"] = "off"

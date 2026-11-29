@@ -1,24 +1,7 @@
-"""Unified ML detection engine: feature vectors -> alerts.
+"""Run the ML detectors over a feature table and write alert JSONL.
 
-One entry point for every ML detector; output alerts use the exact same
-envelope as the rule engine (alerts.schema.Alert), so the alert store, UI and
-exports cannot tell rules and ML apart.
-
-    python -m src.detectors.ml_engine --input data/slices/features.parquet \
-                                      --out data/slices/ml_alerts.jsonl
-
-Detectors wired in:
-  * flow+window-context LightGBM (default)  per-flow threat alerts with the
-                            window aggregates as context features;
-  * reference flow-level model (fallback)   frozen 38-feature matrix;
-  * beacon       --beacon-flows <ctu-netflow.csv>   pair-level periodicity;
-  * dga          --dga-domains <domains.txt>        lexical DGA/DNS-tunnel;
-  * tls          --tls-ssl-log <zeek ssl.log>       JA3 watchlist + novelty.
-
-Models load from --model-dir (default models/). The supervised model trains
-on demand when --train-input features parquets are given; the other detectors
-fall back to their documented heuristic mode when their artifact is missing.
-"""
+Output uses the same alert envelope as the rule engine.
+Missing model artifacts fall back to the documented heuristic paths."""
 from __future__ import annotations
 
 import argparse
@@ -114,17 +97,13 @@ def main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
     gated: list[str] = []
 
-    # ---- supervised (core path) ------------------------------------------
     # Primary: the flow+window-context model (scripts/checks/check_ml.py train-windows).
-    # Fallbacks: the reference flow-level model, or on-demand training from
-    # --train-input when no artifact exists (never silent).
+    # Fallbacks: the reference flow-level model, or on-demand training from --train-input when no artifact exists (never silent).
     model_dir = Path(args.model_dir)
     used = None
     try:
         flowctx = FlowContextModel.load(model_dir)
-        # No --threshold here: flowctx alerts on its tuned per-class values,
-        # which is what the precision gate validated. --threshold applies to
-        # the fallback supervised model below.
+        # No --threshold here: flowctx alerts on its tuned per-class values, which is what the precision gate validated. --threshold applies to the fallback supervised model below.
         ctx, X = flowctx.context_matrix(df)
         if drift is not None:
             reading = drift.observe("ml.flowctx", ctx)
@@ -172,7 +151,6 @@ def main(argv: list[str] | None = None) -> int:
           f"flows >= {args.threshold} in sample (top classes: {top_classes})",
           file=sys.stderr)
 
-    # ---- optional detectors ----------------------------------------------
     if args.beacon_flows:
         flows = beacon_mod.load_ctu(args.beacon_flows)
         pairs = beacon_mod.pair_series(flows)

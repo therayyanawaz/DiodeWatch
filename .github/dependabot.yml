@@ -1,15 +1,10 @@
 version: 2
 updates:
-  # One grouped pull request per ecosystem, once a month. The first run opened
-  # nine at once and every one of them needed a human decision: the runtime
-  # pins are the contract the shipped artifacts were written against, and a
-  # frontend bump must be rebuilt and committed in the same change. A cadence
-  # that outruns review is noise, not maintenance.
+  # One grouped pull request per ecosystem, once a month.
+  # The first run opened nine at once and every one of them needed a human decision: the runtime pins are the contract the shipped artifacts were written against, and a frontend bump must be rebuilt and committed in the same change.
+  # A cadence that outruns review is noise, not maintenance.
   #
-  # Python, the runtime pins are the contract the shipped model artifacts were
-  # written against, so a bump here is a decision, not a chore: scikit-learn is
-  # pinned to the version the pickles report about themselves and
-  # tests/test_ml_provenance.py re-derives that pin from the artifacts.
+  # Python, the runtime pins are the contract the shipped model artifacts were written against, so a bump here is a decision, not a chore: scikit-learn is pinned to the version the pickles report about themselves and tests/test_ml_provenance.py re-derives that pin from the artifacts.
   - package-ecosystem: pip
     directory: /
     schedule:
@@ -20,9 +15,8 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
 
-  # The wall's build. The shipped bundle in apps/mission_control/static/ is
-  # committed, so a dependency bump must be followed by a rebuild in the same
-  # pull request or CI's bundle gate fails.
+  # The wall's build.
+  # The shipped bundle in apps/mission_control/static/ is committed, so a dependency bump must be followed by a rebuild in the same pull request or CI's bundle gate fails.
   - package-ecosystem: npm
     directory: /frontend
     schedule:

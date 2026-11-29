@@ -1,62 +1,10 @@
 #!/usr/bin/env python3
-"""Claim guardrail: judge-facing prose must agree with the committed artifacts.
+"""Check judge-facing prose against the committed artifacts.
 
-Readiness-dossier Appendix A, made executable and test-enforced. Six
-contracts, checked over every public surface (README, docs, the web UI, the
-Streamlit UI):
+Verifies banned claims, metric values, false-positive scope, test counts,
+command paths, and repository links across README, docs, and both UIs.
 
-1. **Banned phrasings**, wording that must never reach a judge. The two
-   absolute-freedom claims ("zero/no false positives") are only banned when
-   *unscoped*: a zero with no denominator is a promise, a zero measured over
-   2.0M flows is a result.
-2. **Numeric contract**, every metric quoted in a table row named by
-   ``METRIC_CLAIMS`` must equal the value in the pinned artifact
-   (``results/ml/*.json``, falling back to the byte-for-byte
-   ``docs/evaluation/runs/*.json`` copy CI restores it from). A doc cell is
-   compared at the precision the document itself prints; a ``~``/``≈`` cell
-   gets ±0.05. This is what catches a number drifting away from the run, or a
-   table being edited to a prettier figure.
-3. **Scope contract**, a false-positive claim that quotes a benign
-   denominator (440,031 flows, 2.03M flows) must, in the same file, name the
-   layer that produced it and state that corpus's own benign-window reality.
-   Those two numbers are what keep a per-flow ML precision figure from
-   reading as a system-wide FPR: the rule layer emits 5 benign-only alerts
-   on the full CIC-IDS2017 register and none on the Wednesday calibration
-   table (``docs/rules.md``).
-4. **Suite-size contract**, any documented "N collected" / "N passed" must
-   equal what ``pytest --collect-only`` actually collects here. A hand-kept
-   count went stale by more than 160 tests and nothing noticed, so the figure
-   is re-derived instead of remembered.
-5. **Command contract**, every ``python -m scripts.x.y`` / ``python
-   scripts/x.py`` in a doc must resolve to a file in this tree. Contributor
-   docs pointed at ``scripts.check_claims`` after that module moved to
-   ``scripts/checks/``, i.e. an instruction that cannot run. The rule reads the
-   bare path too, because a command is only one way a stale pointer hurts: a
-   docstring that says ``Mirrors scripts/check_diode.py`` and a
-   ``FileNotFoundError`` that tells the operator to run
-   ``scripts/download_ml_corpora.py`` both outlived the moves to
-   ``scripts/checks/`` and ``scripts/fetch/``, and neither is a ``python``
-   invocation.
-6. **Repository contract**, a ``github.com/<owner>/<repo>`` link under this
-   project's own owner must be the repository the checkout came from. Renaming
-   the remote left the README's clone command pointing at the stub that
-   inherited the old name: every figure in the repo was true and the first
-   thing a judge is told to do was fail.
-
-Contracts 4, 5 and 6 also read the exempt reference docs: their exemption exists
-only so they may quote banned wording, not so they can publish unverifiable
-numbers, commands or links.
-
-The headline used to be a mandated *string* ("1 FP in 440,031 benign"), which
-only ever proved the slogan had been copy-pasted. It is now derived from the
-artifacts, so the check fails when the numbers stop matching rather than when
-the wording changes.
-
-    python -m scripts.checks.check_claims             # scan + report
-    python -m scripts.checks.check_claims --quiet     # exit code only
-    python -m scripts.checks.check_claims --json out.json
-    python -m scripts.checks.check_claims --root DIR  # scan another tree (tests)
-"""
+    python -m scripts.checks.check_claims [--quiet] [--json out.json]"""
 from __future__ import annotations
 
 import argparse
@@ -75,12 +23,8 @@ SURFACES = [
     "docs/**/*.md",
     # The wall's formatter module, hand-written and served beside the bundle.
     "apps/mission_control/static/js/*.js",
-    # The wall ships its own copy to the same judges, so it carries the same
-    # obligations, both page entries, since the service board is a second
-    # entry rather than a route inside the first. What frontend/ emits into
-    # apps/mission_control/static/ (its two shells and their chunks) is excluded
-    # as derived text: the source is what a human edits, and CI rebuilds it and
-    # fails unless the shipped bytes match.
+    # The wall ships its own copy to the same judges, so it carries the same obligations, both page entries, since the service board is a second entry rather than a route inside the first.
+    # What frontend/ emits into apps/mission_control/static/ (its two shells and their chunks) is excluded as derived text: the source is what a human edits, and CI rebuilds it and fails unless the shipped bytes match.
     "frontend/*.html",
     "frontend/src/*.ts",
     "frontend/src/*.tsx",
@@ -88,10 +32,8 @@ SURFACES = [
     "apps/dashboard/*.py",
 ]
 
-# Internal files exempt from the phrase scan: docs/readiness.md is the
-# master-status document whose §1 table QUOTES the banned phrasings verbatim -
-# it is the guardrail's own reference, never shown to judges. The competition
-# tree holds historical internal planning artifacts with the same property.
+# Internal files exempt from the phrase scan: docs/readiness.md is the master-status document whose §1 table QUOTES the banned phrasings verbatim - it is the guardrail's own reference, never shown to judges.
+# The competition tree holds historical internal planning artifacts with the same property.
 INTERNAL_EXEMPT = {
     "docs/readiness.md",
     "docs/competition/readiness.md",
@@ -110,8 +52,7 @@ BANNED = [
     "per-flow p95 <= 200 ms",
     "per-flow p95 ≤ 200 ms",
     "p95 / p99 per-flow latency | ≤ 200 ms / ≤ 500 ms",
-    # Unqualified readiness/maturity proclamations, status must be scoped
-    # ("SIH finale ready", "demo-ready"), never asserted bare.
+    # Unqualified readiness/maturity proclamations, status must be scoped ("SIH finale ready", "demo-ready"), never asserted bare.
     "production ready",
     "production-ready",
     "battle-tested",
@@ -125,8 +66,7 @@ UNSCOPED_ZERO = re.compile(r"\b(zero|no) false positives?\b", re.IGNORECASE)
 _HAS_NUMBER = re.compile(r"\d")
 
 # A metric cell is trusted only as far as the artifact it came from.
-# (row keywords, artifact, dotted value path), the keywords must ALL appear in
-# the row's descriptor cells; the value is read from the row's last cell.
+# (row keywords, artifact, dotted value path), the keywords must ALL appear in the row's descriptor cells; the value is read from the row's last cell.
 METRIC_CLAIMS = [
     (("beacon (c2 periodicity)", "roc-auc (macro)"), "beacon", "roc_auc_macro"),
     (("window ensemble (ddos)", "f1"), "window", "per_class.ddos.f1"),
@@ -145,55 +85,44 @@ LAYER_QUALIFIER = re.compile(
     r"\b(ml channel|ml flow-context|flow-context channel|rule layer|"
     r"rule engine|window ensemble|flow[- ]level model|supervised reference)\b",
     re.IGNORECASE)
-# "5 ... benign-only" or "benign-only ... 5" in the same file: the rule
-# layer's own count on the full CIC2017 register, so the ML number cannot
-# stand in for the whole system. A bare zero would match too much, hence the
-# explicit benign-only phrase.
+# "5 ... benign-only" or "benign-only ...
+# 5" in the same file: the rule layer's own count on the full CIC2017 register, so the ML number cannot stand in for the whole system.
+# A bare zero would match too much, hence the explicit benign-only phrase.
 BENIGN_WINDOW_COUNT = re.compile(r"\b(?:5|five)\b.{0,80}\bbenign[- ]only\b"
                                  r"|\bbenign[- ]only\b.{0,80}\b(?:5|five)\b",
                                  re.IGNORECASE)
 
 APPROX = re.compile(r"[~≈]")
 
-# Contract 4: a documented suite size must be the size pytest actually
-# collects. "152 collected, 152 passed" sat stale for three weeks because the
-# number was hand-maintained and nothing re-derived it.
+# Contract 4: a documented suite size must be the size pytest actually collects.
+# "152 collected, 152 passed" sat stale for three weeks because the number was hand-maintained and nothing re-derived it.
 DOC_COLLECTED = re.compile(r"\b(\d{2,4})\s+collected\b", re.IGNORECASE)
-# The verb form is how status.md published its stale figure: "collects 465
-# tests" never matched "N collected", so a 27-test drift passed the guardrail.
+# The verb form is how status.md published its stale figure: "collects 465 tests" never matched "N collected", so a 27-test drift passed the guardrail.
 DOC_COLLECTS = re.compile(r"\bcollects?\s+(\d{2,4})\s+tests?\b", re.IGNORECASE)
 DOC_PASSED = re.compile(r"\b(\d{2,4})\s+passed\b", re.IGNORECASE)
 # a suite that skips/deselects legitimately reports fewer passed than collected
 COUNT_EXEMPT = re.compile(r"skip|deselect|xfail|error|fail", re.IGNORECASE)
 
 # Contract 5: every documented repo command must resolve to a file that exists.
-# CONTRIBUTING.md told people to run `python -m scripts.check_claims` after the
-# script had moved to scripts/checks/, a command that cannot work.
+# CONTRIBUTING.md told people to run `python -m scripts.check_claims` after the script had moved to scripts/checks/, a command that cannot work.
 DOC_MODULE_CMD = re.compile(
     r"python[3]?\s+-m\s+((?:scripts|src|apps)(?:\.[\w]+)+)")
 DOC_PATH_CMD = re.compile(
     r"python[3]?\s+((?:scripts|src|apps)[\w/\\.\-]*\.py)")
 
-# A repo-relative path with a slash in it is a pointer a reader may follow,
-# whatever sentence it sits in. The lookbehind demands the token start at a
-# boundary: every tail of `https://host/o/r/blob/main/src/x.py` is glued to a
-# word character or a slash, and this tree cannot be expected to contain it.
+# A repo-relative path with a slash in it is a pointer a reader may follow, whatever sentence it sits in.
+# The lookbehind demands the token start at a boundary: every tail of `https://host/o/r/blob/main/src/x.py` is glued to a word character or a slash, and this tree cannot be expected to contain it.
 DOC_PY_PATH = re.compile(r"(?<![\w.\-/])(?:[\w.\-]+/)+[\w.\-]+\.py")
 
-# The command contract also reads the executable tree: a script's own usage
-# line is documentation, and when the checks moved under scripts/checks/ more
-# than a dozen of them kept advertising `python scripts/check_ml.py`, a
-# command that cannot run, copied straight into a terminal by an operator.
+# The command contract also reads the executable tree: a script's own usage line is documentation, and when the checks moved under scripts/checks/ more than a dozen of them kept advertising `python scripts/check_ml.py`, a command that cannot run, copied straight into a terminal by an operator.
 COMMAND_SURFACES = SURFACES + ["src/**/*.py", "scripts/**/*.py",
                                "apps/**/*.py"]
-# this file's own examples are deliberately abstract (`python -m scripts.x.y`)
+# this file's own examples stay abstract (`python -m scripts.x.y`)
 COMMAND_EXEMPT = {"scripts/checks/check_claims.py"}
 
 # Contract 6: a surface must point at the repository this code is actually in.
-# Renaming the remote left README telling judges to `git clone` the empty stub
-# that inherited the old name, every number in it was true, and the first
-# instruction a judge follows was wrong. Nothing else in the guardrail could
-# see it, because a stale URL is not a phrase, a metric or a command.
+# Renaming the remote left README telling judges to `git clone` the empty stub that inherited the old name, every number in it was true, and the first instruction a judge follows was wrong.
+# Nothing else in the guardrail could see it, because a stale URL is not a phrase, a metric or a command.
 DOC_REPO_URL = re.compile(r"github\.com[:/]([\w.-]+)/([\w.-]+)")
 
 
@@ -208,9 +137,7 @@ def _is_exempt(rel: str) -> bool:
 def surface_files(root: Path, include_exempt: bool = False) -> list[Path]:
     """Every judge-facing file under `root`, deduped.
 
-    Exempt entries are removed unless `include_exempt`, the phrase scan must
-    skip docs/readiness.md (it quotes banned wording on purpose), but the
-    numeric contracts still have to check the counts and commands it publishes.
+    Exempt entries are removed unless `include_exempt`, the phrase scan must skip docs/readiness.md (it quotes banned wording on purpose), but the numeric contracts still have to check the counts and commands it publishes.
     """
     files: set[Path] = set()
     for pattern in SURFACES:
@@ -245,9 +172,7 @@ def _sentence(text: str, span: tuple[int, int]) -> str:
     return text[start:tail.end() if tail else len(text)]
 
 
-# --------------------------------------------------------------------------- #
 # 1, phrasings
-# --------------------------------------------------------------------------- #
 def check_phrases(texts: list[tuple[str, str]]) -> list[dict]:
     findings: list[dict] = []
     for rel, text in texts:
@@ -266,9 +191,7 @@ def check_phrases(texts: list[tuple[str, str]]) -> list[dict]:
     return findings
 
 
-# --------------------------------------------------------------------------- #
 # 2, numbers vs artifacts
-# --------------------------------------------------------------------------- #
 def _dotted(doc: dict, path: str) -> float | None:
     cur: object = doc
     for part in path.split("."):
@@ -359,16 +282,13 @@ def check_metrics(texts: list[tuple[str, str]],
     return findings, checked
 
 
-# --------------------------------------------------------------------------- #
 # 3, scope of false-positive claims
-# --------------------------------------------------------------------------- #
 def check_scope(texts: list[tuple[str, str]]) -> list[dict]:
     findings: list[dict] = []
     for rel, text in texts:
         if not any(d in text for d in FP_DENOMINATORS):
             continue
-        # markdown prose is hard-wrapped, so pair the two halves of a claim
-        # across the wrapping rather than demanding one physical line
+        # markdown prose is hard-wrapped, so pair the two halves of a claim across the wrapping rather than demanding one physical line
         flat = re.sub(r"\s+", " ", text)
         if not LAYER_QUALIFIER.search(flat):
             findings.append({
@@ -392,9 +312,7 @@ def check_scope(texts: list[tuple[str, str]]) -> list[dict]:
 _MEASURE = object()
 
 
-# --------------------------------------------------------------------------- #
 # 4, documented test counts vs what pytest actually collects
-# --------------------------------------------------------------------------- #
 def measure_collected(root: Path) -> int | None:
     """How many tests pytest collects under `root`, or None if it cannot say."""
     if not (root / "tests").is_dir():
@@ -442,9 +360,7 @@ def check_test_counts(texts: list[tuple[str, str]],
     return findings
 
 
-# --------------------------------------------------------------------------- #
 # 5, documented commands must resolve
-# --------------------------------------------------------------------------- #
 def command_texts(root: Path) -> list[tuple[str, str]]:
     """Every file whose text an operator might copy a command out of."""
     files: set[Path] = set()
@@ -463,17 +379,13 @@ def command_texts(root: Path) -> list[tuple[str, str]]:
 
 
 def check_commands(root: Path, texts: list[tuple[str, str]]) -> list[dict]:
-    """`python -m scripts.x.y` / `python scripts/x.py` in a doc must exist, and
-    so must every other slashed ``.py`` path the text points at."""
+    """`python -m scripts.x.y` / `python scripts/x.py` in a doc must exist, and so must every other slashed ``.py`` path the text points at."""
     findings: list[dict] = []
     seen: set[str] = set()
 
     def resolves(rel: str, target: str) -> bool:
-        """A pointer is written relative to the repository root, or to the
-        document that names it. The second half was missing: every link in
-        ``docs/pipeline.md`` was a ``file:///`` URL to one workstation, and the
-        nearest honest repair (a document-relative path) resolved for a
-        reader on GitHub and for nothing in this check."""
+        """A pointer is written relative to the repository root, or to the document that names it.
+        The second half was missing: every link in ``docs/pipeline.md`` was a ``file:///`` URL to one workstation, and the nearest honest repair (a document-relative path) resolved for a reader on GitHub and for nothing in this check."""
         if (root / target).exists():
             return True
         return ((root / rel).parent / target).exists()
@@ -514,16 +426,11 @@ def check_commands(root: Path, texts: list[tuple[str, str]]) -> list[dict]:
     return findings
 
 
-
-
-# --------------------------------------------------------------------------- #
 # 6, documented repo URLs must name this repository
-# --------------------------------------------------------------------------- #
 def _repo_refs(text: str):
     """(owner, repo, matched text) for every github.com/<owner>/<repo> in text.
 
-    ``.git`` is dropped because the greedy name class swallows it, and the two
-    spellings of one repository must compare equal.
+    ``.git`` is dropped because the greedy name class swallows it, and the two spellings of one repository must compare equal.
     """
     for m in DOC_REPO_URL.finditer(text):
         yield m.group(1), m.group(2).removesuffix(".git"), m.group(0)
@@ -532,9 +439,7 @@ def _repo_refs(text: str):
 def origin_slug(root: Path) -> str | None:
     """`owner/repo` of this checkout's origin remote, or None if there is none.
 
-    Returns None rather than guessing: a tree with no git and no origin (an
-    unpacked release, a packaged install) cannot be checked, and inventing a
-    slug there would fail a correct README.
+    Returns None rather than guessing: a tree with no git and no origin (an unpacked release, a packaged install) cannot be checked, and inventing a slug there would fail a correct README.
     """
     if not (root / ".git").exists():
         return None
@@ -553,9 +458,7 @@ def check_repo_urls(texts: list[tuple[str, str]],
                     slug: str | None) -> list[dict]:
     """A URL under this repo's own owner must be this repo, not its old name.
 
-    Only same-owner references are judged, so links to pandas or streamlit
-    pass untouched, the failure this catches is a doc pointing at another of
-    this account's repositories as if it were the project.
+    Only same-owner references are judged, so links to pandas or streamlit pass untouched, the failure this catches is a doc pointing at another of this account's repositories as if it were the project.
     """
     if slug is None:
         return []
@@ -573,21 +476,16 @@ def check_repo_urls(texts: list[tuple[str, str]],
     return findings
 
 
-# --------------------------------------------------------------------------- #
 # entry points
-# --------------------------------------------------------------------------- #
 def scan(root: Path | None = None, collected=_MEASURE) -> dict:
     """Return {findings, files_scanned, metrics_checked, artifact_source,
     collected_tests}.
 
-    `collected` overrides the pytest collection count (the tests pass a number
-    so they never spawn a nested pytest run); the default measures it live, but
-    only when some surface actually publishes a count.
+    `collected` overrides the pytest collection count (the tests pass a number so they never spawn a nested pytest run); the default measures it live, but only when some surface actually publishes a count.
     """
     root = Path(root) if root is not None else REPO
     texts = _texts(root)
-    # counts and commands are checked on every surface, including the exempt
-    # reference docs, the exemption is only about quoted banned phrasings
+    # counts and commands are checked on every surface, including the exempt reference docs, the exemption is only about quoted banned phrasings
     numeric = _texts(root, include_exempt=True)
     if collected is _MEASURE:
         collects_claims = any(DOC_COLLECTED.search(t) or DOC_PASSED.search(t)

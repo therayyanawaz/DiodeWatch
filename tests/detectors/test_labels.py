@@ -1,11 +1,8 @@
 """Structural guard: label truth has exactly one owner.
 
-src/detectors/ml/labels.py owns both axes, the production taxonomy
-(CLASSES / CLASS_LABELS / class_of) and the evaluation maps (CANONICAL_CLASSES
-/ LABEL_MAPS). These tests fail if either surface is duplicated, reordered, or
-edited without documenting the production-vs-evaluation relationship. They
-exist because a 'Web Attack - Brute Force' ordering flip was once caught by
-hand, not by structure.
+src/detectors/ml/labels.py owns both axes, the production taxonomy (CLASSES / CLASS_LABELS / class_of) and the evaluation maps (CANONICAL_CLASSES / LABEL_MAPS).
+These tests fail if either surface is duplicated, reordered, or edited without documenting the production-vs-evaluation relationship.
+They exist because a 'Web Attack - Brute Force' ordering flip was once caught by hand, not by structure.
 """
 from __future__ import annotations
 
@@ -30,7 +27,6 @@ def _load_bench_transfer():
     return mod
 
 
-# ------------------------------------------------------------ single owner
 def test_features_reexports_are_the_owner_objects():
     """features.py must re-export labels.py's objects, never carry a copy."""
     assert feat_class_of is labels.class_of
@@ -50,8 +46,7 @@ def _top_level_names(path: Path) -> set[str]:
 
 
 def test_no_duplicate_label_definitions_anywhere():
-    """The duplicate surfaces stay gone: bench_transfer and features must not
-    re-declare the maps or class_of, they import/derive from labels.py."""
+    """The duplicate surfaces stay gone: bench_transfer and features must not re-declare the maps or class_of, they import/derive from labels.py."""
     for rel in ("scripts/benchmarks/bench_transfer.py", "src/detectors/ml/features.py"):
         owned = _top_level_names(REPO / rel)
         for banned in ("LABEL_MAPS", "CANONICAL_CLASSES", "CLASS_LABELS"):
@@ -67,15 +62,12 @@ def test_bench_transfer_uses_owner_objects():
     bt = _load_bench_transfer()
     assert bt.LABEL_MAPS is labels.LABEL_MAPS
     assert bt.resolve_label_map is labels.resolve_label_map
-    # bench_transfer carries no local copy of the canonical axis: it imports
-    # only LABEL_MAPS/resolve_label_map. Adding CANONICAL_CLASSES back as a
-    # top-level assignment (or in the banned-definitions check below) fails
-    # the duplicate-detection test.
+    # bench_transfer carries no local copy of the canonical axis: it imports only LABEL_MAPS/resolve_label_map.
+    # Adding CANONICAL_CLASSES back as a top-level assignment (or in the banned-definitions check below) fails the duplicate-detection test.
     assert "CANONICAL_CLASSES" not in _top_level_names(
         REPO / "scripts" / "benchmarks" / "bench_transfer.py")
 
 
-# ------------------------------------------------- production axis (golden)
 GOLDEN_CLASS_LABELS: dict[str, tuple[str, ...]] = {
     "ddos": ("DDoS", "DDOS", "DoS ", "Heartbleed", "Syn"),
     "scan": ("PortScan",),
@@ -89,10 +81,8 @@ GOLDEN_CLASSES = ["benign", "ddos", "scan", "bruteforce", "webattack",
 
 
 def test_production_taxonomy_ordering_is_immutable():
-    """Substring tables are ORDER-SENSITIVE: reordering or editing a key
-    reclassifies real corpora (the documented near-miss). To change the
-    taxonomy, update this golden table and the evaluation snapshot in the
-    same commit."""
+    """Substring tables are ORDER-SENSITIVE: reordering or editing a key reclassifies real corpora (the documented near-miss).
+    To change the taxonomy, update this golden table and the evaluation snapshot in the same commit."""
     assert labels.CLASS_LABELS == GOLDEN_CLASS_LABELS
     assert list(labels.CLASS_LABELS) == list(GOLDEN_CLASS_LABELS)
     assert labels.CLASSES == GOLDEN_CLASSES
@@ -118,11 +108,8 @@ def test_order_sensitive_classifications_locked():
     assert c("Mystery Label") is None                     # never silently benign
 
 
-# ------------------------------------------- relationship between the axes
 def test_every_label_map_pair_is_documented_in_relationship():
-    """Every (class_of(label), canonical) pair in LABEL_MAPS must have a
-    documented relationship row, a new/edited mapping fails here until its
-    production-vs-evaluation behavior is written down in labels.py."""
+    """Every (class_of(label), canonical) pair in LABEL_MAPS must have a documented relationship row, a new/edited mapping fails here until its production-vs-evaluation behavior is written down in labels.py."""
     for corpus, mapping in labels.LABEL_MAPS.items():
         for lab, canon in mapping.items():
             pair = (labels.class_of(lab), canon)
@@ -132,8 +119,7 @@ def test_every_label_map_pair_is_documented_in_relationship():
 
 
 def test_every_relationship_row_is_reachable():
-    """No stale documentation: each RELATIONSHIP row must be produced by at
-    least one current LABEL_MAPS entry (or the row is deleted)."""
+    """No stale documentation: each RELATIONSHIP row must be produced by at least one current LABEL_MAPS entry (or the row is deleted)."""
     reachable: set[tuple[str | None, str]] = set()
     for mapping in labels.LABEL_MAPS.values():
         for lab, canon in mapping.items():

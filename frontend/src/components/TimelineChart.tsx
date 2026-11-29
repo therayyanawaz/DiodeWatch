@@ -3,10 +3,7 @@ import { cssVar } from "../format";
 import { useThemeSignal } from "../useTheme";
 import Help from "./Help";
 
-/* Ported from the shipped wall's drawTimeline(): zero-fill every second across
-   the range so a burst reads as a spike against a quiet baseline, bucket
-   anything longer than an hour, and pad the time domain so an edge burst never
-   glues to the border. */
+// Zero-fill quiet seconds, bucket long spans, and pad the time domain.
 function entriesOf(raw: Array<[number, number]>): Array<[number, number]> {
   if (raw.length < 2) return raw;
   const span = raw[raw.length - 1][0] - raw[0][0];

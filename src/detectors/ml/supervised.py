@@ -1,36 +1,7 @@
-"""Supervised multi-class flow classifier (LightGBM).
+"""Flow-level LightGBM classifier over the frozen 38-feature matrix.
 
-Trains on the frozen 38-feature model matrix (see `features.py`) with labels
-consolidated from the CIC-IDS2017 taxonomy into the project threat classes:
-
-    Two feature registries, three counts, they are not competing versions of
-    one. `src/features/specs.py` declares 79 columns (73 active + 6 future).
-    `MODEL_FEATURES` (38) is the numeric subset this classifier consumes: the
-    73 active minus the 9 `meta` columns (flow_id, IPs, ports, protocol/proto,
-    timestamp, label), which are carried for joins and evaluation rather than
-    as signal, and minus the 26 per-packet `iat_*` / `*_len_*` columns, which
-    the engine emits and the parity harness checks but the pinned artifacts
-    were trained before they existed. `load()` enforces the 38-column matrix
-    via `features_fingerprint()`.
-
-
-    benign, ddos, scan, bruteforce, webattack, bot, infiltration
-
-Discipline:
-  * chronological train/test split per corpus day (never random when a time
-    axis exists) so the held-out numbers answer "would this survive tomorrow";
-  * median imputation learned on TRAIN rows only;
-  * class_weight="balanced" so rare classes (bot: ~0.05% of rows) compete;
-  * per-class precision / recall / F1 + confusion matrix logged to
-    results/ml/supervised_metrics.json, honest numbers, no cherry-picking;
-  * the model card (feature fingerprint, hyper-parameters, corpus manifest
-    hashes) is stored next to the model, making any drift explicit.
-
-Inference (`score`) turns probabilities above `--threshold` into the SAME
-alert envelope as the rule engine (alerts.schema.Alert) with the predicted
-probability as confidence and a per-feature evidence line, so downstream
-export/UI code cannot tell rules and ML apart.
-"""
+Training splits by day and imputes from training rows only.
+Saved models carry a feature fingerprint so registry drift fails at load time."""
 from __future__ import annotations
 
 import json
@@ -88,7 +59,6 @@ class SupervisedModel:
     feature_fingerprint: str
     metrics: dict | None = None
 
-    # ------------------------------------------------------------------ io
     def save(self, model_dir: str | Path) -> Path:
         import joblib
 
@@ -115,7 +85,6 @@ class SupervisedModel:
                              "registry changed since training; retrain")
         return cls(**blob)
 
-    # ------------------------------------------------------------ inference
     def predict_proba(self, df: pd.DataFrame) -> np.ndarray:
         X, _ = numeric_matrix(df, medians=self.medians)
         return self.booster.predict_proba(X)
@@ -123,9 +92,7 @@ class SupervisedModel:
     def score(self, df: pd.DataFrame, threshold: float = 0.9) -> list[Alert]:
         """Emit alerts for flows whose predicted threat probability ≥ threshold.
 
-        BENIGN wins ties by design: a flow is alerted only when a *threat*
-        class is the argmax AND exceeds the threshold, so an ambiguous 0.55
-        bot / 0.45 benign never fires.
+        BENIGN wins ties by design: a flow is alerted only when a *threat* class is the argmax AND exceeds the threshold, so an ambiguous 0.55 bot / 0.45 benign never fires.
         """
         proba = self.predict_proba(df)
         alerts: list[Alert] = []
@@ -141,8 +108,7 @@ class SupervisedModel:
 
     def _alert(self, row: pd.Series, cls: str, p: float) -> Alert:
         ts = str(row.get("timestamp") or "")
-        # evidence: top-3 features by the model's global importance, with the
-        # observed value; per-flow SHAP attribution is a future upgrade.
+        # evidence: top-3 features by the model's global importance, with the observed value; per-flow SHAP attribution is a future upgrade.
         imp = self.booster.feature_importances_
         top = np.argsort(imp)[::-1][:3]
         evidence = [
@@ -192,15 +158,11 @@ def _p(row: pd.Series, c: str) -> int | None:
         return None
 
 
-# --------------------------------------------------------------------- training
 def _per_day_split(df: pd.DataFrame, day_col: str, test_frac: float = 0.2,
                    ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Chronological split within each (day, class) group, then concatenate.
 
-    Per DAY keeps every corpus day in both sides; per CLASS within the day
-    guarantees every attack class has both a train portion and an honest
-    out-of-sample tail (attacks cluster in short morning windows, so a plain
-    per-day tail can leave a class with zero test support).
+    Per DAY keeps every corpus day in both sides; per CLASS within the day guarantees every attack class has both a train portion and an honest out-of-sample tail (attacks cluster in short morning windows, so a plain per-day tail can leave a class with zero test support).
     """
     from .features import split_temporal
 
@@ -219,8 +181,8 @@ def train_supervised(corpus_parquets: list[str | Path],
                      params: dict | None = None) -> tuple[SupervisedModel, dict]:
     """Train on the given features parquets; evaluate honestly; save artifacts.
 
-    Returns (model, metrics dict). The metrics dict is also written to
-    results/ml/supervised_metrics.json and mirrored into the model card.
+    Returns (model, metrics dict).
+    The metrics dict is also written to results/ml/supervised_metrics.json and mirrored into the model card.
     """
     frames = []
     for p in corpus_parquets:
@@ -237,8 +199,7 @@ def train_supervised(corpus_parquets: list[str | Path],
 
     train, test = _per_day_split(df, "__corpus", test_frac=test_frac)
 
-    # Benign downsampling, TRAIN ONLY (test keeps natural prevalence): 2:1
-    # benign-vs-attack is enough contrast for balanced weighting to work with.
+    # Benign downsampling, TRAIN ONLY (test keeps natural prevalence): 2:1 benign-vs-attack is enough contrast for balanced weighting to work with.
     benign = train[train["__class"] == "benign"]
     attack = train[train["__class"] != "benign"]
     if len(attack) and len(benign) > 2 * len(attack):
@@ -250,8 +211,7 @@ def train_supervised(corpus_parquets: list[str | Path],
     ytr = train["__class"].cat.codes.to_numpy()
     yte = test["__class"].cat.codes.to_numpy()
 
-    # Cap inverse-frequency weights at 30x: unlimited balanced weighting gave
-    # rare classes ~270x weight and pulled 23% of benign rows into them.
+    # Cap inverse-frequency weights at 30x: unlimited balanced weighting gave rare classes ~270x weight and pulled 23% of benign rows into them.
     counts = np.bincount(ytr, minlength=len(CLASSES))
     w = np.where(counts > 0, counts.max() / np.maximum(counts, 1), 1.0)
     w = np.minimum(w, 30.0)
@@ -266,7 +226,6 @@ def train_supervised(corpus_parquets: list[str | Path],
     proba = clf.predict_proba(Xte)
     pred = proba.argmax(axis=1)
 
-    # ---- honest per-class metrics on the held-out tail -------------------
     present = sorted(set(yte.tolist()) | set(pred.tolist()))
     per_class: dict[str, dict] = {}
     for c in present:

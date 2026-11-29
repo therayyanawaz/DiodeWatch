@@ -1,20 +1,7 @@
-"""The one Streamlit renderer of the diode proof status.
+"""Render the diode proof panel for both Streamlit surfaces.
 
-Both Streamlit surfaces show this panel: the dashboard's Diode Proof tab
-(`apps/dashboard/app.py`) and the standalone page
-(`DIODE_DASHBOARD_ALLOW_ANONYMOUS=1 streamlit run
-apps/dashboard/diode_panel.py`; both pass `apps.dashboard.auth` first). Each
-used to carry its own
-copy of the banner, the four counters and the closing paragraph, which is how
-a honesty gate fixed in one file stayed broken in the other, printing
-`Outbound connections 0` beside an honest `Outbound bytes not observed`.
-One renderer, one set of gates, both AppTests lock it.
-
-`status` is a `ProofReader.read()` result. The file is written by the host it
-attests, so `assess()` owns the verdict and nothing here may upgrade it: the
-banner prints the verdict it was given, a count only renders as a number when
-the kernel exposed a socket table, and a byte total only renders when the
-monitor measured one.
+`assess()` owns the verdict because the status file is written by the host it attests.
+A count renders only when the kernel exposed a socket table, and a byte total only when the monitor measured one.
 """
 from __future__ import annotations
 
@@ -35,7 +22,6 @@ def render_diode_proof(status: dict) -> None:
     verdict = proof["verdict"]
     reasons = [f"`{r}`" for r in proof["reasons"]]
 
-    # ---- verdict banner ----------------------------------------------------
     if verdict == "ENFORCED-VERIFIED":
         st.success(f"**ENFORCED**, kernel egress-deny active ({backend}), "
                    "rules re-verified this tick, zero outbound bytes measured")
@@ -57,7 +43,6 @@ def render_diode_proof(status: dict) -> None:
         st.error(f"**NO PROOF ({verdict})**, nothing is being demonstrated "
                  f"right now:\n\n" + "\n".join(f"- {r}" for r in reasons))
 
-    # ---- headline metrics --------------------------------------------------
     seen = status.get("monitor_available") is True
     ob = status.get("outbound_bytes")
     dropped = status.get("dropped_packets")
@@ -82,7 +67,6 @@ def render_diode_proof(status: dict) -> None:
               help="nftables drop-rule counter: packets the kernel refused "
                    "to send for the protected uid.")
 
-    # ---- what the numbers prove -------------------------------------------
     note = ("A data diode physically forbids any return path into the "
             "monitored network, NTRO's problem statement makes *proving* "
             "that part of the deliverable. This panel shows the kernel's "
@@ -101,7 +85,6 @@ def render_diode_proof(status: dict) -> None:
                  "zero below is evidence of one-way operation.")
     st.info(note)
 
-    # ---- violations --------------------------------------------------------
     st.subheader("Violations seen")
     violations = status.get("violations") or []
     if violations:
@@ -112,7 +95,6 @@ def render_diode_proof(status: dict) -> None:
         st.caption("This host exposed no socket table, so an attempt could "
                    "not have been recorded either way.")
 
-    # ---- details -----------------------------------------------------------
     with st.expander("Monitor & enforcement details"):
         rows = [
             ("Verdict", f"{verdict} (proof: {proof['proof']})"),

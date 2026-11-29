@@ -1,15 +1,10 @@
 #!/usr/bin/env python3
 """Baseline data slice: download + verify + summarize a pinned CIC-IDS2017 slice.
 
-Downloads the CIC-IDS2017 Wednesday corpus (BENIGN + DoS GoldenEye/Hulk/slowhttptest/
-slowloris + Heartbleed), verifies SHA256, samples a slice into data/slices/, and
-prints row/label counts.
+Downloads the CIC-IDS2017 Wednesday corpus (BENIGN + DoS GoldenEye/Hulk/slowhttptest/ slowloris + Heartbleed), verifies SHA256, samples a slice into data/slices/, and prints row/label counts.
 
-Primary corpus is the *traffic_labels* mirror (bvsam/cic-ids-2017 on Hugging Face):
-it keeps the full official CIC schema - Flow ID, Source IP/Port, Destination
-IP/Port, Protocol, Timestamp + 79 features + Label - which the ingest layer
-(src/ingest) needs for identity fields. Earlier mirrors (c01dsnap) stripped the
-identity columns, so they are kept only as fallbacks.
+Primary corpus is the *traffic_labels* mirror (bvsam/cic-ids-2017 on Hugging Face): it keeps the full official CIC schema - Flow ID, Source IP/Port, Destination IP/Port, Protocol, Timestamp + 79 features + Label - which the ingest layer (src/ingest) needs for identity fields.
+Earlier mirrors (c01dsnap) stripped the identity columns, so they are kept only as fallbacks.
 
 Usage:
     python scripts/fetch/download_baseline_slice.py [--rows 200000]

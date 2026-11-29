@@ -1,27 +1,8 @@
-"""Botnet C2 / beaconing detector (CTU-13).
+"""Beaconing detector for CTU-13 botnet traffic.
 
-Beacons betray themselves as *pair-level* time series, not individual flows:
-one (src, dst, dst_port) pair repeating at a near-constant interval with
-near-constant payload sizes. The detector therefore aggregates flows into
-pair series and computes interpretable periodicity features:
-
-  n_flows      pair volume          dt_mean / dt_std / dt_cv   interval rhythm
-  span_s       pair longevity       dt_median                  typical interval
-  dt_scores    fraction of dts in the 2-70 s C2 band
-  byte_std     payload steadiness   fwd/bwd asymmetry
-
-Two classifiers, one label:
-  * LightGBM on the pair features (supervised, catches "beacon-like" shapes);
-  * a transparent fallback rule (dt_cv <= 0.25 AND dt_scores >= 0.9 AND
-    n_flows >= 10) used when the model is unavailable, rule-style.
-
-Evaluation is leave-one-scenario-out across CTU-13 scenarios 42/43/51/52/53:
-the model never trains on the scenario it is tested on, so the reported F1
-answers "does this generalize to a NEW botnet", not "did it memorize".
-Operating domain: only beacon CANDIDATES (>= 5 flows, >= 60 s lifespan) are
-evaluated, shorter contacts cannot exhibit periodicity and belong to the
-flow+context supervised model instead.
-"""
+Fires on near-constant intervals and payload sizes in (src, dst, port) pair time series, not on individual flows.
+Only pairs with at least five flows and a minute of history are scored.
+LightGBM is used when its artifact loads; the documented rule fallback applies otherwise."""
 from __future__ import annotations
 
 import json
@@ -45,11 +26,8 @@ BEACON_FEATURES = [
 
 FALLBACK_RULE = {"dt_cv": 0.25, "dt_scores": 0.9, "n_flows": 10}
 
-# Operating domain of the BEACON detector: a pair with fewer flows or a
-# shorter life cannot exhibit periodicity, so it is not a beacon candidate -
-# those contacts belong to the flow+context supervised model / rule layer.
-# (CTU-13 check: median labelled bot pair is a 1-flow spam/DNS burst; classic
-# long-lived beacons are the minority of bot pairs.)
+# Operating domain of the BEACON detector: a pair with fewer flows or a shorter life cannot exhibit periodicity, so it is not a beacon candidate - those contacts belong to the flow+context supervised model / rule layer.
+# (CTU-13 check: median labelled bot pair is a 1-flow spam/DNS burst; classic long-lived beacons are the minority of bot pairs.)
 CANDIDATE_MIN_FLOWS = 5
 CANDIDATE_MIN_SPAN_S = 60.0
 
@@ -69,13 +47,11 @@ CTU_SCENARIOS = {
 CTU_DIR = Path("data/raw/ctu13")
 
 
-# --------------------------------------------------------------------- ingestion
 def load_ctu(path: str | Path) -> pd.DataFrame:
     """Read one CTU-13 labeled NetFlow file into a canonical-ish frame.
 
-    Handles the 15-col (StartTime..Label) and 16-col (extra CCDetector)
-    dialects; NaN-safe. Returns columns: ts_epoch, src_ip, dst_ip, dst_port,
-    proto, dur_s, pkts, bytes, src_bytes, label.
+    Handles the 15-col (StartTime..Label) and 16-col (extra CCDetector) dialects; NaN-safe.
+    Returns columns: ts_epoch, src_ip, dst_ip, dst_port, proto, dur_s, pkts, bytes, src_bytes, label.
     """
     path = Path(path)
     head = path.open(encoding="utf-8", errors="replace").readline()
@@ -86,8 +62,7 @@ def load_ctu(path: str | Path) -> pd.DataFrame:
     df.columns = ["Label" if c.startswith("Label") else c for c in df.columns]
 
     ts = pd.to_datetime(df["StartTime"], errors="coerce", format="mixed", utc=True)
-    # unit-safe epoch: to_datetime may return ns- or us-resolution datetimes
-    # depending on the parsed formats; total_seconds() is invariant to that.
+    # unit-safe epoch: to_datetime may return ns- or us-resolution datetimes depending on the parsed formats; total_seconds() is invariant to that.
     epoch = (ts - pd.Timestamp("1970-01-01", tz="UTC")).dt.total_seconds()
     out = pd.DataFrame({
         "ts_epoch": epoch,
@@ -107,9 +82,7 @@ def load_ctu(path: str | Path) -> pd.DataFrame:
 def pair_series(flows: pd.DataFrame) -> pd.DataFrame:
     """Aggregate flows into (src_ip, dst_ip, dst_port) ordered-by-time series.
 
-    Computes the periodicity features. dt_* are inter-flow-arrival gaps for
-    the pair (shift within the sorted group, fully vectorized); pairs with a
-    single flow carry NaN dt_* and are imputed by the model's medians.
+    Computes the periodicity features. dt_* are inter-flow-arrival gaps for the pair (shift within the sorted group, fully vectorized); pairs with a single flow carry NaN dt_* and are imputed by the model's medians.
     """
     flows = flows.copy()
     flows["ts_epoch"] = pd.to_numeric(flows["ts_epoch"], errors="coerce")
@@ -121,8 +94,7 @@ def pair_series(flows: pd.DataFrame) -> pd.DataFrame:
     flows["dt"] = flows["ts_epoch"] - g["ts_epoch"].shift(1)
     flows["in_band"] = ((flows["dt"] >= 2.0) & (flows["dt"] <= 70.0)).astype(float).where(
         flows["dt"].notna())
-    # jitter share: fraction of gaps within ±25% of the pair's OWN median gap
-    # (the classic fixed-interval beacon test, independent of absolute rate)
+    # jitter share: fraction of gaps within ±25% of the pair's OWN median gap (the classic fixed-interval beacon test, independent of absolute rate)
     med = flows.groupby(["src_ip", "dst_ip", "dst_port"], sort=False)["dt"] \
         .transform("median")
     flows["near_median"] = (
@@ -158,13 +130,11 @@ def pair_series(flows: pd.DataFrame) -> pd.DataFrame:
 def pair_label(label: str) -> int:
     """1 when the pair is bot/C2 traffic, else 0.
 
-    CTU-13 uses two label dialects: 'flow=From-Bot-...' (scenarios 42/43/53)
-    and 'flow=From-CC-...' (51/52, where the C2 channel is labelled directly).
+    CTU-13 uses two label dialects: 'flow=From-Bot-...' (scenarios 42/43/53) and 'flow=From-CC-...' (51/52, where the C2 channel is labelled directly).
     """
     return 1 if any(k in label for k in ("From-Bot", "From-CC", "Botnet")) else 0
 
 
-# --------------------------------------------------------------------- model
 def _rule_score(f: pd.DataFrame) -> np.ndarray:
     """Transparent fallback: conjunctive beacon shape (rule-style)."""
     ok = (
@@ -219,23 +189,18 @@ class BeaconModel:
 BEACON_LGBM = {
     "n_estimators": 200, "learning_rate": 0.1, "num_leaves": 31,
     "min_child_samples": 20,
-    # NOTE: no class_weight here, training negatives are already subsampled
-    # to 10:1; LightGBM's balanced weighting on top of that double-corrects
-    # and floods false positives (observed: P=0.09 pooled LOSO).
+    # NOTE: no class_weight here, training negatives are already subsampled to 10:1; LightGBM's balanced weighting on top of that double-corrects and floods false positives (observed: P=0.09 pooled LOSO).
     "n_jobs": -1, "verbosity": -1, "random_state": 42,
 }
 
 
-# --------------------------------------------------------------------- training
 def train_beacon(ctu_dir: str | Path = CTU_DIR,
                  model_dir: str | Path = "models",
                  results_dir: str | Path = "results/ml",
                  ) -> tuple[BeaconModel, dict]:
     """Leave-one-scenario-out training + eval over the pinned CTU-13 scenarios.
 
-    The returned model is refit on ALL scenarios; metrics are the pooled
-    out-of-sample predictions from the 5 folds (every pair scored exactly once
-    by a model that never saw its scenario).
+    The returned model is refit on ALL scenarios; metrics are the pooled out-of-sample predictions from the 5 folds (every pair scored exactly once by a model that never saw its scenario).
     """
     ctu_dir = Path(ctu_dir)
     pairs_by_scen: dict[str, pd.DataFrame] = {}
@@ -261,7 +226,6 @@ def train_beacon(ctu_dir: str | Path = CTU_DIR,
 
     all_pairs = pd.concat(pairs_by_scen.values(), ignore_index=True)
 
-    # ---- leave-one-scenario-out -----------------------------------------
     oof = np.full(len(all_pairs), np.nan)
     per_scenario: dict[str, dict] = {}
     fold_thresholds: list[float] = []
@@ -269,8 +233,7 @@ def train_beacon(ctu_dir: str | Path = CTU_DIR,
         tr = all_pairs[all_pairs["scenario"] != held_out]
         te = all_pairs[all_pairs["scenario"] == held_out].copy()
         ytr_full = tr["y"].to_numpy()
-        # deterministic negative subsample (>=10:1) keeps folds fast; the
-        # held-out scenario is always scored in full
+        # deterministic negative subsample (>=10:1) keeps folds fast; the held-out scenario is always scored in full
         pos = np.where(ytr_full == 1)[0]
         neg = np.where(ytr_full == 0)[0]
         rng = np.random.default_rng(42)
@@ -280,8 +243,7 @@ def train_beacon(ctu_dir: str | Path = CTU_DIR,
         tr_s = tr.iloc[keep]
         if tr_s["y"].sum() < 10:  # degenerate fold (no bot pairs in train)
             continue
-        # Nested split: the decision threshold is chosen on an inner
-        # validation slice (F1-optimal), never on the held-out scenario.
+        # Nested split: the decision threshold is chosen on an inner validation slice (F1-optimal), never on the held-out scenario.
         idx = np.random.default_rng(7).permutation(len(tr_s))
         n_val = max(int(0.15 * len(tr_s)), 1)
         val_i, fit_i = idx[:n_val], idx[n_val:]
@@ -325,9 +287,8 @@ def train_beacon(ctu_dir: str | Path = CTU_DIR,
     metrics["threshold"] = round(pooled_thr, 4)
     metrics["pr_auc"] = round(float(average_precision_score(y[valid], oof[valid])), 4)
     metrics["roc_auc"] = round(float(roc_auc_score(y[valid], oof[valid])), 4)
-    # Headline generalization metric: macro ROC-AUC over LOSO scenarios with
-    # enough positive candidates for a meaningful estimate (>= 30). A fold
-    # with 6 positives can swing its AUC wildly (CTU-53).
+    # Headline generalization metric: macro ROC-AUC over LOSO scenarios with enough positive candidates for a meaningful estimate (>= 30).
+    # A fold with 6 positives can swing its AUC wildly (CTU-53).
     macro_scen = [d for d in per_scenario.values() if d.get("positives", 0) >= 30]
     if macro_scen:
         metrics["roc_auc_macro"] = round(
@@ -350,7 +311,6 @@ def train_beacon(ctu_dir: str | Path = CTU_DIR,
                    "covered by the flow+context model and rules (docs/ml.md)"),
     })
 
-    # ---- final model on all scenarios (negatives subsampled 10:1) --------
     pos = np.where(y == 1)[0]
     neg = np.where(y == 0)[0]
     rng = np.random.default_rng(42)
@@ -393,7 +353,6 @@ def _binary_metrics(y: np.ndarray, score: np.ndarray, threshold: float = 0.5) ->
             "f1": round(f1, 4), "tp": tp, "fp": fp, "fn": fn}
 
 
-# --------------------------------------------------------------------- alerts
 def emit_alerts(pairs: pd.DataFrame, scores: np.ndarray, threshold: float = 0.9,
                 detector: str = "ml.beacon") -> list[Alert]:
     """Pair rows + scores -> Alert objects (same envelope as every detector)."""

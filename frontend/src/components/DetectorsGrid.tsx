@@ -6,8 +6,6 @@ const CHANNELS = [
   { icon: "i-lock", name: "Diode Monitor", sub: "kernel egress" },
 ];
 
-/* Static by design: the shipped wall never touches these three ids either, so
-   this card names the channels without pretending to monitor them. */
 export default function DetectorsGrid() {
   return (
     <section className="card">

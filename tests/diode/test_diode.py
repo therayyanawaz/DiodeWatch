@@ -1,10 +1,7 @@
 """Diode Guard tests: egress enforcer + egress monitor.
 
-The enforcer and monitor are pure-stdlib and testable without privileges:
-proc/ss parsing uses injected fixtures, ruleset rendering is a pure function,
-and backend detection is monkeypatched. The root-level acceptance (real
-firewall rules, blocked external connect, zero bytes) lives in
-`scripts/check_diode.py`, which is skipped here.
+The enforcer and monitor are pure-stdlib and testable without privileges: proc/ss parsing uses injected fixtures, ruleset rendering is a pure function, and backend detection is monkeypatched.
+The root-level acceptance (real firewall rules, blocked external connect, zero bytes) lives in `scripts/check_diode.py`, which is skipped here.
 """
 from __future__ import annotations
 
@@ -43,7 +40,6 @@ from src.diode.monitor import (
 
 LOCAL = {"127.0.0.1", "::1", "10.0.0.5", "fe80::1"}
 
-# --- /proc/net/tcp fixtures (real column layout) ---------------------------
 TCP_EXT_ESTAB = ("  0: 0100007F:1F90 5D8C0A8C:01BB 01 00000000:00000000 "
                  "00:00000000 00000000  1000        0 12345 1 "
                  "0000000000000000 100 0 0 10 0")          # 127.0.0.1:8080 -> 140.10.140.93:443
@@ -77,9 +73,7 @@ UDP_IDLE = ("  1: 0100007F:0035 00000000:0000 07 00000000:00000000 "
             "0000000000000000 0")                           # bound, no peer
 
 
-# --------------------------------------------------------------------------- #
 # address decoding
-# --------------------------------------------------------------------------- #
 
 def test_decode_ip_v4_little_endian():
     assert decode_ip("0100007F") == "127.0.0.1"
@@ -110,9 +104,7 @@ def test_parse_proc_line_states_and_udp():
     assert parse_proc_line("sl local_address ...", "tcp") is None
 
 
-# --------------------------------------------------------------------------- #
 # classification
-# --------------------------------------------------------------------------- #
 
 def test_is_external_classification():
     cases = [
@@ -137,9 +129,7 @@ def test_host_own_address_is_not_external():
     assert is_external(e, LOCAL) is False
 
 
-# --------------------------------------------------------------------------- #
 # ss byte counters
-# --------------------------------------------------------------------------- #
 
 SS_FIXTURE = """State Recv-Q Send-Q Local Address:Port  Peer Address:Port Process
 ESTAB 0      0          127.0.0.1:8080      140.10.140.93:443 ino:9018 sk:4 cgroup:/init.scope <->
@@ -169,10 +159,7 @@ def test_parse_ss_entries_with_bytes():
     assert by_peer["140.10.140.93:443"].proto == "tcp"
 
 
-
-# --------------------------------------------------------------------------- #
 # poll() end-to-end with fake /proc + fake ss
-# --------------------------------------------------------------------------- #
 
 def _write_proc_dir(tmp_path: Path) -> Path:
     d = tmp_path / "procnet"
@@ -229,9 +216,8 @@ def test_poll_totals_tcp_egress_across_both_families(tmp_path):
 
 
 def test_poll_withholds_total_for_sockets_ss_did_not_report(tmp_path):
-    """ss and /proc read the same kernel a moment apart; when they disagree the
-    tick is unmeasured, not zero. `assess()` turns None into NO-OBSERVATION, so
-    an unaccounted socket can never render as ENFORCED-VERIFIED."""
+    """ss and /proc read the same kernel a moment apart; when they disagree the tick is unmeasured, not zero.
+    `assess()` turns None into NO-OBSERVATION, so an unaccounted socket can never render as ENFORCED-VERIFIED."""
     d = _write_proc_dir(tmp_path)
     st = poll(1000, proc_dir=d, local_addrs=LOCAL,
               ss_text="State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n")
@@ -277,9 +263,7 @@ def test_poll_status_json_roundtrip(tmp_path):
         assert key in dct
 
 
-# --------------------------------------------------------------------------- #
 # status file I/O
-# --------------------------------------------------------------------------- #
 
 def test_write_json_atomic_and_read_status(tmp_path):
     p = tmp_path / "status.json"
@@ -288,9 +272,7 @@ def test_write_json_atomic_and_read_status(tmp_path):
     assert read_status(tmp_path / "missing.json") is None
 
 
-# --------------------------------------------------------------------------- #
 # assess(): the status file is an allegation, the verdict is the gate
-# --------------------------------------------------------------------------- #
 
 def _live(**over) -> dict:
     """A status JSON exactly as a healthy enforced monitor would write it."""
@@ -320,9 +302,7 @@ def test_assess_denies_observation_without_byte_accounting():
 def test_assess_names_the_sockets_that_had_no_counter():
     """ss worked here; it just had nothing to report for part of the set.
 
-    The reason line used to say "no ss/TCP_INFO" for every unmeasured tick, so
-    on a host where ss ran and a UDP socket sat in the set it blamed a tool
-    that had functioned and hid which sockets were never counted.
+    The reason line used to say "no ss/TCP_INFO" for every unmeasured tick, so on a host where ss ran and a UDP socket sat in the set it blamed a tool that had functioned and hid which sockets were never counted.
     """
     v = assess(_live(outbound_bytes=None, bytes_accounting="tcp-info-2-uncounted"))
     assert v["proof"] == "unknown"
@@ -346,14 +326,9 @@ def test_assess_flags_a_hand_written_status():
 
 def test_proof_reader_is_the_only_way_a_surface_opens_the_status_file(tmp_path,
                                                                      monkeypatch):
-    """The wall, the dashboard tab and the standalone panel each used to open
-    the file their own way: one passed a tightened staleness window and
-    remembered the heartbeat, two did not, so the same monitor could read
-    STALE on the wall and ENFORCED-VERIFIED on the tab underneath it.
+    """The wall, the dashboard tab and the standalone panel each used to open the file their own way: one passed a tightened staleness window and remembered the heartbeat, two did not, so the same monitor could read STALE on the wall and ENFORCED-VERIFIED on the tab underneath it.
 
-    The reader owns all three inputs now, and resolves `DIODE_STATUS_FILE` per
-    read rather than at import, because a surface that started before the
-    operator pointed it somewhere else must still follow.
+    The reader owns all three inputs now, and resolves `DIODE_STATUS_FILE` per read rather than at import, because a surface that started before the operator pointed it somewhere else must still follow.
     """
     fact = tmp_path / "diode_status.json"
     monkeypatch.setenv("DIODE_STATUS_FILE", str(fact))
@@ -435,9 +410,7 @@ def test_monitor_run_writes_monotonic_heartbeat(tmp_path):
     assert read_status(p)["seq"] == 3
 
 
-# --------------------------------------------------------------------------- #
 # violation diff
-# --------------------------------------------------------------------------- #
 
 def test_diff_outbound():
     k1 = ("tcp", "127.0.0.1", 50000, "8.8.8.8", 443)
@@ -447,9 +420,7 @@ def test_diff_outbound():
     assert diff_outbound({k1}, {k1, k2}) == [k2]
 
 
-# --------------------------------------------------------------------------- #
 # Monitor loop
-# --------------------------------------------------------------------------- #
 
 class FakeEnforcer:
     backend = "nftables"
@@ -487,10 +458,7 @@ def test_monitor_run_once_writes_status_and_events(tmp_path):
 def test_monitor_records_sockets_already_outbound_at_startup(tmp_path):
     """`run(once=True)` is the single-shot path the acceptance script uses.
 
-    A socket already external when the monitor started is the finding itself, so
-    it is recorded on the first tick rather than forgiven as a baseline: without
-    it, one live external SYN-SENT reported `violations_total=0` while the same
-    status said `compliant: false`.
+    A socket already external when the monitor started is the finding itself, so it is recorded on the first tick rather than forgiven as a baseline: without it, one live external SYN-SENT reported `violations_total=0` while the same status said `compliant: false`.
     """
     d = _write_proc_dir(tmp_path)
     stf = tmp_path / "st.json"
@@ -556,9 +524,7 @@ def test_monitor_second_violation_appends(tmp_path):
     assert len(st["violations"]) == 2
 
 
-# --------------------------------------------------------------------------- #
 # enforcer (no privileges needed: rendering + detection are pure)
-# --------------------------------------------------------------------------- #
 
 def test_render_nft_ruleset():
     rs = render_nft_ruleset(1000)
@@ -649,9 +615,7 @@ def test_enforcer_verify_nft_fails_when_rules_missing(monkeypatch):
     assert v.ok is False and "missing" in v.reason
 
 
-# --------------------------------------------------------------------------- #
 # CLI
-# --------------------------------------------------------------------------- #
 
 def test_cli_status_writes_json(tmp_path):
     from src.diode.cli import main as cli_main
@@ -666,8 +630,7 @@ def test_cli_status_writes_json(tmp_path):
 def test_cli_monitor_once(tmp_path):
     out = tmp_path / "st.json"
     ev = tmp_path / "ev.ndjson"
-    # run a single tick via max_ticks through the Monitor directly is covered
-    # elsewhere; here just ensure monitor command starts and writes status
+    # run a single tick via max_ticks through the Monitor directly is covered elsewhere; here just ensure monitor command starts and writes status
     mon = Monitor(1000, status_file=out, events_file=ev, ss_bin=None)
     assert mon.run(once=True) == 0
     assert read_status(out) is not None
@@ -687,13 +650,10 @@ def test_now_iso_utc():
     assert ts.endswith("+00:00") or "+00:00" in ts
 
 
-# --------------------------------------------------------------------------- #
 # UI panel (Streamlit AppTest, renders without exceptions)
-# --------------------------------------------------------------------------- #
 
 # The headline each verdict must print, in the widget that carries its severity.
-# Kept next to the test rather than read off the panel so a wording change in
-# apps/dashboard/diode_panel.py has to be a deliberate edit here too.
+# Kept next to the test rather than read off the panel so a wording change in apps/dashboard/diode_panel.py has to be a deliberate edit here too.
 _PANEL_HEADLINES = {
     "ENFORCED-VERIFIED": ("success", "**ENFORCED**"),
     "ENFORCED-UNVERIFIED": ("warning", "**ENFORCED (UNVERIFIED)**"),
@@ -701,10 +661,8 @@ _PANEL_HEADLINES = {
     "EGRESS-OBSERVED": ("error", "**NON-COMPLIANT**"),
 }
 
-# Overrides, applied when each case runs: a heartbeat is only fresh for
-# PROOF_MAX_AGE_S, so a status stamped at import time drifts out of the window
-# mid-suite and the case silently stops testing what its id says it does. The
-# "stale" id is the one exception: three hours old is stale whenever it runs.
+# Overrides, applied when each case runs: a heartbeat is only fresh for PROOF_MAX_AGE_S, so a status stamped at import time drifts out of the window mid-suite and the case silently stops testing what its id says it does.
+# The "stale" id is the one exception: three hours old is stale whenever it runs.
 _PANEL_STATUSES = [
     pytest.param({}, id="verified"),
     pytest.param({"enforcement_verified": False}, id="unverified"),
@@ -723,9 +681,8 @@ _PANEL_STATUSES = [
 def test_diode_panel_banner_matches_assess_verdict(tmp_path, monkeypatch, over):
     """The panel prints assess()'s verdict, never a nicer claim than it was given.
 
-    This test used to assert only that *some* banner appeared. The panel emits a
-    banner on every branch, so it passed even if a stale or unobserved proof
-    rendered as a green ENFORCED - the exact failure the panel exists to prevent.
+    This test used to assert only that *some* banner appeared.
+    The panel emits a banner on every branch, so it passed even if a stale or unobserved proof rendered as a green ENFORCED - the exact failure the panel exists to prevent.
     """
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest
@@ -754,9 +711,7 @@ def test_diode_panel_stops_counting_what_the_host_could_not_observe(tmp_path,
                                                                    monkeypatch):
     """A monitor with no kernel socket table reports zeros for *nothing seen*.
 
-    The panel used to print `Outbound connections 0` / `Violations 0` there and
-    close with "the enclave has stayed silent", so a Windows dev box claimed the
-    absence of egress from the absence of an observer.
+    The panel used to print `Outbound connections 0` / `Violations 0` there and close with "the enclave has stayed silent", so a Windows dev box claimed the absence of egress from the absence of an observer.
     """
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest
@@ -778,13 +733,10 @@ def test_diode_panel_stops_counting_what_the_host_could_not_observe(tmp_path,
     assert "could not have been recorded either way" in captions
 
 
-# What the paragraph under the counters is allowed to claim for each verdict
-# that measured its zeros. Both surfaces read this sentence to judges, and only
-# one of the two states has a kernel refusing anything.
+# What the paragraph under the counters is allowed to claim for each verdict that measured its zeros.
+# Both surfaces read this sentence to judges, and only one of the two states has a kernel refusing anything.
 #
-# These are the overrides, not the status itself: a heartbeat is only fresh for
-# PROOF_MAX_AGE_S, so stamping it at import time made this pass alone and fail
-# in a full run, once the suite had been collecting for longer than the window.
+# These are the overrides, not the status itself: a heartbeat is only fresh for PROOF_MAX_AGE_S, so stamping it at import time made this pass alone and fail in a full run, once the suite had been collecting for longer than the window.
 _PANEL_NOTES = [
     pytest.param({}, id="verified"),
     pytest.param({"mode": "monitor-only", "enforcement_verified": None},
@@ -797,9 +749,7 @@ def test_diode_panel_only_promises_a_refusal_it_measured(tmp_path, monkeypatch,
                                                          over):
     """A measured zero under MONITOR-ONLY is a reading; the kernel refused nothing.
 
-    The dashboard used to print "the kernel refused every attempt" under every
-    verdict, so the laptop demo (which is monitor-only at best) recited the
-    enforcement claim of a machine it does not have.
+    The dashboard used to print "the kernel refused every attempt" under every verdict, so the laptop demo (which is monitor-only at best) recited the enforcement claim of a machine it does not have.
     """
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest

@@ -1,18 +1,18 @@
 """Command line entry points for the alert evidence store and exports.
 
-    python -m src.alerts.cli store   --alerts alerts.ndjson --db alerts.db \
-                                    [--jsonl out.ndjson] [--limit N]
-    python -m src.alerts.cli recent  --db alerts.db [--limit N] \
-                                    [--class ddos] [--severity high]
-    python -m src.alerts.cli report  (--alerts file.ndjson | --db alerts.db
-                                     [--window-start T --window-end T])
-                                    --out incident.html [--title T]
-    python -m src.alerts.cli stix    --alerts alerts.ndjson --out bundle.json
-                                    [--limit N]
-    python -m src.alerts.cli ocsf    --alerts alerts.ndjson --out findings.jsonl
-                                    [--limit N]
-    python -m src.alerts.cli stats   --db alerts.db
-    python -m src.alerts.cli verify-chain --db alerts.db
+python -m src.alerts.cli store   --alerts alerts.ndjson --db alerts.db \
+                                [--jsonl out.ndjson] [--limit N]
+python -m src.alerts.cli recent  --db alerts.db [--limit N] \
+                                [--class ddos] [--severity high]
+python -m src.alerts.cli report  (--alerts file.ndjson | --db alerts.db
+                                 [--window-start T --window-end T])
+                                --out incident.html [--title T]
+python -m src.alerts.cli stix    --alerts alerts.ndjson --out bundle.json
+                                [--limit N]
+python -m src.alerts.cli ocsf    --alerts alerts.ndjson --out findings.jsonl
+                                [--limit N]
+python -m src.alerts.cli stats   --db alerts.db
+python -m src.alerts.cli verify-chain --db alerts.db
 """
 from __future__ import annotations
 
@@ -45,10 +45,8 @@ def cmd_store(args) -> int:
     with AlertStore(args.db) as store:
         counts = store.insert_many(alerts)
     _print_summary(f"{args.alerts} -> {args.db}", counts)
-    # Advisory triage belongs beside the chain, never inside it: the payload
-    # hash covers what the detector saw, so a re-triage must not re-hash
-    # history. Without this the verdicts die with the NDJSON file and
-    # `triage_store counts` inspects a table nothing ever wrote.
+    # Advisory triage belongs beside the chain, never inside it: the payload hash covers what the detector saw, so a re-triage must not re-hash history.
+    # Without this the verdicts die with the NDJSON file and `triage_store counts` inspects a table nothing ever wrote.
     recorded = record_verdicts(alerts, args.db)
     if recorded:
         print(f"[triage] recorded {recorded:,} advisory verdicts "
@@ -121,9 +119,7 @@ def cmd_verify_chain(args) -> int:
     print(json.dumps(result, indent=2))
     if result["ok"]:
         head = result["head"] or {}
-        # the words both UIs use: re-hashing proves the rows agree with each
-        # other, only the append-only ledger beside the db proves nobody rewrote
-        # them, so PASS on its own overstates a chain with no anchor
+        # the words both UIs use: re-hashing proves the rows agree with each other, only the append-only ledger beside the db proves nobody rewrote them, so PASS on its own overstates a chain with no anchor
         claim = ("RE-VERIFIED · ANCHORED" if result["anchored"]
                  else "RE-VERIFIED (no anchor)")
         print(f"[chain] {claim} · {result['links']:,} links · head "

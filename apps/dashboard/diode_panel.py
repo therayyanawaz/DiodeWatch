@@ -1,12 +1,6 @@
 """Diode Proof panel, the live, always-on proof of zero egress.
 
-Polls the egress monitor's status JSON through the shared `ProofReader`
-(the file `DIODE_STATUS_FILE` points at, judged against the
-`DIODE_PROOF_MAX_AGE_S` staleness window) every 2 s and hands it to
-`diode_view.render_diode_proof()`, the renderer the dashboard's Diode Proof tab
-uses too: the verdict banner, the proof numbers (outbound bytes, connections,
-violation attempts, kernel drops) and the violation log are drawn from one
-place, so neither surface can print a claim the other has to retract.
+Polls the egress monitor's status JSON through the shared `ProofReader` (the file `DIODE_STATUS_FILE` points at, judged against the `DIODE_PROOF_MAX_AGE_S` staleness window) every 2 s and hands it to `diode_view.render_diode_proof()`, the renderer the dashboard's Diode Proof tab uses too: the verdict banner, the proof numbers (outbound bytes, connections, violation attempts, kernel drops) and the violation log are drawn from one place, so neither surface can print a claim the other has to retract.
 
 Run the monitor first:
 
@@ -17,8 +11,7 @@ then start the panel:
 
     DIODE_DASHBOARD_ALLOW_ANONYMOUS=1 streamlit run apps/dashboard/diode_panel.py
 
-The panel uses the same password gate as the dashboard; anonymous access is
-loopback-only and refused on a network bind.
+The panel uses the same password gate as the dashboard; anonymous access is loopback-only and refused on a network bind.
 """
 from __future__ import annotations
 
@@ -39,8 +32,7 @@ from src.diode.monitor import ProofReader
 st.set_page_config(page_title="Diode Proof - zero egress", page_icon="🔒",
                    layout="wide")
 
-# Same gate as the dashboard: this panel reads the host's status file and is
-# a second, separately authenticated surface.
+# Same gate as the dashboard: this panel reads the host's status file and is a second, separately authenticated surface.
 require_auth(st, surface="Diode Proof panel")
 
 
@@ -50,8 +42,7 @@ def render() -> None:
                "identity is dropped by the kernel except loopback. This panel "
                "shows the live proof.")
 
-    # one reader for every surface (the wall uses the same class), so the
-    # staleness window and the heartbeat memory cannot diverge per UI
+    # one reader for every surface (the wall uses the same class), so the staleness window and the heartbeat memory cannot diverge per UI
     reader = st.session_state.setdefault("diode_reader", ProofReader())
     render_diode_proof(reader.read())
 

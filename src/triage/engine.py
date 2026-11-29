@@ -1,29 +1,8 @@
-"""Laya triage engine: alert envelope -> calibrated analyst guidance.
+"""Advisory triage over the Laya ONNX runtime.
 
-One wrapper class (`LayaTriage`) around the ONNX runtime port. Engine rules
-of the road (mirroring the repo's degradation contract):
-
-  * the channel is **advisory**, it never rewrites confidence, severity or
-    any field a rule/ML detector produced; it appends analyst guidance;
-  * missing runtime or bundle => `available()` False and `status()` says why;
-    `triage()` raises `LayaUnavailable` so callers decide their own fallback,
-    while `triage_quiet` returns the reason instead of raising;
-  * every triage verdict lands in the alert envelope as an extra `EvidenceItem`
-    (condition="triage.disposition") so the store, UI, STIX bundle and HTML
-    report pick it up with zero schema churn;
-  * the model runs fully offline (CPU ONNX Runtime); no external call exists.
-
-Throughput honesty (measured, not promised): triage is a *post-detection*
-advisory layer over a 424M-parameter encoder, it is never in the 5,000
-flows/s window loop. Latency is hardware-bound: seconds per alert on a
-typical laptop CPU (measured ~7 s/alert on the dev box's 8-core x86), so
-budget accordingly and treat `status().avg_ms` as the local truth. The
-operating pattern is bounded triage, newest-first over the current alert
-set (see --limit), not blanket scoring of every alert.
-
-    python -m src.triage.engine --input data/slices/ml_alerts.jsonl \
-                                --out data/slices/triaged.jsonl --limit 200
-"""
+Verdicts append guidance and never change detector confidence or severity.
+Missing runtime returns unavailable with a reason.
+Scoring is bounded and post-detection; it is not part of the window loop."""
 from __future__ import annotations
 
 import argparse
@@ -59,8 +38,7 @@ def stamp_contract(summary: dict[str, Any],
                    model_dir: str | Path = DEFAULT_BUNDLE_DIR) -> dict[str, Any]:
     """Stamp the advisory guard + model provenance into a verdict dict.
 
-    Module-level so every path that puts a verdict on an alert, live
-    inference and the background worker, carries the same contract.
+    Module-level so every path that puts a verdict on an alert, live inference and the background worker, carries the same contract.
     Hashes the weights file once per process and caches the digest.
     """
     global _CACHED_SHA
@@ -99,8 +77,7 @@ class LayaTriage:
     def __init__(self, model_dir: str | Path = DEFAULT_BUNDLE_DIR,
                  intra_op_threads: int | None = None) -> None:
         self.model_dir = Path(model_dir)
-        # None = onnxruntime's own default sizing (measured as good or better
-        # than 2/4/8 explicit threads on the dev box).
+        # None = onnxruntime's own default sizing (measured as good or better than 2/4/8 explicit threads on the dev box).
         self.intra_op_threads = intra_op_threads
         self._laya: Laya | None = None
         self._error: str | None = None
@@ -108,7 +85,6 @@ class LayaTriage:
         self.tokens = 0
         self.ms_total = 0.0
 
-    # ---------------------------------------------------------------- status
     def available(self) -> bool:
         if self._laya is not None:
             return True
@@ -119,7 +95,7 @@ class LayaTriage:
             return False
 
     def status(self) -> dict[str, Any]:
-        """Honest channel status for dashboards and rehearsal checks."""
+        """Channel status for dashboards and rehearsal checks."""
         if self._laya is not None:
             return {"available": True, "model_dir": str(self.model_dir),
                     "calls": self.calls,
@@ -137,12 +113,11 @@ class LayaTriage:
                                    intra_op_threads=self.intra_op_threads)
         return self._laya
 
-    # ---------------------------------------------------------------- triage
     def triage(self, a: Alert) -> dict[str, Any]:
         """Triage one alert; returns the analyst-facing summary dict.
 
-        Raises LayaUnavailable when the channel is down (caller decides the
-        fallback). Use `triage_quiet` for degrade-to-silent semantics.
+        Raises LayaUnavailable when the channel is down (caller decides the fallback).
+        Use `triage_quiet` for degrade-to-silent semantics.
         """
         laya = self._load()
         t0 = time.perf_counter()
@@ -154,9 +129,7 @@ class LayaTriage:
         self.ms_total += dt_ms
         summary = Q.answer_summary(result.answers)
         summary["latency_ms"] = round(dt_ms, 1)
-        # Stamp in triage() so EVERY path that produces a verdict, CLI,
-        # triage_quiet (pack generator), the background worker, carries
-        # the advisory guard + provenance, not just direct stamp callers.
+        # Stamp in triage() so EVERY path that produces a verdict, CLI, triage_quiet (pack generator), the background worker, carries the advisory guard + provenance, not just direct stamp callers.
         return stamp_contract(summary, self.model_dir)
 
     def triage_quiet(self, a: Alert) -> dict[str, Any] | None:
@@ -180,8 +153,8 @@ def triage_alerts(alerts: list[Alert], model_dir: str | Path = DEFAULT_BUNDLE_DI
                   attach: bool = True) -> tuple[list[Alert], dict[str, Any]]:
     """Batch helper: triage every alert (quiet), attach evidence, report.
 
-    Returns (alerts, status). Alerts pass through untouched when the channel
-    is unavailable, degradation is the caller's to surface, never silent.
+    Returns (alerts, status).
+    Alerts pass through untouched when the channel is unavailable, degradation is the caller's to surface, never silent.
     """
     eng = LayaTriage(model_dir)
     if not eng.available():

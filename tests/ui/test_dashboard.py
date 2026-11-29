@@ -1,7 +1,6 @@
 """Dashboard tests: replay engine (watch.py) + demo pcap + session store.
 
-Headless: everything here runs the exact calls the dashboard makes, without
-importing streamlit, except the one caption test that has to render the app.
+Headless: everything here runs the exact calls the dashboard makes, without importing streamlit, except the one caption test that has to render the app.
 """
 from __future__ import annotations
 
@@ -19,9 +18,7 @@ DEMO = REPO / "data" / "pcaps" / "demo_threats.pcap"
 BASE_TS = 1_700_000_000.0
 
 
-# --------------------------------------------------------------------------- #
 # demo capture (generated on demand; cached in data/pcaps)
-# --------------------------------------------------------------------------- #
 @pytest.fixture(scope="module")
 def demo_pcap() -> Path:
     if not DEMO.exists():
@@ -51,9 +48,7 @@ def _replay(flows: list[dict], window_s: float = DEFAULT_WINDOW_S):
     return store
 
 
-# --------------------------------------------------------------------------- #
 # windowing / replay engine
-# --------------------------------------------------------------------------- #
 def test_replay_groups_into_windows(demo_flows):
     store = _replay(demo_flows)
     assert store.stats.windows > 0
@@ -74,9 +69,7 @@ def test_replay_skips_records_without_timestamp():
     assert list(replay_flows(junk)) == []
 
 
-# --------------------------------------------------------------------------- #
 # detection scenarios inside the demo capture
-# --------------------------------------------------------------------------- #
 def test_demo_pcap_fires_all_four_signatures(demo_flows):
     store = _replay(demo_flows)
     fired = {a.detector: a.key for a in store.alerts}
@@ -87,10 +80,8 @@ def test_demo_pcap_fires_all_four_signatures(demo_flows):
 
 
 def test_demo_classes_are_named_not_printed_raw(demo_flows):
-    """The feed column printed `a.threat_class`, so a judge read "scan" here
-    while the wall above it said "Recon Scan" about the same alert. Both now go
-    through schema.CLASS_NAMES, and this fails the day a detector starts
-    emitting a class the table never named."""
+    """The feed column printed `a.threat_class`, so a judge read "scan" here while the wall above it said "Recon Scan" about the same alert.
+    Both now go through schema.CLASS_NAMES, and this fails the day a detector starts emitting a class the table never named."""
     store = _replay(demo_flows)
     fired = {a.threat_class for a in store.alerts}
     assert fired <= set(CLASS_NAMES), f"unnamed: {sorted(fired - set(CLASS_NAMES))}"
@@ -125,9 +116,7 @@ def test_scenario_alerts_carry_evidence_and_attack(demo_flows):
         assert a.alert_id
 
 
-# --------------------------------------------------------------------------- #
 # performance counters
-# --------------------------------------------------------------------------- #
 def _alert_of(ts: float, cls: str = "ddos", key: str = "10.9.9.9"):
     import pandas as pd
 
@@ -141,8 +130,7 @@ def _alert_of(ts: float, cls: str = "ddos", key: str = "10.9.9.9"):
 
 
 def test_session_store_counts_suppression():
-    """P1-1: raw vs unique vs suppressed counters, a re-absorbed alert with
-    the same stable alert_id collapses instead of duplicating the feed."""
+    """P1-1: raw vs unique vs suppressed counters, a re-absorbed alert with the same stable alert_id collapses instead of duplicating the feed."""
     store = SessionStore()
     a = _alert_of(BASE_TS + 10)
     for _ in range(3):                      # same re-detection absorbed 3x
@@ -159,11 +147,8 @@ def test_session_store_counts_suppression():
 def test_headline_counts_records_the_wall_shows(demo_flows):
     """The stat line is the feed size on every channel, not the firing count.
 
-    `stats.alerts` is the rule path's raw firings (it is what alerts_per_sec
-    measures), while the ML sidecar path adds only what joined the feed. So a
-    replay of a capture already under custody headlined 2 alerts over an empty
-    wall on the rule path and 0 on the sidecar path, same situation, two
-    numbers, one of them a claim about evidence the feed does not contain.
+    `stats.alerts` is the rule path's raw firings (it is what alerts_per_sec measures), while the ML sidecar path adds only what joined the feed.
+    So a replay of a capture already under custody headlined 2 alerts over an empty wall on the rule path and 0 on the sidecar path, same situation, two numbers, one of them a claim about evidence the feed does not contain.
     """
     first = _replay(demo_flows)
     assert first.metrics()["alerts"] == len(first.alerts) > 0
@@ -214,9 +199,7 @@ def test_session_store_ring_buffer(demo_flows):
     assert len(store.alerts) <= 2
 
 
-# --------------------------------------------------------------------------- #
 # exports glue (same calls the Evidence tab makes)
-# --------------------------------------------------------------------------- #
 def test_session_alert_exports_to_stix_and_report(tmp_path, demo_flows):
     from src.alerts.export_stix import write_stix
     from src.alerts.report import write_report
@@ -246,9 +229,7 @@ def test_session_alert_exports_to_ocsf(tmp_path, demo_flows):
     assert json.loads(out.read_text(encoding="utf-8")) == events[0]
 
 
-# --------------------------------------------------------------------------- #
 # alert-feed filter chips (severity + detector)
-# --------------------------------------------------------------------------- #
 def test_filter_semantics_on_real_session(demo_flows):
     """The chip filter contract, exercised on the real demo session."""
     store = _replay(demo_flows)
@@ -273,13 +254,9 @@ def test_filter_semantics_on_real_session(demo_flows):
     assert len(apply(["critical"], ["all"])) < len(store.alerts)
 
 
-# --------------------------------------------------------------------------- #
 # channel disclosure in the metrics caption
-# --------------------------------------------------------------------------- #
 def test_tls_caption_discloses_the_novelty_layer(dashboard_local_demo):
-    """The headline F1 is the *combined* channel, so the caption has to say
-    how much each layer contributed and whether novelty runs at all -
-    otherwise a watchlist-only 1.000 reads as an anomaly-model result."""
+    """The headline F1 is the *combined* channel, so the caption has to say how much each layer contributed and whether novelty runs at all - otherwise a watchlist-only 1.000 reads as an anomaly-model result."""
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest
 
@@ -300,15 +277,11 @@ def test_tls_caption_discloses_the_novelty_layer(dashboard_local_demo):
             else "novelty layer disabled") in line
 
 
-# --------------------------------------------------------------------------- #
 # the chain claim in the metrics panel
-# --------------------------------------------------------------------------- #
 def test_chain_panel_names_its_anchor(tmp_path, monkeypatch,
                                       dashboard_local_demo):
-    """Re-hashing proves the rows agree with each other; only the append-only
-    ledger beside the db proves nobody rewrote them. This panel printed
-    `integrity: PASS` either way, which is a stronger claim than the wall makes
-    about the same file.
+    """Re-hashing proves the rows agree with each other; only the append-only ledger beside the db proves nobody rewrote them.
+    This panel printed `integrity: PASS` either way, which is a stronger claim than the wall makes about the same file.
     """
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest
@@ -335,17 +308,10 @@ def test_chain_panel_names_its_anchor(tmp_path, monkeypatch,
             else "RE-VERIFIED (no anchor)") in line
 
 
-# --------------------------------------------------------------------------- #
 # the diode tab's own counters
-# --------------------------------------------------------------------------- #
 def test_diode_card_prints_no_zero_it_did_not_observe(
         tmp_path, monkeypatch, dashboard_local_demo):
-    """`_diode_card()` is the tab's second renderer of the same status file
-    (`apps/dashboard/diode_panel.py` is the standalone one), and it used to
-    print `Outbound connections 0` / `Violations 0` next to an honest
-    `Outbound bytes not observed`: on a host with no kernel socket table those
-    are an absent observer, not an absent egress, and the paragraph under them
-    claimed the OS refuses the packets whatever the verdict said.
+    """`_diode_card()` is the tab's second renderer of the same status file (`apps/dashboard/diode_panel.py` is the standalone one), and it used to print `Outbound connections 0` / `Violations 0` next to an honest `Outbound bytes not observed`: on a host with no kernel socket table those are an absent observer, not an absent egress, and the paragraph under them claimed the OS refuses the packets whatever the verdict said.
     """
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest

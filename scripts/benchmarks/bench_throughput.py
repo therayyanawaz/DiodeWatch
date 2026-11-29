@@ -6,15 +6,10 @@
 
 Three measurements, all on this machine, all reproducible:
 
-  1. Windowed rule-engine ladder (the streaming path the dashboard replays):
-     for each offered rate R (flows/sec), bootstrap 10 windows of R*window_s
-     canonical flows from the CIC-IDS2017 Wednesday slice and time the full
-     window build + rule evaluation. A rate is SUSTAINABLE when evaluation
-     finishes inside the window it must fill (headroom = window_s / eval_s);
-     we report the max rate with headroom >= 2 as the deployment rating.
+  1. Windowed rule-engine ladder (the streaming path the dashboard replays): for each offered rate R (flows/sec), bootstrap 10 windows of R*window_s canonical flows from the CIC-IDS2017 Wednesday slice and time the full window build + rule evaluation.
+    A rate is SUSTAINABLE when evaluation finishes inside the window it must fill (headroom = window_s / eval_s); we report the max rate with headroom >= 2 as the deployment rating.
 
-  2. Batch ML scoring: the flow+window-context model scoring feature rows
-     from the full Wednesday corpus day (chunked predict_proba).
+  2. Batch ML scoring: the flow+window-context model scoring feature rows from the full Wednesday corpus day (chunked predict_proba).
 
   3. Alert-store ingest: alerts/second into SQLite.
 
@@ -62,10 +57,7 @@ def load_slice() -> list[dict]:
 def _dense_window(recs: list[dict], rate: int, rng) -> list[dict]:
     """One streaming-shaped window: R flows/s of real corpus traffic.
 
-    Rows are bootstrapped from the corpus (byte-accurate flow shapes), then
-    re-timed into a single dense 10 s window at exactly the offered rate -
-    the shape a live stream at R flows/s actually delivers, unlike sparse
-    random timestamps which fragment into thousands of near-empty windows.
+    Rows are bootstrapped from the corpus (byte-accurate flow shapes), then re-timed into a single dense 10 s window at exactly the offered rate - the shape a live stream at R flows/s actually delivers, unlike sparse random timestamps which fragment into thousands of near-empty windows.
     """
     n = rate * WINDOW_S
     idx = rng.choice(len(recs), size=n, replace=True)
@@ -132,11 +124,8 @@ def ladder(recs: list[dict], rates: list[int], reps: int) -> dict:
 def replay_end_to_end(recs: list[dict], max_rows: int) -> dict:
     """Sanity pass through the real replay engine (windowing included).
 
-    Capped to `max_rows` corpus flows by default: a contiguous, time-sorted
-    block of the slice (a capture-shaped replay). An unsorted sample scatters
-    rows across thousands of tiny windows, which is window-COUNT bound
-    (per-window pandas overhead) and measures nothing about flow rate, the
-    ladder above is the throughput measurement, this is the latency one.
+    Capped to `max_rows` corpus flows by default: a contiguous, time-sorted block of the slice (a capture-shaped replay).
+    An unsorted sample scatters rows across thousands of tiny windows, which is window-COUNT bound (per-window pandas overhead) and measures nothing about flow rate, the ladder above is the throughput measurement, this is the latency one.
     """
     from src.alerts.watch import replay_flows
 

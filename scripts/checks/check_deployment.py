@@ -1,11 +1,7 @@
 """Structural guard for the shipped wall deployment.
 
-The two daemons cannot run in CI or on the Windows development host, so this
-check owns what can be proved from the tree: the unit binds loopback, asks for
-exactly one worker and pins the host, body and rate limits; the nginx site
-terminates TLS on one loopback upstream while preserving the WebSocket
-upgrade. It is a configuration guard, not a live handshake; docs/deployment.md
-names the live commands.
+The two daemons cannot run in CI or on the Windows development host, so this check owns what can be proved from the tree: the unit binds loopback, asks for exactly one worker and pins the host, body and rate limits; the nginx site terminates TLS on one loopback upstream while preserving the WebSocket upgrade.
+It is a configuration guard, not a live handshake; docs/deployment.md names the live commands.
 
 Run:
     python scripts/checks/check_deployment.py

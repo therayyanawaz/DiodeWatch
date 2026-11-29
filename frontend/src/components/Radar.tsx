@@ -3,14 +3,12 @@ import { cssVar, fmt } from "../format";
 import { useThemeSignal } from "../useTheme";
 import type { ClassStat } from "../types";
 
-/* The rule layer's own classes, so a session that produced nothing yet still
-   draws a three-axis frame instead of a blank box. */
+// Minimum axes for an empty session.
 const RADAR_BASE = ["ddos", "scan", "exfil"];
 
 const count = (stats: Record<string, ClassStat>, k: string) => stats[k]?.count || 0;
 
-/* Same axis rule as the shipped wall: every class that fired, then any base
-   class nobody has reported yet, capped at 8, and never fewer than 3. */
+// Fired classes first, then base classes, capped at 8 and never below 3.
 export function radarAxes(stats: Record<string, ClassStat>): string[] {
   const live = Object.keys(stats).filter((k) => count(stats, k) > 0);
   const rest = RADAR_BASE.filter((k) => !(k in stats));
@@ -33,8 +31,7 @@ export default function Radar({ classStats, classLabel }: {
   const cv = useRef<HTMLCanvasElement | null>(null);
   const fit = useRef<Fit | null>(null);
   const cur = useRef<Record<string, number>>({});
-  /* The draw loop is one long-lived interval that reads the latest props out of
-     a ref, so easing never restarts when a window lands mid-glide. */
+  // Read latest props from a ref so a new window does not restart the loop.
   const data = useRef({ stats: classStats, label: classLabel });
   data.current = { stats: classStats, label: classLabel };
   const theme = useThemeSignal();
@@ -96,7 +93,7 @@ function draw(
   const target: Record<string, number> = {};
   for (const k of axes) target[k] = count(stats, k) / max;
 
-  // ease toward the target, same 0.14 rate as the shipped wall
+  // Ease toward the target, matching the wall's 0.14 rate.
   for (const k of Object.keys(target)) {
     const to = target[k], from = cur.current[k] ?? 0;
     const d = to - from;
@@ -154,8 +151,7 @@ function draw(
   });
 }
 
-/* The legend is the DOM half of the same aggregate the canvas draws, so the
-   two can never disagree about which classes are on the wall. */
+// The legend uses the same axes as the canvas.
 function RadarLegend({ classStats, classLabel }: {
   classStats: Record<string, ClassStat>;
   classLabel: (tc: string) => string;

@@ -3,10 +3,8 @@
 
     python scripts/checks/check_drift.py
 
-Validates the shipped policy (`docs/evaluation/models/drift.json`) without
-corpora: schema, sorted reference bins, proportions, per-channel thresholds,
-and the pinned evaluation summary. It also refuses a summary that claims a
-null day alarmed, or a holdout that did not, so the two cannot drift apart.
+Validates the shipped policy (`docs/evaluation/models/drift.json`) without corpora: schema, sorted reference bins, proportions, per-channel thresholds, and the pinned evaluation summary.
+It also refuses a summary that claims a null day alarmed, or a holdout that did not, so the two cannot drift apart.
 """
 from __future__ import annotations
 

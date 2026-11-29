@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Demo pack: four short pcaps, one per attack story, plus the
-sidecar inputs the ML channels consume and a ground-truth manifest.
+"""Demo pack: four short pcaps, one per attack story, plus the sidecar inputs the ML channels consume and a ground-truth manifest.
 
     python scripts/generators/make_demo_pack.py            # data/pcaps/pack/ + manifest
 
@@ -8,19 +7,10 @@ Pack contents (all offline, synthetic, seconds-long):
 
   01_ddos.pcap          benign web mix -> volumetric SYN flood
   02_c2_beacon.pcap     benign web mix -> fixed-interval C2 beacon
-                        + 02_c2_beacon_netflow.csv  (CTU-style NetFlow for the
-                        beacon detector; derived from THIS pcap via the real
-                        ingest path, so pcap and sidecar can never diverge)
-  03_dga_tunnel.pcap    benign DNS -> DNS-tunnel / DGA queries
-                        + 03_dga_domains.txt        (queried names, the input
-                        the DGA channel consumes in production: dns.log)
-  04_exfil_scan.pcap    benign web mix -> port sweep + bulk exfiltration
-  05_slowloris.pcap     benign web mix -> slow-rate DoS (held dribbles)
-  06_exfil_ratio.pcap   benign web mix -> sustained asymmetric upload (ratio)
+                        + 02_c2_beacon_netflow.csv (CTU-style NetFlow for the beacon detector; derived from THIS pcap via the real ingest path, so pcap and sidecar can never diverge) 03_dga_tunnel.pcap benign DNS -> DNS-tunnel / DGA queries
+                        + 03_dga_domains.txt (queried names, the input the DGA channel consumes in production: dns.log) 04_exfil_scan.pcap benign web mix -> port sweep + bulk exfiltration 05_slowloris.pcap benign web mix -> slow-rate DoS (held dribbles) 06_exfil_ratio.pcap benign web mix -> sustained asymmetric upload (ratio)
 
-The manifest records the scenario schedule and the detector each item is
-expected to trip (rules: ddos/scan/exfil; ML: beacon/DGA), which the rehearsal
-(scripts/checks/rehearse_demo.py) asserts before every demo.
+The manifest records the scenario schedule and the detector each item is expected to trip (rules: ddos/scan/exfil; ML: beacon/DGA), which the rehearsal (scripts/checks/rehearse_demo.py) asserts before every demo.
 """
 from __future__ import annotations
 
@@ -41,20 +31,12 @@ PACK_DIR = REPO / "data" / "pcaps" / "pack"
 BASE_TS = 1_750_000_000.0
 WEB_SERVERS = [f"93.184.0.{10 + i}" for i in range(4)]
 
-# ---------------------------------------------------------------------------
 # Realistic benign background (seeded, deterministic).
 #
 # The old background was metronomic (1 identical exchange/s to 4 servers).
-# Real access links show jittered arrivals, mixed ports/sizes, multi-packet
-# downloads and a DNS underlay. This builder produces that shape while
-# provably staying under every rule gate: per-dst rates stay ~0.5/s
-# (volumetric needs 50/s), per-src cardinality stays <= 3 flows/ports per
-# window (scan needs >= 8 flows AND >= 30 ports/hosts), transfers are
-# download-heavy (exfil needs >= 10:1 upload), and flows are short-lived
-# (slowloris needs >= 30 flows held past the window). Victim subnets and
-# ports are never touched, so attack aggregates are bit-for-bit unaffected
-# in shape, only interleaved with background, the way real captures look.
-# ---------------------------------------------------------------------------
+# Real access links show jittered arrivals, mixed ports/sizes, multi-packet downloads and a DNS underlay.
+# This builder produces that shape while provably staying under every rule gate: per-dst rates stay ~0.5/s (volumetric needs 50/s), per-src cardinality stays <= 3 flows/ports per window (scan needs >= 8 flows AND >= 30 ports/hosts), transfers are download-heavy (exfil needs >= 10:1 upload), and flows are short-lived (slowloris needs >= 30 flows held past the window).
+# Victim subnets and ports are never touched, so attack aggregates are bit-for-bit unaffected in shape, only interleaved with background, the way real captures look.
 BG_SERVERS = ([f"93.184.0.{10 + i}" for i in range(4)]
               + [f"93.184.1.{20 + i}" for i in range(4)])
 BG_CLIENTS = [f"10.0.0.{11 + i * 7}" for i in range(12)]
@@ -146,10 +128,8 @@ def benign_dns(i: int, ts: float) -> Iterator:
                    else f"host{i % 40}.example.com", ts)
 
 
-# ------------------------------------------------------------------ scenarios
 def ddos_packets() -> list:
-    """0-8 s realistic background, 8-17 s SYN flood from 90 hosts to one
-    target over a live background, 17-25 s calm."""
+    """0-8 s realistic background, 8-17 s SYN flood from 90 hosts to one target over a live background, 17-25 s calm."""
     pkts: list = []
     bg, seq = bg_traffic(101, BASE_TS, 8.0, rate_per_s=2.5)
     pkts.extend(bg)
@@ -171,12 +151,8 @@ def beacon_events() -> list[dict]:
 
     Shapes mirror CTU-13's real bot C2 distribution (the model's training
     data), not a textbook metronome:
-      * 10.30.0.9, bursty: ~20 contacts over ~13 min, dt_cv ~2.6
-        (measured: CTU-13 bot pairs are bursty, median dt_cv 1.7; the
-        trained LightGBM scores this pair 0.99);
-      * 10.30.0.8, metronomic: exactly 15 s apart for 17 contacts, which
-        the transparent fallback rule (dt_cv <= 0.25 AND dt_scores >= 0.9
-        AND n_flows >= 10) catches on its own.
+      * 10.30.0.9, bursty: ~20 contacts over ~13 min, dt_cv ~2.6 (measured: CTU-13 bot pairs are bursty, median dt_cv 1.7; the trained LightGBM scores this pair 0.99);
+      * 10.30.0.8, metronomic: exactly 15 s apart for 17 contacts, which the transparent fallback rule (dt_cv <= 0.25 AND dt_scores >= 0.9 AND n_flows >= 10) catches on its own.
     Two layers, two detections, one C2 channel.
     """
     import numpy as np
@@ -188,11 +164,8 @@ def beacon_events() -> list[dict]:
     c2 = "198.51.100.23"
     t = BASE_TS + 20.0
 
-    # bursty bot: deterministic contact schedule (numpy seed 20, verified
-    # against the trained model at >= 0.95 in scripts/checks/rehearse_demo.py).
-    # Payloads are keepalive-sized (~8 B): the model learned CTU-13's small
-    # C2 exchanges (folded fwd_bytes_mean ~ 70-76 B), and larger payloads
-    # score far below threshold.
+    # bursty bot: deterministic contact schedule (numpy seed 20, verified against the trained model at >= 0.95 in scripts/checks/rehearse_demo.py).
+    # Payloads are keepalive-sized (~8 B): the model learned CTU-13's small C2 exchanges (folded fwd_bytes_mean ~ 70-76 B), and larger payloads score far below threshold.
     rng = np.random.default_rng(20)
     dts = [float(rng.uniform(2, 10)) if rng.random() < 0.78
            else float(rng.uniform(300, 1500)) for _ in range(19)]
@@ -216,10 +189,7 @@ def beacon_events() -> list[dict]:
 def beacon_packets(events: list[dict]) -> list:
     """Each C2 contact is a pure SYN / SYN-ACK keepalive (~54 B per side).
 
-    That is the shape the beacon model learned from CTU-13 (folded
-    fwd_bytes_mean ~ 70 B): with folded forward bytes over ~80 B the model
-    reads the pair as ordinary TLS traffic, so payload-bearing check-ins are
-    deliberately avoided here.
+    That is the shape the beacon model learned from CTU-13 (folded fwd_bytes_mean ~ 70 B): with folded forward bytes over ~80 B the model reads the pair as ordinary TLS traffic, so payload-bearing check-ins are left out here.
     """
     pkts: list = []
     for ev in events:
@@ -261,8 +231,7 @@ def dga_queries() -> tuple[list, list[str]]:
 
 
 def exfil_scan_packets() -> list:
-    """0-8 s background, 8-11 s port sweep + 14-24 s bulk exfil over a live
-    background (~19 MB)."""
+    """0-8 s background, 8-11 s port sweep + 14-24 s bulk exfil over a live background (~19 MB)."""
     pkts: list = []
     bg, seq = bg_traffic(104, BASE_TS, 8.0, rate_per_s=2.5)
     pkts.extend(bg)
@@ -287,11 +256,9 @@ def exfil_scan_packets() -> list:
 def slowloris_packets() -> list:
     """0-8 s benign, 8-21 s slow-rate DoS, 21-25 s calm.
 
-    40 conversations from one client hold past the 10 s window with tiny
-    header-only dribbles (fwd/bwd 2:1, starved-server shape), the exact
-    shape the slowdos rule (flows>=30, ratio>=2, mean fwd 10-160 B, held>=5)
-    fires on. Same construction as the combined demo capture. A live
-    benign background runs underneath; it never touches the victim.
+    40 conversations from one client hold past the 10 s window with tiny header-only dribbles (fwd/bwd 2:1, starved-server shape), the exact shape the slowdos rule (flows>=30, ratio>=2, mean fwd 10-160 B, held>=5) fires on.
+    Same construction as the combined demo capture.
+    A live benign background runs underneath; it never touches the victim.
     """
     pkts: list = []
     bg, seq = bg_traffic(107, BASE_TS, 8.0, rate_per_s=2.5)
@@ -319,12 +286,9 @@ def slowloris_packets() -> list:
 def ratio_exfil_packets() -> list:
     """0-8 s benign, 8-11 s sustained asymmetric upload, 11-15 s calm.
 
-    One host pushes ~1.5 MB outward across 25 flows with ~28:1
-    upload:download byte ratio (40 x 1.5 kB segments up, 4 small replies
-    down per flow), the upload_ratio signature (>= 10x over >= 20 flows
-    with >= 500 kB volume, majority-external). Total stays well under the
-    5 MB bulk threshold, so only the ratio branch fires. A live benign
-    background runs underneath; it never touches the victim.
+    One host pushes ~1.5 MB outward across 25 flows with ~28:1 upload:download byte ratio (40 x 1.5 kB segments up, 4 small replies down per flow), the upload_ratio signature (>= 10x over >= 20 flows with >= 500 kB volume, majority-external).
+    Total stays well under the 5 MB bulk threshold, so only the ratio branch fires.
+    A live benign background runs underneath; it never touches the victim.
     """
     pkts: list = []
     bg, seq = bg_traffic(110, BASE_TS, 8.0, rate_per_s=2.5)
@@ -344,13 +308,11 @@ def ratio_exfil_packets() -> list:
     return pkts
 
 
-# ------------------------------------------------------------- sidecar export
 def beacon_netflow_csv(pcap: Path, out_csv: Path, bot_events: list[dict]) -> int:
     """Derive the CTU-style NetFlow sidecar from the pcap via the REAL ingest.
 
-    stream_flows() aggregates the capture exactly as deployment would; the
-    bot contacts are then labelled from the generator's ground truth. This
-    keeps pcap and sidecar consistent by construction.
+    stream_flows() aggregates the capture exactly as deployment would; the bot contacts are then labelled from the generator's ground truth.
+    This keeps pcap and sidecar consistent by construction.
     """
     import csv
 
@@ -384,7 +346,6 @@ def beacon_netflow_csv(pcap: Path, out_csv: Path, bot_events: list[dict]) -> int
     return len(rows)
 
 
-# --------------------------------------------------------------------- main
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, default=PACK_DIR)

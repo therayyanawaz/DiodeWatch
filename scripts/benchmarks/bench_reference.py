@@ -1,25 +1,19 @@
 """Run a stock IDS over one capture and report what it cost to do it.
 
-The honest comparison to Suricata or Zeek is about the *shape* of the work, and
-that is what this measures:
+The honest comparison to Suricata or Zeek is about the *shape* of the work, and that is what this measures:
 
   * how many alerts the tool raised on a capture the analyst has labels for,
   * how many CPU-seconds and wall-clock seconds it spent,
-  * and, when `--ours` is given, the same two figures for DiodeWatch on the same
-    capture, so the operator sees both on their own hardware.
+  * and, when `--ours` is given, the same two figures for DiodeWatch on the same capture, so the operator sees both on their own hardware.
 
-It deliberately does **not** compute precision, recall or an F1 against our
-labels. Two tools alert on different things (a rule set fires on a signature, a
-window ensemble fires on a window) and lining those up requires a mapping
-nobody has validated. A number produced from a guessed mapping is worse than no
-number, so this produces the volumes and the cost and leaves the judgement to
-the person who knows the capture.
+It does **not** compute precision, recall or an F1 against our labels.
+Two tools alert on different things (a rule set fires on a signature, a window ensemble fires on a window) and lining those up requires a mapping nobody has validated.
+A number produced from a guessed mapping is worse than no number, so this produces the volumes and the cost and leaves the judgement to the person who knows the capture.
 
     python scripts/benchmarks/bench_reference.py --pcap data/raw/x.pcap --tool auto
     python scripts/benchmarks/bench_reference.py --pcap data/raw/x.pcap --ours
 
-Exit codes: 0 measured, 2 the requested tool is not installed (nothing was
-measured, and the message says how to install it), 1 the tool ran and failed.
+Exit codes: 0 measured, 2 the requested tool is not installed (nothing was measured, and the message says how to install it), 1 the tool ran and failed.
 """
 from __future__ import annotations
 
@@ -65,8 +59,7 @@ def available() -> dict[str, str]:
 def _cpu_seconds() -> float | None:
     """CPU time of finished children, or None where the platform cannot say.
 
-    None is reported as null in the JSON rather than as 0.0: a zero would read
-    as "this tool used no CPU", which is the one thing it certainly did not do."""
+    None is reported as null in the JSON rather than as 0.0: a zero would read as "this tool used no CPU", which is the one thing it certainly did not do."""
     if resource is None:
         return None
     usage = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -97,8 +90,8 @@ def _count_zeek_notices(out_dir: Path) -> int:
 
 
 def run_tool(tool: str, pcap: Path) -> dict[str, Any]:
-    """Measure one tool on one capture. The work directory is temporary: a
-    benchmark must not leave logs behind in the tree."""
+    """Measure one tool on one capture.
+    The work directory is temporary: a benchmark must not leave logs behind in the tree."""
     spec = TOOLS[tool]
     binary = shutil.which(spec["binary"])
     if not binary:
@@ -118,8 +111,8 @@ def run_tool(tool: str, pcap: Path) -> dict[str, Any]:
         cpu_after = _cpu_seconds()
         cpu = (None if cpu_before is None or cpu_after is None
                else cpu_after - cpu_before)
-        # A tool that exited non-zero may have written a partial log. Counting it
-        # as "0 alerts" would read as a clean, cheap pass; None reads as unknown.
+        # A tool that exited non-zero may have written a partial log.
+        # Counting it as "0 alerts" would read as a clean, cheap pass; None reads as unknown.
         alerts = (None if proc.returncode != 0 else
                   (_count_suricata_alerts if tool == "suricata"
                    else _count_zeek_notices)(out_dir))
@@ -146,8 +139,7 @@ def run_tool(tool: str, pcap: Path) -> dict[str, Any]:
 
 
 def run_ours(pcap: Path) -> dict[str, Any]:
-    """The same two figures for this project, through its own CLI path so the
-    comparison is not measuring a hand-built shortcut."""
+    """The same two figures for this project, through its own CLI path so the comparison is not measuring a hand-built shortcut."""
     import pandas as pd
 
     from src.detectors.rules import run_rules

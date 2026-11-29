@@ -1,13 +1,10 @@
 """The wall's accessibility contract, asserted instead of assumed.
 
-The components already carry the pieces: roles on the feed, the listbox and the
-evidence dialog; `aria-label` on icon-only buttons; a skip link; Escape and
-arrow keys wired in `Listbox.tsx` and `EvidenceDrawer.tsx`. Nothing checked that
-they stayed, so a refactor could drop a label and every test would still pass.
+The components already carry the pieces: roles on the feed, the listbox and the evidence dialog; `aria-label` on icon-only buttons; a skip link; Escape and arrow keys wired in `Listbox.tsx` and `EvidenceDrawer.tsx`.
+Nothing checked that they stayed, so a refactor could drop a label and every test would still pass.
 These are the assertions that notice.
 
-A judge demo runs on a projector with a keyboard and no mouse, which is why the
-keyboard half is here and not left to a manual pass.
+A judge demo runs on a projector with a keyboard and no mouse, which is why the keyboard half is here and not left to a manual pass.
 """
 from __future__ import annotations
 
@@ -37,8 +34,7 @@ def test_both_shells_declare_a_language_and_a_title():
 
 
 def test_both_shells_offer_a_skip_link():
-    """The wall opens on a dense dashboard; without this, keyboard focus starts
-    at the top of a nav tree and a demo loses ten seconds to Tab."""
+    """The wall opens on a dense dashboard; without this, keyboard focus starts at the top of a nav tree and a demo loses ten seconds to Tab."""
     for shell in SHELLS:
         html = shell.read_text(encoding="utf-8")
         assert re.search(r'<a class="skip" href="#\w+"', html), shell.name
@@ -56,8 +52,7 @@ NAME_ATTR = re.compile(r'(aria-label|aria-labelledby|title)\s*=')
 
 
 def test_every_button_has_an_accessible_name():
-    """Icon-only buttons are the failure mode: `<button><svg/></button>` is
-    announced as "button" and nothing else."""
+    """Icon-only buttons are the failure mode: `<button><svg/></button>` is announced as "button" and nothing else."""
     offenders = []
     for path, text in _sources():
         for match in BUTTON.finditer(text):
@@ -76,9 +71,7 @@ def test_every_button_has_an_accessible_name():
 def test_interactive_roles_carry_a_name():
     """A role that takes no name from its contents has to be named explicitly.
 
-    `tooltip` is the exception that proves the rule: it is not named at all, it
-    is the *description* of the control that owns it, so the pairing to require
-    is an `id` on the tip and an `aria-describedby` pointing at it.
+    `tooltip` is the exception that proves the rule: it is not named at all, it is the *description* of the control that owns it, so the pairing to require is an `id` on the tip and an `aria-describedby` pointing at it.
     """
     role = re.compile(r'role="(listbox|dialog|feed|tooltip|menu|tablist)"[^>]*')
     offenders = []
@@ -114,8 +107,7 @@ def test_the_evidence_drawer_closes_on_escape():
 
 
 def test_no_focus_indicator_is_removed_without_a_replacement():
-    """`outline: none` with nothing in its place is the classic regression: the
-    element becomes invisible to anyone navigating by keyboard."""
+    """`outline: none` with nothing in its place is the classic regression: the element becomes invisible to anyone navigating by keyboard."""
     css = CSS.read_text(encoding="utf-8")
     blocks = re.findall(r"\{[^}]*\}", css)
     offenders = [b for b in blocks

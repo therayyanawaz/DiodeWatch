@@ -1,25 +1,20 @@
 """Password gate for the Streamlit analyst surfaces.
 
-The dashboard is a second surface beside the wall, and Streamlit binds every
-interface by default. This module makes the default a locked page: a shared
-password must be configured, or the operator must explicitly allow anonymous
-access for a loopback-only local demo. It is authentication, not identity:
-there are no accounts, roles or per-user audit trails.
+The dashboard is a second surface beside the wall, and Streamlit binds every interface by default.
+This module makes the default a locked page: a shared password must be configured, or the operator must explicitly allow anonymous access for a loopback-only local demo.
+It is authentication, not identity: there are no accounts, roles or per-user audit trails.
 
 Configure exactly one of:
 
 * ``DIODE_DASHBOARD_PASSWORD``, at least 12 characters; or
-* ``DIODE_DASHBOARD_PASSWORD_FILE``, a UTF-8 file whose trailing newline is
-  ignored. On POSIX the file may not be readable by group or other.
+* ``DIODE_DASHBOARD_PASSWORD_FILE``, a UTF-8 file whose trailing newline is ignored.
+  On POSIX the file may not be readable by group or other.
 
-Anonymous access is opt-in with ``DIODE_DASHBOARD_ALLOW_ANONYMOUS=1`` and is
-refused unless Streamlit is bound to a loopback address. The repository
-``.streamlit/config.toml`` sets that binding; a network deployment passes
-``--server.address`` explicitly and must set a password.
+Anonymous access is opt-in with ``DIODE_DASHBOARD_ALLOW_ANONYMOUS=1`` and is refused unless Streamlit is bound to a loopback address.
+The repository ``.streamlit/config.toml`` sets that binding; a network deployment passes ``--server.address`` explicitly and must set a password.
 
-The password is held in process memory only. A successful sign-in lives in
-the Streamlit session state, so a browser refresh asks for it again and a
-changed password invalidates older sessions on their next rerun.
+The password is held in process memory only.
+A successful sign-in lives in the Streamlit session state, so a browser refresh asks for it again and a changed password invalidates older sessions on their next rerun.
 """
 from __future__ import annotations
 
@@ -246,8 +241,8 @@ def require_auth(st: Any, surface: str = "Analyst dashboard",
                  address: str | None = None) -> str:
     """Render the gate and stop the script unless access is allowed.
 
-    Returns ``"password"`` or ``"anonymous"``. Every caller must invoke this
-    before it reads a store, a status file or a capture.
+    Returns ``"password"`` or ``"anonymous"``.
+    Every caller must invoke this before it reads a store, a status file or a capture.
     """
     cfg = load_config() if config is None else config
     bind = _server_address(st) if address is None else address

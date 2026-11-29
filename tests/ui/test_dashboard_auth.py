@@ -21,9 +21,7 @@ def _clean_auth_environment(monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
 
-# --------------------------------------------------------------------------- #
 # configuration
-# --------------------------------------------------------------------------- #
 def test_no_configuration_is_locked_not_anonymous():
     cfg = auth.load_config({})
     assert cfg.password is None
@@ -155,9 +153,7 @@ def test_password_comparison_is_exact_and_unicode_safe():
     assert auth.password_stamp(PASSWORD) != auth.password_stamp(PASSWORD + "x")
 
 
-# --------------------------------------------------------------------------- #
 # rendered gate
-# --------------------------------------------------------------------------- #
 def _run(path: Path, timeout: int = 180):
     pytest.importorskip("streamlit")
     from streamlit.testing.v1 import AppTest

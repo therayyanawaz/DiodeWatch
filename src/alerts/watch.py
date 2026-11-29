@@ -1,24 +1,7 @@
-"""Live replay engine: flows in, alerts + performance counters out.
+"""Replay flows through tumbling windows and collect alerts and timings.
 
-The dashboard's Live tab needs the same contract a deployment would have:
-canonical flow records stream through tumbling windows, closed windows are
-evaluated by the detectors, and the wall-clock cost of each evaluation gives
-the latency numbers we report. This module is that loop, decoupled from any
-UI so it stays unit-testable headless:
-
-    for win in replay_flows(flow_iter, window_s=10):
-        win.alerts         # list[Alert] fired by this window
-        win.flows_per_sec  win.eval_ms  win.n_flows
-
-* Rule detectors run on every window (fast, interpretable, the demo path).
-* `ReplayStats` accumulates the judge metrics with honest definitions:
-  - `replay_fps`: capture flows per second of *replayed traffic* (what the
-    demo is feeding through);
-  - `sustained_fps`: per-window n_flows / eval_seconds, the rate the machine
-    could sustain if fed continuously (eval must beat window_s to keep up);
-  - `p50/p95 window eval ms` and `p95 per-flow ms` (eval_ms / n_flows).
-
-Pure stdlib + pandas; no streamlit import here (the UI stays thin).
+Rule detectors run on every window.
+The stats distinguish replay rate from sustainable evaluation rate, so the demo does not confuse the two.
 """
 from __future__ import annotations
 
@@ -39,10 +22,8 @@ DEFAULT_WINDOW_S = 10.0
 class WindowResult:
     """Everything the Live tab needs about one closed window.
 
-    The optional monotonic clocks are filled when the caller stamps each
-    record with `_ingress_monotonic` (the streaming intake does). They are
-    None in the plain `replay_flows` path, where there is no producer queue
-    and therefore no ingest-to-alert clock to report.
+    The optional monotonic clocks are filled when the caller stamps each record with `_ingress_monotonic` (the streaming intake does).
+    They are None in the plain `replay_flows` path, where there is no producer queue and therefore no ingest-to-alert clock to report.
     """
     win_idx: int
     window_start: float          # epoch seconds of window start
@@ -121,9 +102,7 @@ class ReplayStats:
 
     def summary(self) -> dict[str, float]:
         lat = sorted(self.eval_ms)
-        # per-window evaluation of n flows: per-flow latency = eval/n; the p95
-        # over those is the honest "how long did a flow wait" proxy for batch
-        # evaluation (empty windows contribute nothing).
+        # per-window evaluation of n flows: per-flow latency = eval/n; the p95 over those is the honest "how long did a flow wait" proxy for batch evaluation (empty windows contribute nothing).
         per_flow = sorted(ms / n for ms, n in zip(self.eval_ms, self.window_flows)
                           if n > 0)
         span = max(self.windows * self.window_s, 1e-9)
@@ -158,10 +137,7 @@ def replay_flows(flows: Iterable[dict], *, window_s: float = DEFAULT_WINDOW_S,
                  rules=None) -> Iterator[WindowResult]:
     """Group a flow stream into tumbling windows; evaluate each as it closes.
 
-    Watermark semantics: a window is evaluated when a flow from a strictly
-    later window arrives (flow sources are expected roughly time-ordered -
-    sort the stream first if the reader may emit out of order); everything
-    remaining flushes at EOF.
+    Watermark semantics: a window is evaluated when a flow from a strictly later window arrives (flow sources are expected roughly time-ordered - sort the stream first if the reader may emit out of order); everything remaining flushes at EOF.
     """
     rules = rules if rules is not None else make_rules()
     buckets: dict[int, list[dict]] = {}
@@ -175,8 +151,7 @@ def replay_flows(flows: Iterable[dict], *, window_s: float = DEFAULT_WINDOW_S,
             buckets[idx] = [rec]
         else:
             b.append(rec)
-        # ordered fast path: only a NEW max window can close older ones -
-        # one sorted flush per new window, not per packet (was: sorted() per packet)
+        # ordered fast path: only a NEW max window can close older ones - one sorted flush per new window, not per packet (was: sorted() per packet)
         if max_seen is None or idx > max_seen:
             max_seen = idx
             if len(buckets) > 1:
@@ -234,8 +209,7 @@ def _evaluate(win_idx: int, recs: list[dict], window_s: float,
 class SessionStore:
     """In-memory ring of the latest alerts + stats for one UI session.
 
-    The dashboard keeps one of these in `st.session_state`; the Live tab
-    renders `alerts[-table_rows:]` and the timeline buckets by second.
+    The dashboard keeps one of these in `st.session_state`; the Live tab renders `alerts[-table_rows:]` and the timeline buckets by second.
     """
 
     def __init__(self, max_alerts: int = 5_000) -> None:
@@ -252,20 +226,14 @@ class SessionStore:
         # Highest severity absorbed this session, the wall's threat headline.
         self.max_severity: str | None = None
         self._max_rank = -1
-        # threat_class -> {"count", "severity", "attack"} over the whole
-        # session. The wall's tiles and radar read these instead of counting
-        # the alerts that reached the screen: the feed ring, the wire cap and
-        # the DOM cap would each understate a long capture after a reconnect.
+        # threat_class -> {"count", "severity", "attack"} over the whole session.
+        # The wall's tiles and radar read these instead of counting the alerts that reached the screen: the feed ring, the wire cap and the DOM cap would each understate a long capture after a reconnect.
         self.class_stats: dict[str, dict[str, object]] = {}
 
     def _take(self, alerts: list[Alert]) -> list[Alert]:
-        """Count raw vs unique vs suppressed, raise the severity headline and
-        the per-class stats, and return alerts new to the feed.
+        """Count raw vs unique vs suppressed, raise the severity headline and the per-class stats, and return alerts new to the feed.
 
-        Suppression mirrors the AlertStore contract: an alert whose stable
-        uuid5 alert_id was already absorbed is a re-detection of the same
-        entity/event and collapses to the existing record (counted, not
-        re-rendered)."""
+        Suppression mirrors the AlertStore contract: an alert whose stable uuid5 alert_id was already absorbed is a re-detection of the same entity/event and collapses to the existing record (counted, not re-rendered)."""
         fresh: list[Alert] = []
         for a in alerts:
             self.raw_alerts += 1
@@ -293,17 +261,14 @@ class SessionStore:
         return fresh
 
     def take_fresh(self, alerts: list[Alert]) -> list[Alert]:
-        """Dedup pass only: raw/unique/suppressed counters + severity headline,
-        fresh returned.
-        (Split out so a persistent sidecar can persist exactly the alerts
-        that joined the feed, see src/alerts/live_store.py.)"""
+        """Dedup pass only: raw/unique/suppressed counters + severity headline, fresh returned.
+        (Split out so a persistent sidecar can persist exactly the alerts that joined the feed, see src/alerts/live_store.py.)"""
         return self._take(alerts)
 
     def prime_seen(self, alert_ids: Iterable[str]) -> None:
         """Mark ids as already ingested, without counting them as absorbed.
 
-        A session reopening a db that survived a restart uses this so old
-        evidence is not re-broadcast as a fresh detection."""
+        A session reopening a db that survived a restart uses this so old evidence is not re-broadcast as a fresh detection."""
         self._seen_ids.update(str(i) for i in alert_ids)
 
     def extend(self, fresh: list[Alert], window_start: float) -> None:
@@ -332,9 +297,7 @@ class SessionStore:
         self.extend(self.take_fresh(w.alerts), w.window_start)
 
     def absorb_alerts(self, alerts: list[Alert]) -> None:
-        """Absorb alerts that arrive outside the window loop (ML-channel
-        sidecar detectors): they join the feed, timeline and alert totals,
-        but never the window/latency counters."""
+        """Absorb alerts that arrive outside the window loop (ML-channel sidecar detectors): they join the feed, timeline and alert totals, but never the window/latency counters."""
         if not alerts:
             return
         self.extend_alerts(self.take_fresh(alerts))
@@ -344,19 +307,12 @@ class SessionStore:
         for k in ("replay_fps", "alerts_per_sec", "sustained_fps",
                   "p50_eval_ms", "p95_eval_ms", "p95_per_flow_ms"):
             m[k] = round(m[k], 2)
-        # The headline has to be the number of records the wall shows. It is
-        # NOT stats.alerts: the rule path counts every firing into that counter
-        # (it is the load figure behind alerts_per_sec) while the ML sidecar
-        # path only counts what joined the feed, so a replay of an already
-        # ingested capture headlined "2 alerts" over an empty feed on one
-        # channel and "0 alerts" on the other. alerts_per_sec stays raw on
-        # purpose: re-detections did cost the pipeline that work.
+        # The headline has to be the number of records the wall shows.
+        # It is NOT stats.alerts: the rule path counts every firing into that counter (it is the load figure behind alerts_per_sec) while the ML sidecar path only counts what joined the feed, so a replay of an already ingested capture headlined "2 alerts" over an empty feed on one channel and "0 alerts" on the other. alerts_per_sec stays raw on purpose: re-detections did cost the pipeline that work.
         m["alerts"] = self.unique_total
         m["alerts_raw"] = self.raw_alerts
         m["alerts_suppressed"] = self.suppressed
         m["entities"] = len(self.entities)
-        # The threat level is the session's, not the visible cards': a feed
-        # trimmed to max_alerts, capped to FEED_CAP on the wire or filtered in
-        # the browser still has to read CRITICAL when a critical fired.
+        # The threat level is the session's, not the visible cards': a feed trimmed to max_alerts, capped to FEED_CAP on the wire or filtered in the browser still has to read CRITICAL when a critical fired.
         m["max_severity"] = self.max_severity
         return m

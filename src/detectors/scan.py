@@ -1,67 +1,7 @@
-"""Port-scan detector. Fires per (window, src_ip). One source touching many
-distinct destination ports within a window is the classic scan signature; on
-the CIC slice, benign high-cardinality sources exist (proxies, monitors, load
-balancers), so cardinality alone is noisy (66 benign windows > 30 ports). The
-rule therefore requires the recon SHAPE as well:
+"""Port-scan rules. Fires per (window, source).
 
-  server_share <= 0.2      (a host whose flows mostly originate FROM service
-                            ports is a server answering clients, the
-                            observed 'ports' are client-side ephemeral ports)
-  min flows from the source          (>= 8, excludes one-shot stragglers)
-  cardinality                        30-5000 ports on <= 3 destinations
-                                     46k ports in one window is a SYN flood
-                                     with random destinations, not a sweep
-  low bytes per flow                 <= 600 B total per flow (probes, not sessions)
-  a response shape, either:
-    incomplete responses             resp_share <= 0.5 (at least half the
-                                     probes never got a single reply packet)
-    reset-closed sweep               ports >= 100 on <= 2 hosts AND
-                                     resp_share >= 0.9 (the target answers every
-                                     probe with RST, so "no reply" is false for
-                                     this scanner style)
-
-A separate narrow-sweep branch covers short boundary fragments of the CIC
-PortScan:
-
-  5-10 ports on <= 2 hosts, flows >= 30, bytes/flow <= 50, resp_share >= 0.9
-
-Those fragments are probes to five ports answered on every flow at 2.4-9.2 B
-per flow; the thirty-probe floor separates them from one-shot service checks
-and ordinary five-connection page loads. The branch adds four CIC-IDS2017
-PortScan windows and no benign window across the eight-day corpus. The other
-twelve PortScan truth units carry 1-29 flows on 1-5 ports and stay
-sub-threshold: they are too small to separate from normal client traffic.
-
-Calibration re-derived 2026-08-30 from the pinned CIC-IDS2017 Wednesday table
-(39,213 benign source windows); reproduce with
-`python scripts/checks/check_thresholds.py`:
-
-  server_share <= 0.2 removes 65 of the 66 high-cardinality benign windows -
-    it is the decisive gate, not the byte-size or response gates
-  benign high-cardinality windows carry 285 B/flow at the median (p95 9,178 B)
-  benign resp_share p50 = 0.965, so the <= 0.5 gate keeps 9 of the 66
-  all four conditions together leave zero benign windows passing
-
-HONEST STATE: the rule emits 2 benign alerts on the full eight-day CIC-IDS2017
-corpus, both high-port sweeps from one source that satisfy every gate: one
-reset-closed sweep (956 ports, 2 hosts) and one 1,003-port unanswered sweep on
-3 hosts. They are accepted and reported. An earlier revision claimed "median >
-1 kB/flow" and "yields zero benign false positives"; neither reproduced. The
-overall benign bytes-per-flow median is 12 B, far below the > 1 kB quoted.
-
-The host-sweep branch (hosts >= 30 and ports <= 16) was removed 2026-11-27
-after it fired 29 benign CIC-IDS2017 windows and zero scan-labelled windows
-across all eight files. Those 30-43 host sweeps were internal discovery by
-ordinary hosts, not the focused high-port recon this rule claims. Broad host
-discovery is left to the behaviour layer rather than guessed from cardinality;
-removing the branch cut scan alerts from 42 to 13 without losing a truth unit.
-
-The reset-closed branch was added 2026-11-26 after the CIC-IDS2017 PortScan
-file exposed 11 scan-labelled windows that every probe got a reply to. It
-fires those 11 windows and one Thursday BENIGN window (973 flows, 956 ports,
-2 hosts); no Wednesday window passes. The plain no-reply branch also fires the
-3-host 1,003-port window listed above. Both are accepted and reported rather
-than papered over."""
+Cardinality alone is noisy on proxies and monitors, so a scan must also have the recon shape or a reset-closed response pattern.
+Host sweeps are left to the behaviour layer."""
 
 from __future__ import annotations
 
@@ -80,9 +20,8 @@ MAX_SERVER_SHARE = 0.2
 MIN_RESET_PORTS = 100
 MAX_RESET_HOSTS = 2
 MIN_RESET_RESP_SHARE = 0.9
-# Narrow-sweep boundary fragments: a handful of ports, but enough repeated
-# probe-sized answered flows in one window to be a sweep rather than a page
-# load. Full-corpus calibration leaves zero benign windows passing this branch.
+# Narrow-sweep boundary fragments: a handful of ports, but enough repeated probe-sized answered flows in one window to be a sweep rather than a page load.
+# Full-corpus calibration leaves zero benign windows passing this branch.
 MIN_NARROW_PORTS = 5
 MAX_NARROW_PORTS = 10
 MIN_NARROW_FLOWS = 30

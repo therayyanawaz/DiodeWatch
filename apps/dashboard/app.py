@@ -6,24 +6,16 @@
 
 Four tabs, one storyline, INPUT → INTELLIGENCE → PROOF:
 
-* **Live**: pick a capture (the synthetic demo pcap is generated on first
-  run), replay it window-by-window with auto-refresh, and watch alerts appear
-  with flows/sec, alerts/sec and p95 latency. Click a row to inspect it in
-  Evidence.
-* **Evidence**: the full alert envelope of the selected alert: 5-tuple,
-  ATT&CK tags, and every evidence item (observed vs threshold), plus
-  STIX 2.1 / incident-report export buttons.
-* **Metrics**: per-class precision/recall/F1 from the held-out evaluation
-  (results/ml/*.json), false-positive rate on benign slices, and the live
-  throughput/latency counters.
-* **Diode Proof**: the diode monitor's live status: enforcement banner,
-  zero-outbound proof numbers, violations, and why this matters for NTRO.
+* **Live**: pick a capture (the synthetic demo pcap is generated on first run), replay it window-by-window with auto-refresh, and watch alerts appear with flows/sec, alerts/sec and p95 latency.
+  Click a row to inspect it in Evidence.
+* **Evidence**: the full alert envelope of the selected alert: 5-tuple, ATT&CK tags, and every evidence item (observed vs threshold), plus STIX 2.1 / incident-report export buttons.
+* **Metrics**: per-class precision/recall/F1 from the held-out evaluation (results/ml/*.json), false-positive rate on benign slices, and the live throughput/latency counters.
+* **Diode Proof**: the diode monitor's live status: enforcement banner, zero-outbound proof numbers, violations, and why this matters for NTRO.
 
 Runs fully offline; no external calls at runtime.
 
-The app is locked by default: `apps.dashboard.auth` runs before any store,
-capture or status file is read. Anonymous access is an explicit loopback-only
-demo mode; a network deployment sets a password and terminates TLS in front.
+The app is locked by default: `apps.dashboard.auth` runs before any store, capture or status file is read.
+Anonymous access is an explicit loopback-only demo mode; a network deployment sets a password and terminates TLS in front.
 """
 from __future__ import annotations
 
@@ -55,14 +47,12 @@ from src.triage.worker import TriageWorker, tick
 st.set_page_config(page_title="DiodeWatch, Flow Threat Detection",
                    page_icon="🛡️", layout="wide")
 
-# Locked by default: no store, status file or capture is read until this gate
-# returns. The wall is a separate surface with its own boundary.
+# Locked by default: no store, status file or capture is read until this gate returns.
+# The wall is a separate surface with its own boundary.
 require_auth(st, surface="Analyst dashboard")
 
 
-# --------------------------------------------------------------------------- #
 # session state
-# --------------------------------------------------------------------------- #
 def _reset_session() -> None:
     tw = st.session_state.get("triage_worker")
     if tw is not None:
@@ -82,9 +72,7 @@ if "store" not in st.session_state:
     _reset_session()
 
 
-# --------------------------------------------------------------------------- #
 # replay engine glue
-# --------------------------------------------------------------------------- #
 def _ensure_demo_pcap() -> Path:
     from scripts.generators.make_demo_pcap import DEFAULT_OUT
     from scripts.generators.make_demo_pcap import main as gen_main
@@ -101,9 +89,7 @@ def _start_replay(pcap: Path, window_s: int) -> None:
                                                rules=make_rules())
     st.session_state.replay_started = True
     st.session_state.replay_finished = False
-    # Pack ML scenarios: the sidecar channel is scored once up front (same
-    # loaders/models as `python -m src.detectors.ml_engine`); its alerts are
-    # then released progressively while the rule replay advances.
+    # Pack ML scenarios: the sidecar channel is scored once up front (same loaders/models as `python -m src.detectors.ml_engine`); its alerts are then released progressively while the rule replay advances.
     ml_key = pack_src.key if pack_src is not None else None
     st.session_state.ml_replay = (MlChannelReplay.for_scenario(ml_key)
                                   if ml_key else None)
@@ -149,15 +135,11 @@ def _advance(pcap: Path | None, window_s: int, n_windows: int) -> None:
 
 
 def _triage_tick(session_alerts: list) -> None:
-    """One non-blocking cycle of the background triage worker: submit what has
-    no verdict yet, attach what finished, persist those verdicts beside the
-    chain so the wall's export of the same alert_id agrees with this feed."""
+    """One non-blocking cycle of the background triage worker: submit what has no verdict yet, attach what finished, persist those verdicts beside the chain so the wall's export of the same alert_id agrees with this feed."""
     tw: TriageWorker | None = st.session_state.get("triage_worker")
     if tw is not None:
         tick(session_alerts, tw, db_path())
-# --------------------------------------------------------------------------- #
 # sidebar
-# --------------------------------------------------------------------------- #
 with st.sidebar:
     st.title("🛡️ DiodeWatch")
     st.caption("AI threat detection on unidirectional IP traffic · "
@@ -208,8 +190,7 @@ with st.sidebar:
             st.info("No .pcap files in data/pcaps/, drop one there or use "
                     "the demo capture.")
 
-    # a source switch must start a fresh session (the replay generator is
-    # bound to the capture it was started with)
+    # a source switch must start a fresh session (the replay generator is bound to the capture it was started with)
     src_key = ("demo" if src_mode == "Demo pcap (synthetic threats)"
                else f"pack:{pack_src.key}" if pack_src is not None
                else f"file:{pcap_path}" if pcap_path is not None
@@ -232,9 +213,7 @@ with st.sidebar:
         st.rerun()
 
 
-# --------------------------------------------------------------------------- #
 # LIVE tab
-# --------------------------------------------------------------------------- #
 tab_live, tab_ev, tab_metrics, tab_diode = st.tabs(
     ["🔴 Live", "🔎 Evidence", "📈 Metrics", "🔒 Diode Proof"])
 
@@ -242,8 +221,7 @@ tab_live, tab_ev, tab_metrics, tab_diode = st.tabs(
 def _render_live() -> None:
     store: SessionStore = st.session_state.store
     m = store.metrics()
-    # the session's posture, from the table the wall's hero reads: an empty
-    # session says CALM, a critical one says CRITICAL, on both surfaces
+    # the session's posture, from the table the wall's hero reads: an empty session says CALM, a critical one says CRITICAL, on both surfaces
     level = threat_level(m.get("max_severity"))
     show = (st.error if level == "CRITICAL"
             else st.warning if level != "CALM" else st.caption)
@@ -273,9 +251,8 @@ def _render_live() -> None:
         st.subheader("Alert feed")
         if store.alerts:
             recent = store.alerts[-300:][::-1]
-            # filter chips: severity + detector. Options come from the whole
-            # session store (alerts only accumulate, so a chip never vanishes
-            # between reruns) and are cleared on session reset.
+            # filter chips: severity + detector.
+            # Options come from the whole session store (alerts only accumulate, so a chip never vanishes between reruns) and are cleared on session reset.
             f_sev, f_det = st.columns(2)
             with f_sev:
                 sev_sel = st.pills(
@@ -291,8 +268,7 @@ def _render_live() -> None:
                     label_visibility="collapsed")
 
             def _active(sel: list[str] | None) -> list[str]:
-                # 'all' wins only when selected alone (or nothing is): tapping
-                # a specific chip while 'all' is still on must filter
+                # 'all' wins only when selected alone (or nothing is): tapping a specific chip while 'all' is still on must filter
                 sel = [s for s in (sel or []) if s != "all"]
                 return sel
 
@@ -333,9 +309,7 @@ def _render_live() -> None:
             tl = (pd.DataFrame({"t": list(store.timeline.keys()),
                                 "alerts": list(store.timeline.values())})
                   .sort_values("t"))
-            # Zero-fill every second across the range so bursts read as
-            # spikes against a quiet baseline (sparse 1-alert seconds
-            # otherwise render as a flat line).
+            # Zero-fill every second across the range so bursts read as spikes against a quiet baseline (sparse 1-alert seconds otherwise render as a flat line).
             t0, t1 = int(tl["t"].min()), int(tl["t"].max())
             if t1 > t0 and t1 - t0 <= 7200:
                 full = pd.DataFrame({"t": range(t0, t1 + 1)})
@@ -369,8 +343,7 @@ def _render_live() -> None:
                        f"benchmarks are in **Metrics**.")
 
 
-# one window per full-script run (any widget interaction); the Live fragment
-# advances `speed` more per auto-refresh tick on top of this
+# one window per full-script run (any widget interaction); the Live fragment advances `speed` more per auto-refresh tick on top of this
 if pcap_path is not None and not st.session_state.replay_finished:
     _advance(pcap_path, window_s, 1)
 
@@ -380,8 +353,7 @@ with tab_live:
         def _live_tick() -> None:
             _advance(pcap_path, window_s, speed)
             _render_live()
-            # a finished replay or a fresh row selection must reach the
-            # OTHER tabs, which only render on a full-script run
+            # a finished replay or a fresh row selection must reach the OTHER tabs, which only render on a full-script run
             if st.session_state.pop("_evidence_refresh", False) \
                     or st.session_state.replay_finished:
                 try:
@@ -400,9 +372,7 @@ with tab_live:
         _reset_session()
         st.rerun()
 
-# --------------------------------------------------------------------------- #
 # EVIDENCE tab
-# --------------------------------------------------------------------------- #
 with tab_ev:
     alerts = st.session_state.store.alerts
     if not alerts:
@@ -506,9 +476,7 @@ with tab_ev:
             st.json(sel.to_dict())
 
 
-# --------------------------------------------------------------------------- #
 # METRICS tab
-# --------------------------------------------------------------------------- #
 with tab_metrics:
     st.subheader("Detection quality, held-out evaluation (results/ml)")
     ml = load_ml_metrics(REPO_ROOT)
@@ -516,9 +484,8 @@ with tab_metrics:
     win = ml.get("window", {})
     disabled = []
     for cls, pc in (win.get("per_class") or {}).items():
-        # threshold=None: the tuning slice never reached the precision gate,
-        # so the class is rank-only. Scoring it as 0.000 would read as a
-        # measured failure rather than a disabled channel.
+        # threshold=None: the tuning slice never reached the precision gate, so the class is rank-only.
+        # Scoring it as 0.000 would read as a measured failure rather than a disabled channel.
         if pc.get("threshold") is None:
             disabled.append(cls)
             continue
@@ -547,9 +514,8 @@ with tab_metrics:
         st.info("results/ml/*.json not found, run scripts/checks/check_ml.py "
                 "train-windows to populate the tables.")
 
-    # The per-class table cannot express beacon/DGA/TLS protocols (ROC-AUC on
-    # candidate pairs, family holdout, synthetic plant). Name their real
-    # numbers instead of omitting three of five channels.
+    # The per-class table cannot express beacon/DGA/TLS protocols (ROC-AUC on candidate pairs, family holdout, synthetic plant).
+    # Name their real numbers instead of omitting three of five channels.
     other = []
     if ml.get("beacon"):
         b = ml["beacon"]
@@ -622,10 +588,8 @@ with tab_metrics:
             _res = _verify(_db)
             if _res["ok"] and _res["links"]:
                 head = _res["head"] or {}
-                # The wall's words for the same computation. "PASS" alone was a
-                # stronger claim than this panel is owed: re-hashing proves the
-                # rows agree with each other, only the ledger beside the db
-                # proves nobody rewrote them and re-hashed the history.
+                # The wall's words for the same computation.
+                # "PASS" alone was a stronger claim than this panel is owed: re-hashing proves the rows agree with each other, only the ledger beside the db proves nobody rewrote them and re-hashed the history.
                 verdict = ("RE-VERIFIED · ANCHORED" if _res["anchored"]
                            else "RE-VERIFIED (no anchor)")
                 st.code(f"db:         {_db}\n"
@@ -650,15 +614,11 @@ with tab_metrics:
     except Exception as e:  # noqa: BLE001, never break Metrics on db issues
         st.caption(f"Evidence chain unavailable: {e}")
 
-# --------------------------------------------------------------------------- #
 # DIODE PROOF tab (fragment: re-polls the monitor JSON every 2 s)
-# --------------------------------------------------------------------------- #
 with tab_diode:
     @st.fragment(run_every=2)
     def _diode_card() -> None:
-        # the same reader and the same renderer as the standalone Diode Proof
-        # page: one status file, one staleness window, one set of honesty
-        # gates, so the two Streamlit surfaces cannot diverge again.
+        # the same reader and the same renderer as the standalone Diode Proof page: one status file, one staleness window, one set of honesty gates, so the two Streamlit surfaces cannot diverge again.
         reader = st.session_state.setdefault("diode_reader", ProofReader())
         st.subheader("🔒 One-way guarantee, enforced, not claimed")
         render_diode_proof(reader.read())

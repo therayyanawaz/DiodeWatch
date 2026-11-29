@@ -3,8 +3,7 @@ import Radar from "./Radar";
 import { fmt } from "../format";
 import type { ClassStat } from "../types";
 
-/* The wall's own icon table. No axis for slowdos: SlowDoSRule reports threat_class
-   "ddos" (src/detectors/slowdos.py), so a slowdos icon could never be reached. */
+// SlowDoSRule reports threat_class "ddos", so it needs no icon.
 const CLASS_ICON: Record<string, string> = {
   ddos: "i-bolt", scan: "i-radar", exfil: "i-send",
   beacon: "i-radio", dga: "i-dna", bot: "i-bell",

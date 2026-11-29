@@ -2,11 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Source } from "../types";
 
-/* The two floating listboxes the shipped wall builds on top of native <select>s.
-   React holds the state directly, so there is no visually-hidden select left to
-   keep in sync, but the markup, classes, ARIA roles and keyboard contract are
-   the wall's, because the shared stylesheet and a screen reader both key off
-   them. */
+// Floating listboxes replace native selects.
+// Keep the shared markup, ARIA roles, and keyboard contract in sync with the stylesheet.
 
 const SRC_ICONS: Record<string, string> = {
   demo: "i-pulse", ddos: "i-bolt", beacon: "i-radio", dga: "i-dna",
@@ -102,9 +99,7 @@ function Options({ lb, options, value, menuClass, ariaLabel, iconled }: {
   ariaLabel: string;
   iconled: boolean;
 }) {
-  // Arrow keys move `lb.active`; without activedescendant the focus ring moves
-  // and a screen reader says nothing, so the list appears frozen to anyone not
-  // looking at it. useId keeps the pairing unique per listbox instance.
+  // aria-activedescendant is what announces arrow-key movement.
   const listId = useId();
   return (
     <div className={menuClass} role="listbox" aria-label={ariaLabel} hidden={!lb.open}
@@ -150,8 +145,7 @@ export function MiniSelect({ label, value, options, onChange }: {
   );
 }
 
-/* The capture picker. Its leading icon is the wall's fixed pulse glyph, the
-   row icons change with the source, the pill icon does not. */
+// The pill keeps a fixed pulse icon; only the option rows vary.
 export function SourcePicker({ sources, value, onChange }: {
   sources: Source[];
   value: string;

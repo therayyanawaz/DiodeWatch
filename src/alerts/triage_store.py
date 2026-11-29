@@ -1,20 +1,7 @@
-"""SQLite side table for Laya triage verdicts, annotation, not evidence.
+"""SQLite side table for Laya triage verdicts.
 
-Why a side table and not a column on `alerts`:
-
-  * the tamper-evident chain (`store.py`) hashes exactly the detection row a
-    detector produced. Triage is advisory decision support produced AFTER the
-    detection; keeping it out of the chain means (a) pre-triage databases keep
-    verifying unchanged, and (b) a re-triage with a newer model can never be
-    mistaken for tampering with evidence.
-  * the join key is the alert's stable `alert_id` (uuid5 over the detection
-    payload), so verdicts survive idempotent re-ingest, and so a verdict
-    computed by one surface reaches the report exported by another. The live
-    surfaces share this file (`data/alerts/live_session.db`), which is why
-    `:8501` persists what its worker decides and `:8530` joins it on export:
-    the same `alert_id` must not print two different incident reports.
-
-    python -m src.alerts.triage_store recent --db data/alerts/phase6_alerts.db
+Verdicts sit outside the evidence chain so a re-triage cannot look like tampering.
+The join key is the alert's stable id.
 """
 from __future__ import annotations
 
@@ -59,7 +46,6 @@ class TriageStore:
         self._conn.executescript(_SCHEMA)
         self._conn.commit()
 
-    # ------------------------------------------------------------------ write
     def record(self, alert: Alert, model_dir: str | None = None) -> bool:
         """Store the verdict currently attached to `alert.triage` (if any)."""
         v = getattr(alert, "triage", None)
@@ -79,7 +65,6 @@ class TriageStore:
         self._conn.commit()
         return True
 
-    # ------------------------------------------------------------------- read
     def get(self, alert_id: str) -> dict[str, Any] | None:
         r = self._conn.execute(
             "SELECT * FROM alert_triage WHERE alert_id = ?", (alert_id,)
@@ -91,15 +76,10 @@ class TriageStore:
         return d
 
     def join(self, alerts: list[Alert]) -> list[Alert]:
-        """Return these alerts with their stored verdicts attached.
+        """Return alerts with their stored verdicts attached.
 
-        Attaches both halves of what the live worker produces, the `.triage`
-        field and the evidence row derived from it, so a report exported by a
-        surface that never ran triage prints the same facts as one that did.
-
-        Copies, not mutations: the wall feeds this the same Alert objects it
-        broadcasts, and an alert must not change because a judge downloaded a
-        report. Alerts that already carry a verdict are left alone.
+        Copies are annotated, not mutated, because the wall broadcasts the same objects.
+        Alerts that already carry a verdict are left alone.
         """
         from src.triage.engine import attach_evidence
         for i, a in enumerate(alerts):
@@ -142,8 +122,7 @@ class TriageStore:
 def _existing_db(db: str | Path) -> Path | None:
     """The db file if a chained session already owns it, else nothing.
 
-    Creating one here would leave a db holding verdicts with no evidence chain
-    beside it, and a report reader would infer a session that never ran.
+    Creating one here would leave a db holding verdicts with no evidence chain beside it, and a report reader would infer a session that never ran.
     """
     path = Path(db)
     return path if path.exists() else None

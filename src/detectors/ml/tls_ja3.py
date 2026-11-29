@@ -1,30 +1,7 @@
-"""Encrypted-traffic (TLS) detector: JA3/JA3S watchlist + novelty.
+"""TLS client detection from JA3/JA3S metadata.
 
-Reads Zeek-style SSL session records (ssl.log in TSV or JSON, or equivalent
-dicts) and flags suspicious TLS clients on two channels. Optional JA4/JA4S
-columns from a pcap handshake parser ride along as evidence context; they do not
-change the features or the decision.
-
-  1. Watchlist, exact JA3 hash match against the pinned abuse.ch SSLBL
-     malicious-JA3 blacklist. Deterministic, auditable, and the "known
-     malicious JA3s" requirement of the PS; honestly labelled as a lookup,
-     not ML.
-
-  2. Behavioral novelty, an IsolationForest over per-client-JA3 aggregates
-     (connection count, distinct destinations, SNI-presence rate, distinct
-     destination ports, connections per destination). Clients whose TLS
-     behaviour is anomalous relative to the fitted baseline score high even
-     when their fingerprint is unknown, the "behavioural anomalies" channel.
-     Novelty is normalised against percentiles frozen from the *fit* set, so
-     the same client scores the same whatever else is in the batch, and the
-     layer reports `novelty_available: false` rather than a number when the
-     baseline it was fitted on cannot discriminate (degenerate aggregates).
-
-JA3/JA3S and JA4/JA4S are metadata-only (ClientHello/ServerHello parameters),
-so this respects the no-decryption constraint. Evaluation is a synthetic-plant
-experiment (malicious-shaped clients injected into a benign mix) and is
-labelled as such in the metrics file, no real-data claims we cannot back.
-"""
+Exact matches against the pinned abuse.ch list are reported separately from IsolationForest novelty scores, so a lookup is never called ML.
+No payload is decrypted."""
 from __future__ import annotations
 
 import json
@@ -43,21 +20,16 @@ TLS_FEATURES = ["n_conns", "n_dst", "sni_rate", "n_dst_ports", "conns_per_dst"]
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-# Committed, not fetched: data/ is git-ignored, so a watchlist that lives only
-# there is empty on a fresh clone and the channel silently matches nothing.
-# docs/evaluation/ already carries the pinned models for the same reason.
+# Committed, not fetched: data/ is git-ignored, so a watchlist that lives only there is empty on a fresh clone and the channel silently matches nothing. docs/evaluation/ already carries the pinned models for the same reason.
 ABUSECH_JA3 = REPO_ROOT / "docs" / "evaluation" / "tls" / "ja3_fingerprints.csv"
 
 NOVELTY_PARAMS = {"n_estimators": 150, "contamination": 0.02, "random_state": 42}
 
-# Operating point on the frozen baseline scale: novelty 0.98 sits at the
-# anomalous tail of the benign fit set (matching the 0.02 contamination the
-# IsolationForest is fitted at). It is reachable, the previous 0.85 default
-# was unreachable under the batch-relative normalization it replaced.
+# Operating point on the frozen baseline scale: novelty 0.98 sits at the anomalous tail of the benign fit set (matching the 0.02 contamination the IsolationForest is fitted at).
+# It is reachable, the previous 0.85 default was unreachable under the batch-relative normalization it replaced.
 NOVELTY_THRESHOLD = 0.98
 
 
-# --------------------------------------------------------------------- ingest
 def _text_column(df: pd.DataFrame, name: str) -> pd.Series:
     """Return an optional text column as an object Series, or a null column."""
     if name in df.columns:
@@ -68,9 +40,9 @@ def _text_column(df: pd.DataFrame, name: str) -> pd.Series:
 def load_ssl_log(path: str | Path) -> pd.DataFrame:
     """Parse a Zeek ssl.log (TSV with #fields header, or JSON lines).
 
-    Returns columns: ts, src_ip, src_port, dst_ip, dst_port, ja3, ja3s, sni,
-    ja4, ja4s. Rows without a ja3 hash are dropped (they carry no fingerprint
-    signal). The JA4 fields are optional context written by the pcap reader.
+    Returns columns: ts, src_ip, src_port, dst_ip, dst_port, ja3, ja3s, sni, ja4, ja4s.
+    Rows without a ja3 hash are dropped (they carry no fingerprint signal).
+    The JA4 fields are optional context written by the pcap reader.
     """
     path = Path(path)
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -122,7 +94,6 @@ def load_ssl_log(path: str | Path) -> pd.DataFrame:
     return out
 
 
-# --------------------------------------------------------------------- watchlist
 def load_watchlist(path: Path = ABUSECH_JA3) -> dict[str, str]:
     """abuse.ch SSLBL ja3_fingerprints.csv -> {ja3_hash: source_tag}."""
     wl: dict[str, str] = {}
@@ -139,7 +110,6 @@ def load_watchlist(path: Path = ABUSECH_JA3) -> dict[str, str]:
     return wl
 
 
-# --------------------------------------------------------------------- novelty
 def client_aggregates(df: pd.DataFrame) -> pd.DataFrame:
     """One row per (src_ip, ja3): behavioural TLS profile of that client."""
     missing = [c for c in ("label", "ja4", "ja4s") if c not in df.columns]
@@ -168,10 +138,8 @@ def client_aggregates(df: pd.DataFrame) -> pd.DataFrame:
 class TlsModel:
     """Watchlist + fitted novelty detector.
 
-    `nov_lo`/`nov_hi` are the 1st/99th percentiles of the *fit set's*
-    decision_function values. Novelty is scored against those frozen bounds,
-    so a client's score is a statement about the benign baseline and not
-    about which other clients happen to be in the same batch.
+    `nov_lo`/`nov_hi` are the 1st/99th percentiles of the *fit set's* decision_function values.
+    Novelty is scored against those frozen bounds, so a client's score is a statement about the benign baseline and not about which other clients happen to be in the same batch.
     """
     watchlist: dict[str, str] = field(default_factory=dict)
     iso: IsolationForest | None = None
@@ -180,7 +148,6 @@ class TlsModel:
     nov_hi: float | None = None
     degenerate_baseline: bool = False
 
-    # ------------------------------------------------------------------ io
     def save(self, model_dir: str | Path) -> Path:
         import joblib
 
@@ -204,8 +171,7 @@ class TlsModel:
         blob = joblib.load(path)
         model = cls(watchlist=blob["watchlist"], iso=blob["iso"],
                     medians=blob["medians"])
-        # a pre-anchor artifact has no frozen scale: refuse to score rather
-        # than reproduce the old batch-relative numbers
+        # a pre-anchor artifact has no frozen scale: refuse to score rather than reproduce the old batch-relative numbers
         if blob.get("nov_hi") is None or blob.get("nov_lo") is None:
             model.degenerate_baseline = True
         else:
@@ -214,7 +180,6 @@ class TlsModel:
             model.degenerate_baseline = bool(blob.get("degenerate_baseline"))
         return model
 
-    # -------------------------------------------------------------- scoring
     def score_clients(self, df: pd.DataFrame) -> pd.DataFrame:
         """Watchlist flag + novelty score per client aggregate row."""
         agg = client_aggregates(df)
@@ -230,8 +195,7 @@ class TlsModel:
                 col[~np.isfinite(col)] = m
                 X[c] = col
             dec = self.iso.decision_function(X.to_numpy(dtype=np.float32))
-            # 0.0 = as normal as the benign 99th percentile, 1.0 = at or
-            # beyond the benign 1st (i.e. most anomalous) percentile
+            # 0.0 = as normal as the benign 99th percentile, 1.0 = at or beyond the benign 1st (i.e. most anomalous) percentile
             span = self.nov_hi - self.nov_lo
             agg["novelty"] = np.clip((self.nov_hi - dec) / span, 0.0, 1.0)
         return agg
@@ -255,13 +219,10 @@ def train_tls(ssl_frames: list[pd.DataFrame],
               results_dir: str | Path = "results/ml",
               novelty_threshold: float = NOVELTY_THRESHOLD,
               ) -> tuple[TlsModel, dict]:
-    """Fit the novelty baseline on benign-ish TLS client aggregates.
+    """Fit the novelty baseline on benign TLS client aggregates.
 
-    `ssl_frames` are ssl-log frames (load_ssl_log output); rows carrying a
-    watchlisted JA3 are excluded from the fit so known-malicious clients do
-    not shape the baseline. Evaluation is an honest synthetic-plant
-    experiment: watchlisted-JA3 clients with malware-ish shapes are injected
-    into a holdout slice of the baseline and the flagged set is measured.
+    Watchlisted JA3s are excluded from the fit.
+    Evaluation injects known-bad client shapes into a holdout slice and is labelled synthetic.
     """
     watchlist = load_watchlist()
     df = pd.concat([f for f in ssl_frames if len(f)], ignore_index=True)
@@ -284,19 +245,16 @@ def train_tls(ssl_frames: list[pd.DataFrame],
     iso = IsolationForest(**NOVELTY_PARAMS)
     iso.fit(X.to_numpy(dtype=np.float32))
 
-    # Freeze the scale on the fit set: novelty is then read against the benign
-    # baseline's own 1st/99th decision percentiles, never against the batch.
+    # Freeze the scale on the fit set: novelty is then read against the benign baseline's own 1st/99th decision percentiles, never against the batch.
     ref = iso.decision_function(X.to_numpy(dtype=np.float32))
     nov_lo, nov_hi = (float(q) for q in np.quantile(ref, [0.01, 0.99]))
-    # A baseline whose aggregates are all alike gives the model nothing to
-    # discriminate on; scoring off a zero-width band would be noise.
+    # A baseline whose aggregates are all alike gives the model nothing to discriminate on; scoring off a zero-width band would be noise.
     degenerate = not (nov_hi - nov_lo > 0)
 
     model = TlsModel(watchlist=watchlist, iso=iso, medians=medians,
                      nov_lo=nov_lo, nov_hi=nov_hi,
                      degenerate_baseline=degenerate)
 
-    # ---- synthetic-plant evaluation on the untouched 20% slice -----------
     eval_agg = model.score_clients(eval_df)
     base_flag_rate = float((eval_agg["novelty"].fillna(0) >= novelty_threshold).mean())
 
@@ -351,8 +309,7 @@ def train_tls(ssl_frames: list[pd.DataFrame],
                      "injected into the held-out slice; honest synthetic "
                      "evaluation, not real-data performance"),
             **combined,
-            # reported per channel so a dead layer can never be credited for
-            # a metric the other channel produced on its own
+            # reported per channel so a dead layer can never be credited for a metric the other channel produced on its own
             "watchlist_only": watchlist_eval,
             "novelty_only": novelty_eval,
             "novelty_degenerate_baseline": degenerate,
@@ -366,7 +323,6 @@ def train_tls(ssl_frames: list[pd.DataFrame],
     return model, metrics
 
 
-# --------------------------------------------------------------------- alerts
 def emit_alerts(agg: pd.DataFrame, detector: str = "ml.tls") -> list[Alert]:
     """Flagged client-aggregate rows -> Alert objects (shared envelope)."""
     alerts: list[Alert] = []

@@ -5,16 +5,12 @@ Two acceptance paths, chosen automatically:
 
 1. **Enforced (Linux + root + nftables/iptables)** - the real proof:
    * egress-deny rules installed for the protected uid and verified live;
-   * a child process of the protected uid CANNOT TCP-connect to an external
-     host (8.8.8.8:443) while loopback connections still work;
-   * mid-attempt, the egress monitor reports the attempt as a violation
-     while `outbound_bytes` stays 0 (the kernel drops the packets);
+   * a child process of the protected uid CANNOT TCP-connect to an external host (8.8.8.8:443) while loopback connections still work;
+   * mid-attempt, the egress monitor reports the attempt as a violation while `outbound_bytes` stays 0 (the kernel drops the packets);
    * the nft drop counter increments - kernel-level proof of denial.
 
-2. **Monitor-only (no root / no firewall tooling / non-Linux)** - graceful
-   degradation: the monitor runs, writes an honest status JSON, and the
-   script reports enforcement as unavailable with the reason. This is the
-   nodal-centre fallback path and it must work, not error.
+2. **Monitor-only (no root / no firewall tooling / non-Linux)** - graceful degradation: the monitor runs, writes an honest status JSON, and the script reports enforcement as unavailable with the reason.
+  This is the nodal-centre fallback path and it must work, not error.
 
 Exit code 0 = acceptance criteria met (or correctly degraded).
 
@@ -224,8 +220,7 @@ def check_monitor_only(status_file: Path) -> bool:
     print(f"  proof      : {verdict['verdict']} ({verdict['proof']})")
     for why in verdict["reasons"]:
         print(f"               - {why}")
-    # The contract on a host with no observer is *honest degradation*, not
-    # compliance: a status that claims clean while nothing was measured fails.
+    # The contract on a host with no observer is *honest degradation*, not compliance: a status that claims clean while nothing was measured fails.
     if verdict["proof"] == "fail":
         print("  [FAIL] outbound traffic observed")
         return False
@@ -272,8 +267,7 @@ def main() -> int:
     elif can_enforce:
         print("\n[PASS] Diode Guard enforced acceptance met", file=sys.stderr)
     else:
-        # Never a bare "PASS": this branch proves the degradation contract, and
-        # says so, because no egress measurement was possible on this host.
+        # Never a bare "PASS": this branch proves the degradation contract, and says so, because no egress measurement was possible on this host.
         print("\n[PASS-scoped] degradation contract met, no egress proof "
               "produced (host cannot enforce or observe)", file=sys.stderr)
     return 0 if ok else 1

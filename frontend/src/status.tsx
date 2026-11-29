@@ -5,9 +5,7 @@ import StatusBoard from "./components/StatusBoard";
 import ThemeToggle from "./components/ThemeToggle";
 import { useStatus } from "./useStatus";
 
-/* The wall's status board. It is emitted as a second page of the same build,
-   so `server.py` serves it at /status off the existing static mount and no
-   route is invented for it. */
+// Second page of the same build, served at /status.
 function StatusApp() {
   const { st, refresh, verify } = useStatus();
 

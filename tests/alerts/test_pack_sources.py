@@ -19,10 +19,8 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def test_sources_match_manifest():
-    # Read the manifest only after ensure_pack(): that call is what generates
-    # the pack, and so the manifest, on a tree that has never run the demo
-    # pre-flight. Reading it first made this test order-dependent - it passed
-    # in CI only because the workflow generates the pack before pytest runs.
+    # Read the manifest only after ensure_pack(): that call is what generates the pack, and so the manifest, on a tree that has never run the demo pre-flight.
+    # Reading it first made this test order-dependent - it passed in CI only because the workflow generates the pack before pytest runs.
     sources = ensure_pack()
     man = json.loads((PACK_DIR / "pack_manifest.json").read_text())
     items = {item["pcap"]: item for item in man["pack"]}

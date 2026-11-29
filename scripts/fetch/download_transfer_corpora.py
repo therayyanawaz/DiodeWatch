@@ -4,20 +4,14 @@
 Extends scripts/fetch/download_ml_corpora.py (CIC-IDS2017, 5x CTU-13, DGA,
 Umbrella) with every remaining corpus the evaluation axis references:
 
-  * CIC-DDoS2019, ALL attack days, both collection dates (01-12: 11 files,
-    03-11: 7 files), HF baalajimaestro mirror (per-day CSVs incl. Syn.csv,
-    the Sep-2026 zero-shot corpus) -> data/raw/ddos2019/
-  * CSE-CIC-IDS2018, ALL 10 TrafficForML days (HF bencorn mirror of the
-    official CICFlowMeter exports) -> data/raw/ids2018/
-  * UNSW-NB15, training-set.csv + feature doc (HF Mouwiya mirror; the
-    testing-set.csv is not hosted on this mirror) -> data/raw/unsw/
-  * CTU-13, the 8 remaining scenarios (44-50, 54), same mcfp host + path
-    scheme as the 5 pinned in download_ml_corpora.py (dir listings verified
-    2026-09-16) -> data/raw/ctu13/
+  * CIC-DDoS2019, ALL attack days, both collection dates (01-12: 11 files, 03-11: 7 files), HF baalajimaestro mirror (per-day CSVs incl.
+    Syn.csv, the Sep-2026 zero-shot corpus) -> data/raw/ddos2019/
+  * CSE-CIC-IDS2018, ALL 10 TrafficForML days (HF bencorn mirror of the official CICFlowMeter exports) -> data/raw/ids2018/
+  * UNSW-NB15, training-set.csv + feature doc (HF Mouwiya mirror; the testing-set.csv is not hosted on this mirror) -> data/raw/unsw/
+  * CTU-13, the 8 remaining scenarios (44-50, 54), same mcfp host + path scheme as the 5 pinned in download_ml_corpora.py (dir listings verified 2026-09-16) -> data/raw/ctu13/
 
-Every file is pinned (URL recorded in data/raw/manifest.json with SHA256
-after download); existing non-empty files are skipped, so re-runs are
-resumable. Corpora are NEVER committed (data/ is git-ignored).
+Every file is pinned (URL recorded in data/raw/manifest.json with SHA256 after download); existing non-empty files are skipped, so re-runs are resumable.
+Corpora are NEVER committed (data/ is git-ignored).
 
 Usage:
     python scripts/fetch/download_transfer_corpora.py            # everything missing
@@ -48,22 +42,18 @@ CTU = "https://mcfp.felk.cvut.cz/publicDatasets"
 
 # (group, relpath, url)
 FILES: list[tuple[str, str, str]] = [
-    # --- UNSW-NB15 (small: first, fails fast if the mirror moves) ---------
     ("unsw", "unsw/UNSW_NB15_training-set.csv",
      f"{HF_UNSW}/UNSW_NB15_training-set.csv"),
     ("unsw", "unsw/NUSW-NB15_features.csv",
      f"{HF_UNSW}/NUSW-NB15_features.csv"),
-    # --- CIC-DDoS2019 01-12 (training day: 11 attack CSVs) -----------------
     *[(
         "ddos2019", f"ddos2019/01-12/{n}.csv", f"{HF_DDOS}/01-12/{n}.csv")
         for n in ("DrDoS_DNS", "DrDoS_LDAP", "DrDoS_MSSQL", "DrDoS_NTP",
                   "DrDoS_NetBIOS", "DrDoS_SNMP", "DrDoS_SSDP", "DrDoS_UDP",
                   "Syn", "TFTP", "UDPLag")],
-    # --- CIC-DDoS2019 03-11 (test day: 7 attack CSVs) -----------------------
     *[(
         "ddos2019", f"ddos2019/03-11/{n}.csv", f"{HF_DDOS}/03-11/{n}.csv")
         for n in ("LDAP", "MSSQL", "NetBIOS", "Portmap", "Syn", "UDP", "UDPLag")],
-    # --- CTU-13 remaining scenarios (verified dir listings, 2026-09-16) -----
     ("ctu13", "ctu13/CTU-44-capture20110812.binetflow",
      f"{CTU}/CTU-Malware-Capture-Botnet-44/detailed-bidirectional-flow-labels/capture20110812.binetflow"),
     ("ctu13", "ctu13/CTU-45-capture20110815.binetflow",
@@ -80,7 +70,6 @@ FILES: list[tuple[str, str, str]] = [
      f"{CTU}/CTU-Malware-Capture-Botnet-50/detailed-bidirectional-flow-labels/capture20110817.binetflow"),
     ("ctu13", "ctu13/CTU-54-capture20110815-3.binetflow",
      f"{CTU}/CTU-Malware-Capture-Botnet-54/detailed-bidirectional-flow-labels/capture20110815-3.binetflow"),
-    # --- CSE-CIC-IDS2018 (all 10 ML days; biggest: last) --------------------
     *[(
         "ids2018", f"ids2018/{n}_TrafficForML_CICFlowMeter.csv", f"{HF_IDS}/{n}_TrafficForML_CICFlowMeter.csv")
         for n in ("Friday-02-03-2018", "Friday-16-02-2018", "Friday-23-02-2018",
@@ -142,8 +131,7 @@ def main() -> int:
         dest = RAW / rel
         if dest.exists() and dest.stat().st_size > 0:
             print(f"[skip] {rel} (exists)", flush=True)
-            # Preserve an existing pin; a missing one (older script
-            # revision) is backfilled from the file, mtime as fetch time.
+            # Preserve an existing pin; a missing one (older script revision) is backfilled from the file, mtime as fetch time.
             manifest.setdefault(rel, {
                 "url": url,
                 "sha256": sha256_of(dest),

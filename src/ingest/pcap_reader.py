@@ -1,17 +1,7 @@
-"""Aggregate raw pcap/pcapng captures into canonical flow records.
+"""Aggregate pcap and pcapng packets into canonical flows.
 
-Streams packets (never loads the capture into memory), folds both directions of
-a conversation into one flow keyed on the endpoint pair, and closes a flow when
-it has been idle longer than `flow_timeout` seconds (CICFlowMeter semantics:
-idle timeout 120 s). A new flow on the same 5-tuple after an idle gap is emitted
-as a separate record.
-
-Emitted records share the exact schema of the table reader
-(see src.ingest.schema.FLOW_FIELDS); labels are null, ground truth only exists
-in the labeled CIC tables. The per-packet timing and size statistics are measured
-here from the packets themselves, with the same encodings CIC uses, so a
-pcap-derived row and a table-derived row mean the same thing.
-"""
+Packets stream through a bidirectional table and a flow closes after 120 s idle, matching CICFlowMeter.
+Per-packet timing and size stats are measured from the packets; labels stay null."""
 from __future__ import annotations
 
 import math
@@ -32,10 +22,8 @@ _FLAG_FIELDS = ("fin_flags", "syn_flags", "rst_flags",
 class _Stat:
     """Running count / min / max / mean / sample-std over one stream of numbers.
 
-    O(1) memory per flow: packets are folded in as they arrive, never stored.
-    std divides by n-1 (sample), which is what CICFlowMeter's Std columns do.
-    An empty population encodes as 0.0 rather than null, matching CIC's own
-    tables (a one-packet direction reports Std 0.0, not blank).
+    O(1) memory per flow: packets are folded in as they arrive, never stored. std divides by n-1 (sample), which is what CICFlowMeter's Std columns do.
+    An empty population encodes as 0.0 rather than null, matching CIC's own tables (a one-packet direction reports Std 0.0, not blank).
     """
 
     __slots__ = ("_m2", "_mean", "max", "min", "n", "total")
@@ -104,10 +92,7 @@ class _Flow:
     def observe(self, meta) -> None:
         """Fold one packet into the flow, updating the timing/size statistics."""
         ts, length = meta["ts"], float(meta["length"])
-        # Flow IAT is the gap to the packet observed immediately before this
-        # one, in arrival order: a capture with out-of-order packets yields a
-        # negative gap, which is exactly how CIC ends up with negative
-        # Flow IAT Min values in its published tables.
+        # Flow IAT is the gap to the packet observed immediately before this one, in arrival order: a capture with out-of-order packets yields a negative gap, which is exactly how CIC ends up with negative Flow IAT Min values in its published tables.
         if self.fwd_pkts + self.bwd_pkts:
             self.iat.add((ts - self.prev_ts) * 1e6)
         self.prev_ts = ts
@@ -191,8 +176,7 @@ def iter_packets(path: Path):
     """Yield scapy packets from .pcap or .pcapng without loading the capture."""
     import scapy.all  # noqa: F401 - loads the layer registry; without it a
 
-    #                      pcap's Ethernet link-type dissects to bare Raw when
-    #                      nothing else in the process imported scapy.all
+    # pcap's Ethernet link-type dissects to bare Raw when nothing else in the process imported scapy.all
     from scapy.utils import PcapNgReader, PcapReader
 
     reader_cls = PcapNgReader if path.suffix.lower() == ".pcapng" else PcapReader
@@ -249,8 +233,7 @@ def stream_flows(path: Path, *, flow_timeout: float = 120.0,
     """Yield canonical flow records aggregated from a capture.
 
     `flow_timeout`: seconds of inactivity after which a flow is closed.
-    `stats`: optional dict mutated with counters (pkts/ip_pkts/skipped/timeouts/
-    flows/at_eof).
+    `stats`: optional dict mutated with counters (pkts/ip_pkts/skipped/timeouts/ flows/at_eof).
     """
     if stats is None:
         stats = {}

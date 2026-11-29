@@ -1,33 +1,8 @@
-"""Laya System-1 decision runtime (ONNX), Python port of the reference
-implementation (checkpoint `rl_common.py` / `rl_agent_api.py`, TS port
-`receptron/laya`).
+"""Laya ONNX runtime: one forward pass answers typed questions.
 
-Laya is a ModernBERT encoder + decision head exported to one ONNX graph
-(`export_onnx.py` in receptron/laya). It does not generate text: you hand it
-a state (any JSON-able object) and typed questions, and one forward pass
-answers every question with calibrated probabilities:
-
-  * choice, pick one option, with a probability per option;
-  * score, an expected level on an ordered rubric, with the distribution;
-  * noul, a calibrated P(true) for a yes/no statement.
-
-Everything here runs offline inside the analytics enclave: the bundle is read
-from disk (models/laya-onnx/), the session is CPU ONNX Runtime, and no
-network call is ever made at inference time (huggingface_hub is a fetch-time
-dependency only, see scripts/fetch/fetch_laya.py).
-
-Sequence contract (must stay byte-faithful to the reference, or the
-calibrated temperatures stop meaning anything):
-
-    [CLS] <type> question: instructions [SEP] [MASK] opt0 [MASK] opt1 ...
-    [SEP] state [SEP]
-
-with the head capped at head_max_len tokens (options shrink evenly when they
-overflow), the state capped into the remaining room, and right-padding to the
-batch max. Answers come from temperature-scaled softmax over each question's
-option logits (per-type/per-cardinality calibration from laya_config.json)
-plus the act head's P(answer-honest), exposed as `act_probability`.
-"""
+Choice, score, and noul questions share a ModernBERT encoder.
+The prompt layout must match the reference implementation or the calibrated temperatures lose meaning.
+Inference is local CPU only."""
 from __future__ import annotations
 
 import json
@@ -59,9 +34,8 @@ QTYPE_NAMES = {v: k for k, v in QTYPES.items()}
 
 DEFAULT_BUNDLE_DIR = Path("models/laya-onnx")
 
-# The pinned Hugging Face revision of the bundle (single source of truth;
-# scripts/fetch/fetch_laya.py re-exports this). Stored in every verdict envelope
-# so each decision carries its model provenance.
+# The pinned Hugging Face revision of the bundle (single source of truth; scripts/fetch/fetch_laya.py re-exports this).
+# Stored in every verdict envelope so each decision carries its model provenance.
 MODEL_REVISION = "68f27dfe5a27a54fb2b1fefc432f43f972e90868"
 MODEL_NAME = "laya-onnx (receptron/laya export)"
 
@@ -69,9 +43,9 @@ MODEL_NAME = "laya-onnx (receptron/laya export)"
 def bundle_sha256(model_dir: str | Path = DEFAULT_BUNDLE_DIR) -> str | None:
     """SHA256 of laya.onnx.data, the weights file (not the whole bundle).
 
-    The graph file laya.onnx is fixed by MODEL_REVISION; this digest pins the
-    weights bytes. None when the file is absent. Hashing the 1.6 GB weights
-    takes a moment, so callers hash once per process and reuse the digest.
+    The graph file laya.onnx is fixed by MODEL_REVISION; this digest pins the weights bytes.
+    None when the file is absent.
+    Hashing the 1.6 GB weights takes a moment, so callers hash once per process and reuse the digest.
     """
     import hashlib
     p = Path(model_dir) / "laya.onnx.data"
@@ -88,9 +62,7 @@ class LayaUnavailable(RuntimeError):
     """Laya runtime or bundle is missing, callers must degrade, not crash."""
 
 
-# --------------------------------------------------------------------------- #
 # questions
-# --------------------------------------------------------------------------- #
 @dataclass
 class Question:
     """One typed question about a state (Jev system_one shape)."""
@@ -149,9 +121,7 @@ class SystemOneResult:
         }
 
 
-# --------------------------------------------------------------------------- #
 # pure rendering helpers (unit-tested without the bundle)
-# --------------------------------------------------------------------------- #
 def py_json_dumps(v: Any) -> str:
     """Python's json.dumps(obj, ensure_ascii=False): ", " / ": " separators,
     insertion key order, the state serialization the model was trained on."""
@@ -177,8 +147,8 @@ def serialize_state(state: Any) -> str:
 
 
 def render_options(q: Question) -> list[str]:
-    """Option texts in label-index order. Noul is always [false, true] so
-    p[1] == P(true)."""
+    """Option texts in label-index order.
+    Noul is always [false, true] so p[1] == P(true)."""
     if q.type == "choice":
         crit = q.criteria or {}
         if isinstance(crit, (list, tuple)):
@@ -204,8 +174,7 @@ def size_bucket(k: int) -> str:
 
 
 def temp_bucket(qtype: int, k: int) -> str:
-    """Per-cardinality calibration key: a 2-option noul and a 20-option
-    choice are fitted with different temperatures."""
+    """Per-cardinality calibration key: a 2-option noul and a 20-option choice are fitted with different temperatures."""
     return f"{QTYPE_NAMES[int(qtype)]}:{size_bucket(k)}"
 
 
@@ -268,12 +237,9 @@ def build_sequence(encode, ids_map: dict[str, int], state: Any, q: Question,
     return seq[:max_len], [m for m in markers if m < max_len]
 
 
-# --------------------------------------------------------------------------- #
 # tokenizer (HF fast tokenizer json, add_special_tokens=False everywhere)
-# --------------------------------------------------------------------------- #
 class BundleTokenizer:
-    """Thin wrapper over tokenizers.Tokenizer with the special-token ids the
-    sequence builder needs."""
+    """Thin wrapper over tokenizers.Tokenizer with the special-token ids the sequence builder needs."""
 
     def __init__(self, tok_json: dict, tok_cfg: dict) -> None:
         try:
@@ -301,9 +267,7 @@ class BundleTokenizer:
         return self._tok.encode(text, add_special_tokens=False).ids
 
 
-# --------------------------------------------------------------------------- #
 # session
-# --------------------------------------------------------------------------- #
 @dataclass
 class _Item:
     q: Question
@@ -339,8 +303,8 @@ class Laya:
     def load(cls, model_dir: str | Path = DEFAULT_BUNDLE_DIR,
              execution_providers: list[str] | None = None,
              intra_op_threads: int | None = None) -> Laya:
-        """Load the bundle from disk. Raises LayaUnavailable with an honest
-        reason when anything is missing (callers degrade to silent)."""
+        """Load the bundle from disk.
+        Raises LayaUnavailable with an honest reason when anything is missing (callers degrade to silent)."""
         d = Path(model_dir)
         missing = [f for f in BUNDLE_FILES if not (d / f).exists()]
         if missing:
@@ -367,8 +331,7 @@ class Laya:
                 so.intra_op_num_threads = int(intra_op_threads)
             eps = (list(execution_providers)
                    if execution_providers
-                   # DmlExecutionProvider crashes on this dynamo-exported
-                   # graph (Reshape 'node_view'); CPU is the tested default.
+                   # DmlExecutionProvider crashes on this dynamo-exported graph (Reshape 'node_view'); CPU is the tested default.
                    else [p for p in ort.get_available_providers()
                         if p != "DmlExecutionProvider"]
                    or ["CPUExecutionProvider"])
@@ -384,7 +347,6 @@ class Laya:
         d = Path(model_dir)
         return ort is not None and all((d / f).exists() for f in BUNDLE_FILES)
 
-    # ------------------------------------------------------------------ core
     def system_one(self, state: Any,
                    questions: dict[str, Question]) -> SystemOneResult:
         """Answer every question about one state in a single forward pass."""
