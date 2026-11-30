@@ -49,8 +49,8 @@
 
 | Corpus | Files | Scored flows | Macro F1 | DDoS F1 | Benign FPR |
 |---|---:|---:|---:|---:|---:|
-| CIC-IDS2017 | 8 | 2,828,741 | **0.948767** | **0.989026** | 5,523 / 2,273,108 = **0.00242971** |
-| CIC-DDoS2019 | 18 | 70,427,637 | **0.534562** | **0.996426** | 51 / 113,828 = **0.00044804** |
+| CIC‑IDS2017 | 8 | 2,828,741 | **0.948767** | **0.989026** | 5,523 / 2,273,108 = **0.00242971** |
+| CIC‑DDoS2019 | 18 | 70,427,637 | **0.534562** | **0.996426** | 51 / 113,828 = **0.00044804** |
 
 The gate is DDoS F1 ≥ 0.95 and benign FPR ≤ 0.02. Both pass on both corpora. The macro figure on CIC-DDoS2019 is low because slow-rate DoS is a different shape from UDPLag, not because the volume rule is weak.
 
@@ -58,8 +58,8 @@ The gate is DDoS F1 ≥ 0.95 and benign FPR ≤ 0.02. Both pass on both corpora.
 
 | Corpus | DDoS incidents | Slow-DoS incidents | Scan incidents |
 |---|---:|---:|---:|
-| CIC-IDS2017 | 41 / 51 | 33 / 46 | 15 / 222 |
-| CIC-DDoS2019 | 1,175 / 9,927 | 0 / 448 | not evaluated |
+| CIC‑IDS2017 | 41 / 51 | 33 / 46 | 15 / 222 |
+| CIC‑DDoS2019 | 1,175 / 9,927 | 0 / 448 | not evaluated |
 
 A rule-layer pass is not a cross-corpus victory. The counts above are published together so a reader cannot quote volume recall while hiding incident recall.
 
@@ -67,7 +67,7 @@ A rule-layer pass is not a cross-corpus victory. The counts above are published 
 
 | Channel | State | Operating evidence | What it means |
 |---|---|---|---|
-| **Flow-context ensemble** (`ml.flowctx`) | 🟡 gated | CIC-IDS2017 in-sample prefix macro F1 **0.413036**; CIC-DDoS2019 out-of-corpus prefix macro F1 **0.005954**, with zero recall on DDoS and slow-DoS. Its pinned training artifact records pooled macro **0.9996**, but LOSO threshold transfer misses both held-out DDoS days. | Useful only inside its training distribution; it fails closed elsewhere. The pooled number is not a transfer result. |
+| **Flow-context ensemble** (`ml.flowctx`) | 🟡 gated | CIC‑IDS2017 in-sample prefix macro F1 **0.413036**; CIC‑DDoS2019 out-of-corpus prefix macro F1 **0.005954**, with zero recall on DDoS and slow-DoS. Its pinned training artifact records pooled macro **0.9996**, but LOSO threshold transfer misses both held-out DDoS days. | Useful only inside its training distribution; it fails closed elsewhere. The pooled number is not a transfer result. |
 | **Beacon** (`ml.beacon`) | 🟡 gated | P **0.3069**, R **0.2131**, F1 **0.2515**, ROC-AUC **0.8121**, macro ROC-AUC **0.9184**. | Ranking is stronger than the paging threshold; precision is the constraint. |
 | **DGA / DNS tunnel** (`ml.dga`) | 🟡 gated | P **0.9708**, R **0.5955**, F1 **0.7382**, known-corpus P **0.9941**, ROC-AUC **0.9332**, umbrella FPR **0.01864**. | Recall and the 1.86% umbrella FPR are why this channel stays gated. |
 | **TLS / JA3** (`ml.tls`) | 🟡 watchlist-only | Synthetic plant F1 **1.0**; novelty-only F1 **0.0**; `novelty_available: false`; 97-hash watchlist. | No real TLS corpus, no usable novelty baseline. The channel says so. |
@@ -148,22 +148,22 @@ Open means the capability may exist in part, but the proof does not. These are n
 
 | ID | Gap | State | Why it matters | Next observable |
 |---|---|---|---|---|
-| **P0-1** | Rootless diode proof | 🟠 | A monitor-only host cannot demonstrate the egress constraint under evaluation conditions. | A clean container `--network=none` self-test and a Windows elevated apply/rollback proof, with preserved output. |
-| **P0-2** | Live-interface rehearsal | 🟠 | Replay proves the pipeline, not the capture boundary. | A recorded veth-pair or mirror-interface run that reaches alert with capture command and timing. |
-| **P0-3** | Wall browser auth | 🟠 | The API and WebSocket accept a bearer header; the shipped browser does not complete a token flow. | Login/session obtains a token; missing and expired tokens fail closed on API and WS. |
-| **P0-4** | Cold-start dual-UI convergence | 🟠 | The first demo on a host with no existing live store still needs a documented chained-session caveat. | One cold-start run drives both UIs from one store with no manual repair. |
+| **P0‑1** | Rootless diode proof | 🟠 | A monitor-only host cannot demonstrate the egress constraint under evaluation conditions. | A clean container `--network=none` self-test and a Windows elevated apply/rollback proof, with preserved output. |
+| **P0‑2** | Live-interface rehearsal | 🟠 | Replay proves the pipeline, not the capture boundary. | A recorded veth-pair or mirror-interface run that reaches alert with capture command and timing. |
+| **P0‑3** | Wall browser auth | 🟠 | The API and WebSocket accept a bearer header; the shipped browser does not complete a token flow. | Login/session obtains a token; missing and expired tokens fail closed on API and WS. |
+| **P0‑4** | Cold-start dual-UI convergence | 🟠 | The first demo on a host with no existing live store still needs a documented chained-session caveat. | One cold-start run drives both UIs from one store with no manual repair. |
 
 ### P1 — detection limitations
 
 | ID | Gap | State | Why it matters |
 |---|---|---|---|
-| **P1-1** | Cross-corpus ML collapse | 🟡 | Flow-context features encode corpus-specific aggregates; out-of-corpus recall is zero. |
-| **P1-2** | Incident recall | 🟡 | Flow-level recall hides missed scoped incidents; the numbers are published but not yet improved. |
-| **P1-3** | Beacon operating point | 🟡 | Macro ROC-AUC 0.9184 ranks well; threshold precision 0.3069 is too low for unfiltered paging. |
-| **P1-4** | DGA recall and umbrella FPR | 🟡 | Recall 0.5955 and umbrella FPR 0.01864 are acceptable only behind a gate; the gate must be documented per deployment. |
-| **P1-5** | TLS novelty | 🟡 | The synthetic baseline has zero fit spread; novelty-only F1 is 0.0, so the layer disables itself. |
-| **P1-6** | Slow-DoS transfer | 🟡 | UDPLag is a low-rate flood without the held-connection shape; CIC-DDoS2019 recall is 0/448. |
-| **P1-7** | Windows enforcement | 🟡 | Monitor-only operation is accurate, but it narrows the supported platform scope. |
+| **P1‑1** | Cross-corpus ML collapse | 🟡 | Flow-context features encode corpus-specific aggregates; out-of-corpus recall is zero. |
+| **P1‑2** | Incident recall | 🟡 | Flow-level recall hides missed scoped incidents; the numbers are published but not yet improved. |
+| **P1‑3** | Beacon operating point | 🟡 | Macro ROC-AUC 0.9184 ranks well; threshold precision 0.3069 is too low for unfiltered paging. |
+| **P1‑4** | DGA recall and umbrella FPR | 🟡 | Recall 0.5955 and umbrella FPR 0.01864 are acceptable only behind a gate; the gate must be documented per deployment. |
+| **P1‑5** | TLS novelty | 🟡 | The synthetic baseline has zero fit spread; novelty-only F1 is 0.0, so the layer disables itself. |
+| **P1‑6** | Slow-DoS transfer | 🟡 | UDPLag is a low-rate flood without the held-connection shape; CIC‑DDoS2019 recall is 0/448. |
+| **P1‑7** | Windows enforcement | 🟡 | Monitor-only operation is accurate, but it narrows the supported platform scope. |
 
 ### P2 — product depth
 
@@ -213,51 +213,51 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 
 | ID | Update | Why now | Done when |
 |---|---|---|---|
-| **FU-01** | Live capture service with supervised restart, queue depth, drop counters, and capture-clock preservation. | P0-2 | A long-running service ingests a live interface, exposes queue/drop metrics, and restarts without losing the session contract. |
-| **FU-02** | Diode proof harness for rootless containers and Windows elevated apply/rollback. | P0-1 | One command produces a preserved proof bundle on a clean host, including the monitor-only verdict when privileges are absent. |
-| **FU-03** | Browser session auth for the wall; short-lived tokens, expiry, and WebSocket handshake coverage. | P0-3 | API and WebSocket reject missing/expired credentials; the shipped browser logs in and renews. |
-| **FU-04** | `doctor` command with machine-readable preflight for Python, models, corpora, ports, privileges, disk, and clock. | Operations | `doctor --json` exits non-zero with a specific remediation for every failed prerequisite. |
-| **FU-05** | Cold-start convergence harness that also emits the published evidence counts. | P0-4 | A clean host drives both UIs from one store without manual repair, and CI regenerates the count block from artifacts. |
+| **FU‑01** | Live capture service with supervised restart, queue depth, drop counters, and capture-clock preservation. | P0‑2 | A long-running service ingests a live interface, exposes queue/drop metrics, and restarts without losing the session contract. |
+| **FU‑02** | Diode proof harness for rootless containers and Windows elevated apply/rollback. | P0‑1 | One command produces a preserved proof bundle on a clean host, including the monitor-only verdict when privileges are absent. |
+| **FU‑03** | Browser session auth for the wall; short-lived tokens, expiry, and WebSocket handshake coverage. | P0‑3 | API and WebSocket reject missing/expired credentials; the shipped browser logs in and renews. |
+| **FU‑04** | `doctor` command with machine-readable preflight for Python, models, corpora, ports, privileges, disk, and clock. | Operations | `doctor --json` exits non-zero with a specific remediation for every failed prerequisite. |
+| **FU‑05** | Cold-start convergence harness that also emits the published evidence counts. | P0‑4 | A clean host drives both UIs from one store without manual repair, and CI regenerates the count block from artifacts. |
 
 ### Next — make the operating points trustworthy
 
 | ID | Update | Why next | Done when |
 |---|---|---|---|
-| **FU-06** | Alert-store migrations, scheduled maintenance, live-row retention, and time partitioning. | Long-running stores need bounded queries and safe upgrades. | Schema migrates forward; maintenance is scheduled; retention never breaks the chain; recent/stats queries stay bounded. |
-| **FU-07** | Model registry with signed manifests, dataset hashes, metrics, and promotion approval. | A model must not load on vibes. | Load refuses a manifest whose hash, metrics, or approval does not match. |
-| **FU-08** | Deployment-specific calibration compiler from a baseline capture. | Thresholds should follow the deployment, not the lab. | A baseline produces a policy with a documented precision target and an audit record. |
-| **FU-09** | Drift-triggered review workflow. | A PSI alarm must open a review, not silently retrain. | An alarm creates a review artifact and blocks promotion until disposition. |
-| **FU-10** | Incident-level recall metrics and a dashboard tile beside flow recall. | The current gap is visible; it should be impossible to miss. | Every corpus report publishes both recalls and the UI shows both. |
-| **FU-11** | Beacon alerting policy with holdout precision/recall targets. | Ranking already works; paging does not. | A stated precision is reached at a stated recall on held-out data. |
-| **FU-12** | DGA gated deployment profile with per-gate FPR. | The 0.01864 umbrella FPR and 0.5955 recall need a scoped gate. | The alert reason names the gate and the measured FPR. |
+| **FU‑06** | Alert-store migrations, scheduled maintenance, live-row retention, and time partitioning. | Long-running stores need bounded queries and safe upgrades. | Schema migrates forward; maintenance is scheduled; retention never breaks the chain; recent/stats queries stay bounded. |
+| **FU‑07** | Model registry with signed manifests, dataset hashes, metrics, and promotion approval. | A model must not load on vibes. | Load refuses a manifest whose hash, metrics, or approval does not match. |
+| **FU‑08** | Deployment-specific calibration compiler from a baseline capture. | Thresholds should follow the deployment, not the lab. | A baseline produces a policy with a documented precision target and an audit record. |
+| **FU‑09** | Drift-triggered review workflow. | A PSI alarm must open a review, not silently retrain. | An alarm creates a review artifact and blocks promotion until disposition. |
+| **FU‑10** | Incident-level recall metrics and a dashboard tile beside flow recall. | The current gap is visible; it should be impossible to miss. | Every corpus report publishes both recalls and the UI shows both. |
+| **FU‑11** | Beacon alerting policy with holdout precision/recall targets. | Ranking already works; paging does not. | A stated precision is reached at a stated recall on held-out data. |
+| **FU‑12** | DGA gated deployment profile with per-gate FPR. | The 0.01864 umbrella FPR and 0.5955 recall need a scoped gate. | The alert reason names the gate and the measured FPR. |
 
 ### Later — detection depth
 
 | ID | Update | Why it matters | Done when |
 |---|---|---|---|
-| **FU-13** | Real TLS metadata corpus and a non-degenerate novelty score. | The current baseline cannot support novelty claims. | Fit spread is non-zero; F1 and FPR are measured on real captures. |
-| **FU-14** | Slow-flood model for UDPLag-shaped traffic. | CIC-DDoS2019 slow-DoS recall is 0/448. | The new model's recall is published on the same corpus. |
-| **FU-15** | Cross-window and cross-host correlation graph. | Incidents are not isolated windows. | Correlated incidents are scored as incidents at a fixed alert budget. |
-| **FU-16** | Detection-as-code DSL with simulation and diff. | Rule changes need a replayable review surface. | A rule change replays against a corpus before activation. |
-| **FU-17** | Analyst feedback and active-learning loop. | Dispositions are evidence, not clicks. | Feedback is stored, exported, and used in a reviewed retrain. |
-| **FU-18** | Case management with assignment, notes, and immutable history. | Alerts become investigations. | An alert can be assigned, annotated, and closed with an audit trail. |
+| **FU‑13** | Real TLS metadata corpus and a non-degenerate novelty score. | The current baseline cannot support novelty claims. | Fit spread is non-zero; F1 and FPR are measured on real captures. |
+| **FU‑14** | Slow-flood model for UDPLag-shaped traffic. | CIC‑DDoS2019 slow-DoS recall is 0/448. | The new model's recall is published on the same corpus. |
+| **FU‑15** | Cross-window and cross-host correlation graph. | Incidents are not isolated windows. | Correlated incidents are scored as incidents at a fixed alert budget. |
+| **FU‑16** | Detection-as-code DSL with simulation and diff. | Rule changes need a replayable review surface. | A rule change replays against a corpus before activation. |
+| **FU‑17** | Analyst feedback and active-learning loop. | Dispositions are evidence, not clicks. | Feedback is stored, exported, and used in a reviewed retrain. |
+| **FU‑18** | Case management with assignment, notes, and immutable history. | Alerts become investigations. | An alert can be assigned, annotated, and closed with an audit trail. |
 
 ### Later — platform and assurance
 
 | ID | Update | Why it matters | Done when |
 |---|---|---|---|
-| **FU-19** | RBAC/SSO and tenant isolation. | A shared token is not an authorization model. | Roles gate read/write/export; isolation tests pass. |
-| **FU-20** | OpenTelemetry metrics/traces and SLO panels. | Operators need to see saturation before the queue does. | Ingest, queue, detect, store, and export spans are visible with SLOs. |
-| **FU-21** | Trusted RFC 3161 timestamp over the evidence chain. | A request can be built and checked, but no TSA submission or trusted token is shipped. | A trusted timestamp verifies offline and travels with the pack. |
-| **FU-22** | Evidence encryption at rest and key rotation. | Stored incident data deserves at-rest protection. | Stores are encrypted; rotation is documented and tested. |
-| **FU-23** | Query API with cursor pagination and export filters. | The UI should not be the only query surface. | Large stores are queried without loading the full table. |
-| **FU-24** | 72-hour soak, fault injection, and recovery drill. | Throughput is not endurance. | A published run survives queue saturation, disk pressure, and restart. |
-| **FU-25** | Packaged deployment: container image, Helm chart, and signed offline bundle. | A demo should not depend on one workstation, and the systemd unit is only one host profile. | A clean host installs from the bundle and passes smoke checks. |
-| **FU-26** | Read-only remote review over one-way replication. | Reviewers should not need a return path into the protected side. | An external reviewer receives and verifies evidence without return traffic. |
-| **FU-27** | Red-team corpus and adversarial evasion harness. | Detection needs an adversary, not only a benchmark. | Evasions are scored and regressions block promotion. |
-| **FU-28** | Synthetic labelled traffic generator for every rule and channel. | Reproducibility needs controllable scenarios. | Scenarios cover each rule and ML channel with stable labels. |
-| **FU-29** | Windows enforcement backend, or a permanent monitor-only product tier. | The supported boundary must be explicit in the product. | The installer states and tests the boundary. |
-| **FU-30** | Reproducible hardware-profile benchmark runner. | A number without a host is not reproducible. | Results name CPU, RAM, OS, commit, and run hash. |
+| **FU‑19** | RBAC/SSO and tenant isolation. | A shared token is not an authorization model. | Roles gate read/write/export; isolation tests pass. |
+| **FU‑20** | OpenTelemetry metrics/traces and SLO panels. | Operators need to see saturation before the queue does. | Ingest, queue, detect, store, and export spans are visible with SLOs. |
+| **FU‑21** | Trusted RFC 3161 timestamp over the evidence chain. | A request can be built and checked, but no TSA submission or trusted token is shipped. | A trusted timestamp verifies offline and travels with the pack. |
+| **FU‑22** | Evidence encryption at rest and key rotation. | Stored incident data deserves at-rest protection. | Stores are encrypted; rotation is documented and tested. |
+| **FU‑23** | Query API with cursor pagination and export filters. | The UI should not be the only query surface. | Large stores are queried without loading the full table. |
+| **FU‑24** | 72-hour soak, fault injection, and recovery drill. | Throughput is not endurance. | A published run survives queue saturation, disk pressure, and restart. |
+| **FU‑25** | Packaged deployment: container image, Helm chart, and signed offline bundle. | A demo should not depend on one workstation, and the systemd unit is only one host profile. | A clean host installs from the bundle and passes smoke checks. |
+| **FU‑26** | Read-only remote review over one-way replication. | Reviewers should not need a return path into the protected side. | An external reviewer receives and verifies evidence without return traffic. |
+| **FU‑27** | Red-team corpus and adversarial evasion harness. | Detection needs an adversary, not only a benchmark. | Evasions are scored and regressions block promotion. |
+| **FU‑28** | Synthetic labelled traffic generator for every rule and channel. | Reproducibility needs controllable scenarios. | Scenarios cover each rule and ML channel with stable labels. |
+| **FU‑29** | Windows enforcement backend, or a permanent monitor-only product tier. | The supported boundary must be explicit in the product. | The installer states and tests the boundary. |
+| **FU‑30** | Reproducible hardware-profile benchmark runner. | A number without a host is not reproducible. | Results name CPU, RAM, OS, commit, and run hash. |
 
 ---
 
@@ -268,7 +268,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 | Out-of-corpus ML collapse is read as general capability. | Medium | High | Channel-scoped labels; zero-recall transfer result kept adjacent to every ML number. |
 | A demo host lacks models or corpora. | Medium | High | Doctor command; pinned restore; explicit fallback; no silent download. |
 | Wall token gap is discovered during judging. | Medium | High | Browser auth is a Now item, not a Later item. |
-| Test-count drift returns. | Medium | Medium | Claim-guard reconciliation now; generated counts and CI regeneration land with FU-05. |
+| Test-count drift returns. | Medium | Medium | Claim-guard reconciliation now; generated counts and CI regeneration land with FU‑05. |
 | Diode proof needs privileges the host lacks. | High | High | Rootless harness plus a visible monitor-only verdict. |
 | A passing benchmark can obscure incident recall. | Medium | High | Publish flow and incident recall together. |
 | Evidence chain is mistaken for external notarization. | Low | Medium | Label it a local hash chain; request verification is not a trusted timestamp. |

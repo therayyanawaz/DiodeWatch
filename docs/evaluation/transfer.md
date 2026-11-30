@@ -6,11 +6,11 @@
 
 | Corpus | Rows | Source | Identity columns | Evaluable rules? |
 |---|---|---|---|---|
-| CIC-DDoS2019 (Syn day) | 1,582,681 | cicresearch.ca mirror | Full (Flow ID, IPs, ports, timestamp) | YES |
-| CIC-IDS2018 Wed 21-02 (HOIC) | 1,048,575 | official UNB S3 (mirror verified byte-identical) | None (known CIC export quirk) | NO, reported, never faked |
-| CIC-IDS2018 Fri 02-03 (Bot) | 1,048,575 | same | None | NO |
-| CIC-IDS2018 Wed 14-02 (FTP/SSH brute force) | 1,048,575 | same | None | NO |
-| CIC-IDS2018 Thu 01-03 (Infilteration) | 331,125 | same | None | NO |
+| CIC‑DDoS2019 (Syn day) | 1,582,681 | cicresearch.ca mirror | Full (Flow ID, IPs, ports, timestamp) | YES |
+| CIC‑IDS2018 Wed 21-02 (HOIC) | 1,048,575 | official UNB S3 (mirror verified byte-identical) | None (known CIC export quirk) | NO, reported, never faked |
+| CIC‑IDS2018 Fri 02-03 (Bot) | 1,048,575 | same | None | NO |
+| CIC‑IDS2018 Wed 14-02 (FTP/SSH brute force) | 1,048,575 | same | None | NO |
+| CIC‑IDS2018 Thu 01-03 (Infilteration) | 331,125 | same | None | NO |
 
 Notes: mirror files are capped at 1,048,575 rows/day (export limitation, disclosed). IDS2018 `Bot`/`Infilteration` are binary-axis labels with no flow-window class mapping, the harness reports them `unmapped` rather than forcing them into a class. 25 repeated-header remnant rows in the Thursday file are dropped by an explicit guard.
 
@@ -20,7 +20,7 @@ Archived at `results/archive/transfer_zeroshot_2017models/`.
 
 | Corpus | Rule ddos F1 | Rule benign FPR | ML recall (attack) | ML benign FPR | Verdict |
 |---|---|---|---|---|---|
-| CIC-DDoS2019 Syn | **1.0** | **0/392 = 0.0** | 0.0 | 0.0 | **GATES PASS** |
+| CIC‑DDoS2019 Syn | **1.0** | **0/392 = 0.0** | 0.0 | 0.0 | **GATES PASS** |
 | IDS2018 HOIC | n/a (no identity) | n/a | 0.0 | 0/360,833 = 0.0 | fail-closed |
 | IDS2018 Bot | n/a | n/a | 0.0 | 0/762,384 = 0.0 | fail-closed |
 | IDS2018 BruteForce | n/a | n/a | 0.0 | 0/667,626 = 0.0 | fail-closed |
@@ -49,11 +49,11 @@ python -m scripts.benchmarks.bench_corpora --jobs 4 --model-dir <models>
 
 | Corpus | Files | Flows scored | Rules, macro F1 | ML, macro F1 |
 |---|---|---|---|---|
-| CIC-IDS2017 | 8/8 | 2,830,743 | 0.862 | 0.413 |
-| CIC-DDoS2019 | 18/18 | 70,427,637 | 0.534 | 0.006 |
-| CSE-CIC-IDS2018 | 10/10 | 16,233,002 | not evaluable, no identity | 0.192 |
-| UNSW-NB15 | 1/1 | 175,341 | not evaluable, no identity | 0.278 |
-| CTU-13 | 13/13 | 19,976,700 | not evaluable, NetFlow | not evaluable, NetFlow |
+| CIC‑IDS2017 | 8/8 | 2,830,743 | 0.862 | 0.413 |
+| CIC‑DDoS2019 | 18/18 | 70,427,637 | 0.534 | 0.006 |
+| CSE‑CIC‑IDS2018 | 10/10 | 16,233,002 | not evaluable, no identity | 0.192 |
+| UNSW‑NB15 | 1/1 | 175,341 | not evaluable, no identity | 0.278 |
+| CTU‑13 | 13/13 | 19,976,700 | not evaluable, NetFlow | not evaluable, NetFlow |
 
 **Which artifact produced the ML cells.** The run loaded `flowctx_lgbm.joblib`, 2,326,265 bytes, sha256 `01c72bbe06ed...`, whose own metadata records 2,264,599 training rows and the 2026-11-27 rebuild. That is the CIC-IDS2017 model, pinned in `docs/evaluation/models/`. CIC-IDS2017 is therefore in-sample for the ML channel, while CIC-DDoS2019, CSE-CIC-IDS2018 and UNSW-NB15 are genuinely unseen by it. The run records the byte count and SHA256 of every artifact it loads, so a cell can always be traced to the bytes that produced it. The retrained phase records were withdrawn because their bytes were never preserved; no number above depends on them.
 
@@ -72,8 +72,8 @@ Two scopes, because they answer different questions. The zero-shot phase rows we
 
 | Gate | Five-file zero-shot phase (archived) | Full-corpus pass (current) |
 |---|---|---|
-| rule DDoS F1 >= 0.95 | PASS, 1.0 on CIC-DDoS2019 | PASS both: 0.996426 on CIC-DDoS2019, 0.989026 on CIC-IDS2017 |
-| benign FPR <= 0.02 | n/a, archived denominators were withdrawn by the label correction | PASS both: 0.00044804 on CIC-DDoS2019 (113,828 benign), 0.00242971 on CIC-IDS2017 (2,273,108 benign) |
+| rule DDoS F1 >= 0.95 | PASS, 1.0 on CIC‑DDoS2019 | PASS both: 0.996426 on CIC‑DDoS2019, 0.989026 on CIC‑IDS2017 |
+| benign FPR <= 0.02 | n/a, archived denominators were withdrawn by the label correction | PASS both: 0.00044804 on CIC‑DDoS2019 (113,828 benign), 0.00242971 on CIC‑IDS2017 (2,273,108 benign) |
 
 The phase rows are kept as history and their FPR denominators are not current;
 the correction above explains why. The full pass scores every flow of every

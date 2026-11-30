@@ -109,11 +109,11 @@ ML channels are additive, not authoritative. Each has a precision gate, a calibr
 | Claim | Measured result | Scope |
 |---|---|---|
 | **Sustained throughput** | 10,000 flows/s with **4.2×** headroom | 4 cores, 8 GB, recorded host; evaluation headroom excludes queueing and frame construction |
-| **Rule DDoS F1** | **0.989026** on CIC-IDS2017 · **0.996426** on CIC-DDoS2019 | Rule layer, full-register scoring; gates at 0.95 |
+| **Rule DDoS F1** | **0.989026** on CIC‑IDS2017 · **0.996426** on CIC‑DDoS2019 | Rule layer, full-register scoring; gates at 0.95 |
 | **Benign-flow FPR** | **0.00242971** (5,523 / 2,273,108) · **0.00044804** (51 / 113,828) | Rule layer, named denominators; gates at 0.02 |
 | **Ingest-to-alert p95** | **11.81 s** at 5,000 flows/s · **12.68 s** at 10,000 flows/s | Includes 10 s window fill, queue wait, and frame assembly |
-| **Validated scale** | **5** corpora · **50** files · **109,643,423** flows | CIC-IDS2017, CIC-DDoS2019, CIC-IDS2018, UNSW-NB15, CTU-13 |
-| **Cross-corpus ML** | **0.005954** macro F1 on CIC-DDoS2019; zero recall on untrained DDoS and slow-DoS | `ml.flowctx`, out-of-corpus prefix; the transfer failure is reported explicitly |
+| **Validated scale** | **5** corpora · **50** files · **109,643,423** flows | CIC‑IDS2017, CIC‑DDoS2019, CIC‑IDS2018, UNSW‑NB15, CTU‑13 |
+| **Cross-corpus ML** | **0.005954** macro F1 on CIC‑DDoS2019; zero recall on untrained DDoS and slow-DoS | `ml.flowctx`, out-of-corpus prefix; the transfer failure is reported explicitly |
 
 $$\text{FPR} = \frac{\text{FP}}{\text{FP} + \text{TN}}$$
 

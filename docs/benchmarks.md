@@ -103,7 +103,7 @@ so it is flow-ingest-to-alert, not NIC-to-alert.
 |----------|----------|--------|------:|
 | window ensemble (ddos) | per-day holdout | F1 | **1.0** |
 | window ensemble (scan) | per-day holdout | F1 | **1.0** |
-| beacon (C2 periodicity) | leave-one-scenario-out, CTU-13 | ROC-AUC (macro) | **0.918** |
+| beacon (C2 periodicity) | leave-one-scenario-out, CTU‑13 | ROC-AUC (macro) | **0.918** |
 | DGA / DNS-tunnel | family-holdout CV | precision (known corpus) | **0.99** |
 | DGA / DNS-tunnel | family-holdout CV | recall (known corpus) | **0.596** |
 | DGA / DNS-tunnel | family-holdout CV | ROC-AUC | **0.933** |

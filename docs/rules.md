@@ -41,8 +41,8 @@ benchmark:
 
 | corpus | alerts | exact | benign-only | ddos P / R / F1 | benign FPR |
 |---|---|---|---|---|---|
-| CIC-IDS2017 | 96 | 89 (0.927) | 5 | 0.999 / 0.979 / 0.989 | 0.00243 |
-| CIC-DDoS2019 | 1,183 | 1,175 (0.993) | 0 | 0.995 / 0.998 / 0.996 | 0.00045 |
+| CIC‑IDS2017 | 96 | 89 (0.927) | 5 | 0.999 / 0.979 / 0.989 | 0.00243 |
+| CIC‑DDoS2019 | 1,183 | 1,175 (0.993) | 0 | 0.995 / 0.998 / 0.996 | 0.00045 |
 
 Flow-level precision is higher than alert-level precision because one alert
 paints its whole `(window, destination)` scope, and a CIC-IDS2017 benign
@@ -71,13 +71,13 @@ own.
 
 | condition | threshold | rationale (measured on the pinned corpus) |
 |---|---|---|
-| `volumetric_rate` | ≥ 50 flows/s to one dst, plus the guards below | raw threshold alone is **not clean** (see above); the guards cut CIC-IDS2017 benign FPR to 0.00243 |
+| `volumetric_rate` | ≥ 50 flows/s to one dst, plus the guards below | raw threshold alone is **not clean** (see above); the guards cut CIC‑IDS2017 benign FPR to 0.00243 |
 | `volumetric_rate` (persistence) | ≥ 250 flows/s one window; 200-250 two windows; 50-200 three windows | a one-window busy-server spike is not a flood; the baseline still applies, so this gate controls delay, not the rate floor |
-| `volumetric_rate` (byte floor) | ≥ 20 KB/s below 250 flows/s | 50-250 flows/s of 40-80 B requests is ordinary chatter; the last CIC-IDS2017 false burst in the 200-250 band carried 19.6 KB/s, while true low-rate floods carried 37-640 KB/s |
-| `volumetric_rate` (port gate) | ≤ 16 dst ports, or ≥ 500 KB/s plus 3 sources, 500 flows/s, or ≤ 1 reply/flow, or ≥ 5,000 ports at ≥ 500 flows/s | a low-bandwidth burst over hundreds of ports is a sweep; a multi-port burst is a reflection flood only when distributed, fast, or unanswered; a 1,200-port answered transfer is a sweep, while CIC-DDoS2019 single-source random-port floods still fire; 46k ports at 8k flows/s is a random-port SYN flood (the scan rule caps at 5,000) |
+| `volumetric_rate` (byte floor) | ≥ 20 KB/s below 250 flows/s | 50-250 flows/s of 40-80 B requests is ordinary chatter; the last CIC‑IDS2017 false burst in the 200-250 band carried 19.6 KB/s, while true low-rate floods carried 37-640 KB/s |
+| `volumetric_rate` (port gate) | ≤ 16 dst ports, or ≥ 500 KB/s plus 3 sources, 500 flows/s, or ≤ 1 reply/flow, or ≥ 5,000 ports at ≥ 500 flows/s | a low-bandwidth burst over hundreds of ports is a sweep; a multi-port burst is a reflection flood only when distributed, fast, or unanswered; a 1,200-port answered transfer is a sweep, while CIC‑DDoS2019 single-source random-port floods still fire; 46k ports at 8k flows/s is a random-port SYN flood (the scan rule caps at 5,000) |
 | `volumetric_rate` (baseline) | rate >= max(50, 3× online baseline) after 10 windows | tracks each destination's own normal rate; EWMA α 0.2, 60 s gap tolerance for minute-granular exports |
 | `volumetric_rate` (bandwidth branch) | ≥ 2 MB/s fwd with ≥ 3 srcs | bandwidth floods that shard across many ports |
-| `fan_in_distinct_sources` | ≥ 50 distinct srcs AND src_conc ≤ 0.3 AND the destination looks like a service (≤ 16 ports, or a high-rate random-port burst) | clean on both pinned corpora: 19 benign CIC-IDS2017 windows fan in over 102-1,025 ports and are rejected by the service shape; the old 2-concentrated-windows caveat has been removed |
+| `fan_in_distinct_sources` | ≥ 50 distinct srcs AND src_conc ≤ 0.3 AND the destination looks like a service (≤ 16 ports, or a high-rate random-port burst) | clean on both pinned corpora: 19 benign CIC‑IDS2017 windows fan in over 102-1,025 ports and are rejected by the service shape; the old 2-concentrated-windows caveat has been removed |
 | `syn_flood_half_open` | SYN share ≥ 0.8 of fwd pkts AND ≥ 50 unacked SYNs | classic fwd ≫ bwd half-open signature |
 
 The fan-in branch remains a strong separator, but it is service-gated:

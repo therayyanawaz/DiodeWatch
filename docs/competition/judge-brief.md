@@ -58,10 +58,10 @@ narrow gate margins and the small-incident misses stay in the published record.*
 
 | Time | What the panel sees |
 |---|---|
-| 0:00-0:30 | The diode constraint, enforcement-mode badge, live outbound counter, and why one-way networks exist; zero is shown only when enforcement is active |
-| 0:30-2:00 | Live replay of six scenarios (volumetric DDoS → C2 beacon → DNS tunnel/DGA → bulk exfil + scan → slow-rate DoS → ratio exfil); alerts fire in real time |
-| 2:00-3:00 | Evidence drill-down, which feature crossed which threshold, ATT&CK tag, one-click STIX / OCSF 1.10 export / incident report |
-| 3:00-4:00 | Metrics tab (throughput, F1, FPR, alert precision, incident recall, latency) + Diode Proof panel; enforced hosts show zero egress, monitor-only hosts say so |
+| 0:00‑0:30 | The diode constraint, enforcement-mode badge, live outbound counter, and why one-way networks exist; zero is shown only when enforcement is active |
+| 0:30‑2:00 | Live replay of six scenarios (volumetric DDoS → C2 beacon → DNS tunnel/DGA → bulk exfil + scan → slow-rate DoS → ratio exfil); alerts fire in real time |
+| 2:00‑3:00 | Evidence drill-down, which feature crossed which threshold, ATT&CK tag, one-click STIX / OCSF 1.10 export / incident report |
+| 3:00‑4:00 | Metrics tab (throughput, F1, FPR, alert precision, incident recall, latency) + Diode Proof panel; enforced hosts show zero egress, monitor-only hosts say so |
 
 ---
 

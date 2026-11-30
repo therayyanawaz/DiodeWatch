@@ -27,8 +27,8 @@ The policy is per channel, and a channel may pin its own threshold:
 
 | Channel | Method | Reference | Null maximum PSI | Alarm threshold | Shift read |
 |---|---|---|---:|---:|---|
-| `ml.flowctx` | PSI | 160,000 CIC-IDS2017 rows, 20,000 per training day, protocol-A 80% split | 2.808149 | **3.0** | injected Wednesday shift: **13.221836** on `fwd_pkts` |
-| `ml.beacon` | PSI | 50,000 candidate pairs from CTU-13 scenarios 42/43/51/53 | 0.535586 | **1.0** | scenario 52 holdout: **1.117500** on `dt_scores` |
+| `ml.flowctx` | PSI | 160,000 CIC‑IDS2017 rows, 20,000 per training day, protocol-A 80% split | 2.808149 | **3.0** | injected Wednesday shift: **13.221836** on `fwd_pkts` |
+| `ml.beacon` | PSI | 50,000 candidate pairs from CTU‑13 scenarios 42/43/51/53 | 0.535586 | **1.0** | scenario 52 holdout: **1.117500** on `dt_scores` |
 | `ml.dga` | PSI | 50,000 rows from family fold 0 plus synthetic tunnels | 0.000423 | **0.5** | family fold 1: **1.885670** on `sld_len`; Umbrella: **1.257144** on `entropy` |
 | `ml.tls` | identity | watchlist lookup, no learned distribution | not applicable | none | never gates |
 
