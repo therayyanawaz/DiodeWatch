@@ -4,7 +4,7 @@
 
 **The evidence ledger for a one-way visibility system.**
 
-<sub>Snapshot 2026-11-29 · v1.0.0 · branch <code>docs/status-page</code> · maintainer <a href="https://github.com/therayyanawaz">Md Rayyan Nawaz</a></sub>
+<sub>Snapshot 2026-11-29 · v1.0.0 · branch <code>main</code> · maintainer <a href="https://github.com/therayyanawaz">Md Rayyan Nawaz</a></sub>
 
 [README](../README.md) · [Evaluation](evaluation/README.md) · [Benchmarks](benchmarks.md) · [Threat model](threat-model.md) · [Diode guard](diode.md)
 
