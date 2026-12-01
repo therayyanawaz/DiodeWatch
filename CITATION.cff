@@ -9,8 +9,8 @@ abstract: >
   path, never decrypts, and reports an observation only where the host actually
   made one.
 type: software
-version: "1.0.0"
-date-released: "2026-11-20"
+version: "1.1.0"
+date-released: "2026-12-01"
 license: LicenseRef-Proprietary
 repository-code: "https://github.com/therayyanawaz/DiodeWatch"
 keywords:

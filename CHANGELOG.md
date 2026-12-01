@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.0] (2026-12-01)
+
+Second release. It adds dashboard login, wall request limits, a TLS and systemd
+deployment bundle, OCSF 1.10 findings, calibrated confidence, and full-corpus
+alert scoring.
+
 ### Changed
 - One cross-platform launcher, [`run.py`](run.py), replaces the six
   `run_demo`/`run_web`/`run_rehearsal` batch and shell entry points.

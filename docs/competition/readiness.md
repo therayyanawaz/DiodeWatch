@@ -11,7 +11,7 @@ At that check, version 1.0.0 was tagged and released, the repository was public,
 
 ## Summary
 
-Version 1.0.0 is tagged and released. The repository is public, and the post-release fixes are in. All five detection layers are built and protected by tests. The code follows the one-way, read-only, no-decryption rule. Claims that used to be too strong (SHAP attribution, the "fusion layer", the latency wording, and the Isolation-Forest scope) now say only what the code does. An automatic checker ([`scripts/checks/check_claims.py`](../../scripts/checks/check_claims.py)) keeps them honest.
+Version 1.1.0 is tagged and released. The repository is public. All five detection layers are built and protected by tests. The code follows the one-way, read-only, no-decryption rule. Claims that used to be too strong (SHAP attribution, the "fusion layer", the latency wording, and the Isolation-Forest scope) now say only what the code does. An automatic checker ([`scripts/checks/check_claims.py`](../../scripts/checks/check_claims.py)) keeps them honest.
 
 What is left is mostly proof, plus one detection gap. We still need a rootless diode path, a rehearsal on a real network interface, and work on scan and slow-DoS recall. The judge-facing pages also have to keep both the narrow pass and the alert-level gap visible.
 

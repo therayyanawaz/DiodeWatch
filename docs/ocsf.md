@@ -74,7 +74,7 @@ probability of intrusion. The OCSF labels do not add calibration.
 
 * `uid` and `name` are the detector id, or `diodewatch.unknown` when absent;
 * `type_id` is **4** (Learning) for an id beginning `ml`, otherwise **1** (Rule);
-* `version` is the product version, pinned at `1.0.0` to match [`pyproject.toml`](../pyproject.toml).
+* `version` is the product version, pinned at `1.1.0` to match [`pyproject.toml`](../pyproject.toml).
 
 The ATT&CK fields come from the alert's existing tactic and technique, never
 from a lookup that could add a mapping the detector did not record. A dotted

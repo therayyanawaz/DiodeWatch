@@ -39,7 +39,7 @@ def test_health_is_computed_and_names_a_degraded_store(tmp_path, monkeypatch):
     assert healthy["ok"] is True
     assert healthy["checks"]["store"]["ok"] is True
     assert isinstance(healthy["checks"]["store"]["alerts"], int)
-    assert healthy["version"] == "1.0.0"
+    assert healthy["version"] == "1.1.0"
     assert healthy["uptime_s"] >= 0
 
     deep = client.get("/api/health", params={"deep": "true"}).json()

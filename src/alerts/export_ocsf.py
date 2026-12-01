@@ -33,7 +33,7 @@ DETECTION_FINDING_CREATE_NAME = "Detection Finding: Create"
 
 PRODUCT_NAME = "DiodeWatch"
 # Kept in step with pyproject.toml. The value describes the producer, not OCSF.
-PRODUCT_VERSION = "1.0.0"
+PRODUCT_VERSION = "1.1.0"
 PRODUCT_UID = "diodewatch"
 
 _NS = uuid.NAMESPACE_URL

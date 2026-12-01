@@ -4,7 +4,7 @@
 
 **What works, what does not, and how we checked.**
 
-<sub>Last checked 2026-11-29 · version 1.0.0 · branch <code>main</code> · maintained by <a href="https://github.com/therayyanawaz">Md Rayyan Nawaz</a></sub>
+<sub>Last checked 2026-12-01 · version 1.1.0 · branch <code>main</code> · maintained by <a href="https://github.com/therayyanawaz">Md Rayyan Nawaz</a></sub>
 
 [README](../README.md) · [Evaluation](evaluation/README.md) · [Benchmarks](benchmarks.md) · [Threat model](threat-model.md) · [Diode guard](diode.md)
 
