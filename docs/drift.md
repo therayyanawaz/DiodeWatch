@@ -1,10 +1,6 @@
 # Drift alarms that make a channel abstain
 
-This page describes the drift policy shipped in `src/alerts/drift.py`, the
-artifact at [`evaluation/models/drift.json`](evaluation/models/drift.json), and
-the measured evidence behind its thresholds. The short version: a channel whose
-input distribution leaves its pinned reference abstains. It does not merely
-publish a PSI number beside an alert it still emits.
+The drift policy lives in [`src/alerts/drift.py`](../src/alerts/drift.py). The saved settings are in [`evaluation/models/drift.json`](evaluation/models/drift.json), and the measurements behind the thresholds follow below. If a channel's input stops looking like its saved reference, the channel stops raising alerts. It does not print a drift score and keep going.
 
 ## What is pinned
 

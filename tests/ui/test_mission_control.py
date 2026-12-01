@@ -253,7 +253,8 @@ def test_pinned_models_replay_end_to_end(tmp_path, monkeypatch):
         pytest.skip("models/ is git-ignored, nothing pinned to restore")
     from fastapi.testclient import TestClient
     monkeypatch.delenv("DIODE_STATUS_FILE", raising=False)
-    # Own chain, not data/alerts/live_session.db: a store primes its dedup ids from the db it opens, so re-replaying a scenario already in that chain suppresses its own alert, correct for the wall, fatal for a test.
+    # Own chain, not data/alerts/live_session.db: the test must not archive or
+    # race the wall's real session when it starts a replay.
     monkeypatch.setenv("DIODE_LIVE_DB", str(tmp_path / "replay.db"))
 
     with TestClient(srv.app,
@@ -275,6 +276,43 @@ def test_pinned_models_replay_end_to_end(tmp_path, monkeypatch):
         assert (sum(v["count"] for v in snap["class_stats"].values())
                 == snap["metrics"]["alerts"])
         assert client.get(f"/api/evidence/{beacon[0]['alert_id']}").status_code == 200
+
+
+def test_second_launch_archives_the_first_session_and_fires_again(tmp_path,
+                                                               monkeypatch):
+    """A repeated demo is a new session, not four re-detections in an empty feed.
+
+    The persistent chain used to make every launch after the first collapse its
+    own alerts, leaving the wall at zero while the threat headline still read
+    CRITICAL. Starting a replay must archive the prior pair and open a clean one.
+    """
+    from fastapi.testclient import TestClient
+
+    import apps.mission_control.server as srv
+
+    db = tmp_path / "repeat.db"
+    monkeypatch.setenv("DIODE_LIVE_DB", str(db))
+    with TestClient(srv.app, base_url="http://127.0.0.1:8530") as client:
+        def replay() -> dict:
+            resp = client.post("/api/session", json={
+                "source": "demo", "window_s": 10, "tick_ms": 250})
+            assert resp.status_code == 200, resp.text
+            deadline = time.time() + 60
+            snap = client.get("/api/session").json()
+            while (snap["state"] not in ("finished", "error")
+                   and time.time() < deadline):
+                time.sleep(0.2)
+                snap = client.get("/api/session").json()
+            assert snap["state"] == "finished", snap["error"]
+            return snap
+
+        first = replay()
+        second = replay()
+
+        assert first["metrics"]["alerts"] > 0
+        assert second["metrics"]["alerts"] == first["metrics"]["alerts"]
+        assert second["metrics"]["alerts_suppressed"] == 0
+        assert list(tmp_path.glob("repeat.*.db")), "previous chain not archived"
 
 
 def test_every_asset_the_ui_references_is_served(tmp_path, monkeypatch):

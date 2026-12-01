@@ -1,9 +1,6 @@
 # Model card, `beacon_lgbm.joblib`
 
-Periodicity detector for command-and-control beaconing. It scores one
-conversation pair (a source talking to one destination port on one destination
-address), not a single flow: a beacon is a property of the repetition, and a
-lone flow carries no period.
+This model looks for the regular repetition of command-and-control beaconing. It scores one conversation pair (a source talking to one destination address and port), not a single flow. A beacon is a pattern of repeats, and one flow has no period.
 
 ## What it reads
 
@@ -50,7 +47,7 @@ recorded with the run.
 Trained on the C2-labelled conversations described in
 [`docs/datasets.md`](../datasets.md); the measured behaviour, the scenario spread
 it was measured across and the rule baseline it was compared to are in
-`docs/evaluation/runs/beacon_metrics.json`.
+[`docs/evaluation/runs/beacon_metrics.json`](../evaluation/runs/beacon_metrics.json).
 
 The limits are the ones that matter when someone reads an alert:
 
@@ -71,11 +68,11 @@ The limits are the ones that matter when someone reads an alert:
 
 | | |
 |---|---|
-| File | `docs/evaluation/models/beacon_lgbm.joblib` |
+| File | [`docs/evaluation/models/beacon_lgbm.joblib`](../evaluation/models/beacon_lgbm.joblib) |
 | Bytes | 694,654 |
 | sha256 | `6ba89cc912c1caad665b72ce2d6851800337226656ec84e284d71ec33003e99e` |
 | Restored to | `models/beacon_lgbm.joblib` |
-| Loader | `src/detectors/ml/beacon.py` |
+| Loader | [`src/detectors/ml/beacon.py`](../../src/detectors/ml/beacon.py) |
 
 If the file is absent the loader reports the channel as unavailable and the
 pipeline continues on its rule path; nothing silently scores with a fallback

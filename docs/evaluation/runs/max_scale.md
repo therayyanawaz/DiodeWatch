@@ -1,6 +1,8 @@
 # Max-scale evaluation, every pinned flow corpus
 
-Every corpus file on disk scored at its full row count, with the rule layer streamed in 250,000-flow chunks and the ML channel on the first 200,000 contiguous flows of each file. Rules never train, but the CIC-IDS2017 thresholds are calibrated on its Wednesday table, the scan and slow-DoS bounds were checked against its PortScan and slowloris days, and the random-port DDoS branch against CIC-DDoS2019 Syn; every other rule cell is out-of-sample. The ML cells name their own status: in-sample where the corpus trained the shipped artifact, out-of-sample where it never did. Artifacts: `flowctx_lgbm.joblib` 01c72bbe06ed, `tls_novelty.joblib` 1ce23b359e44, `beacon_lgbm.joblib` 6ba89cc912c1, `dga_lgbm.joblib` e73713e26a46.
+We scored every corpus file at its full row count. Rules streamed through 250,000-flow chunks; the ML channel used the first 200,000 flows in a row from each file. Rules never train, but the CIC-IDS2017 thresholds were set on its Wednesday table, the scan and slow-DoS limits were checked against its PortScan and slowloris days, and the random-port DDoS branch against CIC-DDoS2019 Syn. Every other rule result is out-of-sample. Each ML result says whether it is in-sample (the dataset trained the model) or out-of-sample (it did not). Model files: `flowctx_lgbm.joblib` 01c72bbe06ed, `tls_novelty.joblib` 1ce23b359e44, `beacon_lgbm.joblib` 6ba89cc912c1, `dga_lgbm.joblib` e73713e26a46.
+
+Source: [`max_scale.json`](max_scale.json). The tables repeat the scored cells from that file.
 
 ## cic-ids2017, 2,830,743 flows in 8 files
 - all 8 day-files (5 capture days), 85-column official schema; ML in-sample: these days trained the shipped artifact

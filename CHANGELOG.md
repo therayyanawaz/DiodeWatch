@@ -1,38 +1,36 @@
 # Changelog
 
-All notable changes to DiodeWatch are documented here.
-
 ## [Unreleased]
 
 ### Changed
-- One cross-platform launcher, `run.py`, replaces the six
+- One cross-platform launcher, [`run.py`](run.py), replaces the six
   `run_demo`/`run_web`/`run_rehearsal` batch and shell entry points.
   `python run.py web` starts the analyst dashboard,
   `python run.py web --ui wall` starts Mission Control, and
   `python run.py cli` runs the headless rehearsal. Every path checks the
   virtual environment, repairs it through setup when needed, restores the
   deterministic pack and pinned model artifacts, and then starts exactly one
-  surface. `tests/deploy/test_deploy_configs.py` guards the two web modes, the
+  surface. [`tests/deploy/test_deploy_configs.py`](tests/deploy/test_deploy_configs.py) guards the two web modes, the
   CLI mode, and the absence of the old scripts. The setup path now accepts
   `setup.bat`'s default `--setup` mode, and `setup.bat` returns the setup
   script's real exit code, so a failed bootstrap cannot look successful to the
   launcher.
 
 ### Added
-- Streamlit dashboard authentication: `apps/dashboard/auth.py` locks the
+- Streamlit dashboard authentication: [`apps/dashboard/auth.py`](apps/dashboard/auth.py) locks the
   dashboard and the standalone Diode Proof panel before either reads a store,
   capture or status file. A shared password comes from
   `DIODE_DASHBOARD_PASSWORD` (12+ characters) or
   `DIODE_DASHBOARD_PASSWORD_FILE` (UTF-8, mode 0600 on POSIX); the comparison
   is constant-time and five failures pause that browser session for 30 s.
   `DIODE_DASHBOARD_ALLOW_ANONYMOUS=1` is the explicit local-demo opt-out and
-  is refused off loopback. The repository `.streamlit/config.toml` binds
+  is refused off loopback. The repository [`.streamlit/config.toml`](.streamlit/config.toml) binds
   Streamlit to `127.0.0.1` instead of its every-interface default, the demo
   launcher opts in explicitly, and a changed password invalidates an open
   session on its next rerun. This is one shared secret, not identity: no
   usernames, RBAC or per-user audit, and remote access needs TLS in front.
-  Tests: `tests/ui/test_dashboard_auth.py`.
-- Wall request guards: `apps/mission_control/limits.py` adds a `TrustedHost`
+  Tests: [`tests/ui/test_dashboard_auth.py`](tests/ui/test_dashboard_auth.py).
+- Wall request guards: [`apps/mission_control/limits.py`](apps/mission_control/limits.py) adds a `TrustedHost`
   allowlist (default `127.0.0.1,localhost,[::1]`, bare `*` refused) and a 1 MiB
   ASGI body cap that counts the stream rather than trusting Content-Length.
   Sliding-window limits admit 600 `/api` requests and 12 unsafe requests per
@@ -41,17 +39,17 @@ All notable changes to DiodeWatch are documented here.
   oversized body 413; the security layer stays outermost so all three keep the
   hardening headers. The buckets are process-global, which is stated in the
   deployment and threat model along with the nginx Host drop-in.
-- Deployment bundle for the wall: `deploy/nginx/diodewatch.conf` terminates
+- Deployment bundle for the wall: [`deploy/nginx/diodewatch.conf`](deploy/nginx/diodewatch.conf) terminates
   TLS 1.2/1.3, redirects port 80, proxies one `127.0.0.1:8530` upstream with the
   WebSocket upgrade, and writes a query-string-free access log;
-  `deploy/systemd/diodewatch-wall.service` runs as an unprivileged user with a
+  [`deploy/systemd/diodewatch-wall.service`](deploy/systemd/diodewatch-wall.service) runs as an unprivileged user with a
   systemd sandbox, keeps the live db and logs under `/var/lib/diodewatch`, and
   pins `--workers 1`. The server now rejects any other worker count with
   argparse, because the session and WebSocket set are process-local.
-  `scripts/checks/check_deployment.py` guards the file contract, and
-  `docs/deployment.md` records install, certificate, verification, operations
+  [`scripts/checks/check_deployment.py`](scripts/checks/check_deployment.py) guards the file contract, and
+  [`docs/deployment.md`](docs/deployment.md) records install, certificate, verification, operations
   and the authentication limit.
-- OCSF 1.10.0 Detection Finding export: `src/alerts/export_ocsf.py` maps one
+- OCSF 1.10.0 Detection Finding export: [`src/alerts/export_ocsf.py`](src/alerts/export_ocsf.py) maps one
   alert to one `class_uid=2004` Create event (`type_uid=200401`) and writes a
   deterministic JSONL stream, one compact object per line. `time` is the
   detection instant (the alert timestamp, normally its window end), not the
@@ -64,8 +62,8 @@ All notable changes to DiodeWatch are documented here.
   endpoints and observable paths before writing, and refuses an invalid stream.
   Wired through the alerts CLI (`ocsf`), the `:8530` route
   `/api/export/ocsf/{alert_id}`, the Streamlit dashboard and the wall evidence
-  drawer. Mapping, version pin and limits: `docs/ocsf.md`.
-- Per-channel drift abstention: `src/alerts/drift.py` pins quantile PSI
+  drawer. Mapping, version pin and limits: [`docs/ocsf.md`](docs/ocsf.md).
+- Per-channel drift abstention: [`src/alerts/drift.py`](src/alerts/drift.py) pins quantile PSI
   references for the flow-context, beacon and DGA channels and latches a channel
   whose live frame exceeds its threshold. `LiveEvidenceStore` evaluates samples
   before the tick's alerts, so a latched channel's alerts never reach calibration;
@@ -79,21 +77,21 @@ All notable changes to DiodeWatch are documented here.
   Umbrella at 1.257144. The canned pack has 2 beacon pairs and 46 DGA domains,
   below `min_samples=500`, so it abstains from drift judgment instead of
   suppressing its alerts. Artifact, measured readings and limits:
-  `docs/drift.md` and `docs/evaluation/runs/drift.json`.
-- Per-channel calibration and conformal abstention: `src/alerts/calibration.py`
+  [`docs/drift.md`](docs/drift.md) and [`docs/evaluation/runs/drift.json`](docs/evaluation/runs/drift.json).
+- Per-channel calibration and conformal abstention: [`src/alerts/calibration.py`](src/alerts/calibration.py)
   fits an isotonic score-to-frequency map and a split-conformal benign sample for
   each ML channel and class. `LiveEvidenceStore` and `ml_engine` apply the policy
   before persistence, so an alert abstains when `p > alpha` or the calibrated
   confidence is below the floor; severity is recomputed, the alert id is stable,
   and already-calibrated alerts are skipped. A pinned artifact ships at
-  `models/calibration.json` (copy under `docs/evaluation/models/`), with rules
+  `models/calibration.json` (copy under [`docs/evaluation/models/`](docs/evaluation/models)), with rules
   deliberately excluded because their confidence is coverage, not probability.
   On the pinned split, beacon precision rises 0.301 to 0.791 (recall 0.195 to
   0.070), DGA 0.99716 to 0.99767, and flowctx is unchanged because its thresholds
   were already tighter than `alpha=0.01`. The beacon scenario holdout keeps 3
   alerts and 0 true positives, recorded as the shift limitation that motivates a
-  drift alarm. Artifact and caveats: `docs/evaluation/runs/calibration.json`.
-- Paced flow-intake clock and bounded backpressure: `src/alerts/stream.py`
+  drift alarm. Artifact and caveats: [`docs/evaluation/runs/calibration.json`](docs/evaluation/runs/calibration.json).
+- Paced flow-intake clock and bounded backpressure: [`src/alerts/stream.py`](src/alerts/stream.py)
   wraps the existing `replay_flows` worker with a producer that paces canonical
   records in wall-clock time and a blocking `queue.Queue` sized to two seconds
   of offered traffic. `WindowResult` reports first-ingress, last-ingress,
@@ -104,21 +102,21 @@ All notable changes to DiodeWatch are documented here.
   10k; the 50,000 target fills the queue, blocks the producer for 53.59 s, and
   accepts 23,880 flows/s at a 39.92 s p95. The clock excludes packet capture and
   capture-to-flow export. Artifact and caveats:
-  `docs/evaluation/runs/stream_backpressure.md`.
-- TLS and QUIC metadata: `src/ingest/tls_metadata.py` reassembles a TLS
+  [`docs/evaluation/runs/stream_backpressure.md`](docs/evaluation/runs/stream_backpressure.md).
+- TLS and QUIC metadata: [`src/ingest/tls_metadata.py`](src/ingest/tls_metadata.py) reassembles a TLS
   handshake from a pcap and computes JA3, JA3S, JA4 and JA4S from the real
   ClientHello/ServerHello bytes, including optional `ja4`/`ja4s` columns in the
   Zeek-style loader. It also aggregates QUIC version, connection IDs, long-header
   packet type, packet sizes and inter-arrival gaps per flow. QUIC Initial
   payloads are never decrypted, so no QUIC JA4 is claimed; JA4/JA4S are evidence
   context beside the pinned JA3 watchlist, not a new detection channel.
-- Flow-export ingest: `src/ingest/flow_reader.py` reads Argus CSV (`ra -c ,`,
+- Flow-export ingest: [`src/ingest/flow_reader.py`](src/ingest/flow_reader.py) reads Argus CSV (`ra -c ,`,
   including CTU-13 `.binetflow`), nfdump CSV (with or without a header row) and
   goflow2 JSON/NDJSON into the canonical 47-field schema. `unify.py` sniffs a
   `.csv` header and gains `--format argus|nfdump|goflow2`; the readers keep absent
   per-packet flags and timing statistics null, never invent a directional split
   or a zero, and skip malformed rows with a count.
-- `scripts/benchmarks/bench_corpora.py` scores every pinned flow corpus at its
+- [`scripts/benchmarks/bench_corpora.py`](scripts/benchmarks/bench_corpora.py) scores every pinned flow corpus at its
   full row count, not only the five files the transfer summary quoted:
   CIC-IDS2017 (8/8), CIC-DDoS2019 (18/18), CSE-CIC-IDS2018 (10/10), UNSW-NB15
   and CTU-13 (13/13, reported not-evaluable because a NetFlow export has no
@@ -143,7 +141,7 @@ All notable changes to DiodeWatch are documented here.
   session state, alerts inserted and rejected, chain links, live socket clients,
   alerts by class, and maintenance counters, which stay zero because this build
   does not schedule maintenance. Outside `/api`, like the read-only pages.
-- `src/alerts/maintenance.py` (also a CLI) backs the evidence db up online
+- [`src/alerts/maintenance.py`](src/alerts/maintenance.py) (also a CLI) backs the evidence db up online
   through SQLite's backup API, copies the append-only ledger with it, and then
   verifies the copy: a backup that does not itself verify is reported failed,
   not shelved. It prunes whole stamped families past a retention count
@@ -153,7 +151,7 @@ All notable changes to DiodeWatch are documented here.
   other external schedule calls the CLI. Row deletion is deliberately absent:
   the chain hashes every row in append order, so retention happens by rotating
   and pruning whole dbs, never rows.
-- `.pre-commit-config.yaml`: ruff over CI's exact scope and the claim guardrail,
+- [`.pre-commit-config.yaml`](.pre-commit-config.yaml): ruff over CI's exact scope and the claim guardrail,
   as pre-push hooks. Both call the tools from this repository's own pins rather
   than pinning their own, so a hook cannot agree with a laptop and disagree with
   the workflow on Linux.
@@ -161,22 +159,22 @@ All notable changes to DiodeWatch are documented here.
   configured `DIODE_WALL_TOKEN` turns `/api` into a 401 without it. Binding to a
   non-loopback interface now refuses to start unless a token is set, because an
   open wall lets any reachable caller start, pause and reset a capture.
-- `src/alerts/attest.py` exports a canonical digest of the evidence chain and,
+- [`src/alerts/attest.py`](src/alerts/attest.py) exports a canonical digest of the evidence chain and,
   with OpenSSL, the RFC 3161 request that binds it to a wall clock. Nothing
   contacts a time-stamp authority automatically: the request is a file you send.
-- `docs/threat-model.md`: the three trust boundaries in STRIDE, what is
+- [`docs/threat-model.md`](docs/threat-model.md): the three trust boundaries in STRIDE, what is
   implemented at each, what is out of scope by name, and the test that re-checks
   every claim on it.
-- `docs/models/`: a card per shipped artifact, the digest of the exact bytes, and
+- [`docs/models/`](docs/models): a card per shipped artifact, the digest of the exact bytes, and
   `feature_order.json`, which pins the training column order for all four scoring
   channels including the two whose artifacts are not distributed.
-- `scripts/checks/make_sbom.py` emits a CycloneDX 1.5 inventory of the installed
-  environment, uploaded as a build artifact; `scripts/checks/make_lock.py`
-  produces `requirements.lock` and checks it offline.
-- `scripts/benchmarks/bench_reference.py` measures Suricata or Zeek on one
+- [`scripts/checks/make_sbom.py`](scripts/checks/make_sbom.py) emits a CycloneDX 1.5 inventory of the installed
+  environment, uploaded as a build artifact; [`scripts/checks/make_lock.py`](scripts/checks/make_lock.py)
+  produces [`requirements.lock`](requirements.lock) and checks it offline.
+- [`scripts/benchmarks/bench_reference.py`](scripts/benchmarks/bench_reference.py) measures Suricata or Zeek on one
   capture beside our own pass, and reports that a tool is absent instead of
   emitting a row for something it never ran.
-- `.github/workflows/integration.yml` fetches the corpora the repository never
+- [`.github/workflows/integration.yml`](.github/workflows/integration.yml) fetches the corpora the repository never
   commits, then requires that the cells which skip without them actually run.
 - The wall's accessibility contract is tested: accessible names on every control,
   a named listbox that announces its highlighted option, the tooltip wired as the
@@ -216,9 +214,9 @@ All notable changes to DiodeWatch are documented here.
   The first scheduled run opened nine at once, and each of those needs a decision
   rather than a merge.
 - The suite now fails on a coverage floor (`[tool.coverage.report]` in
-  `pyproject.toml`, set below the measured figure so a refactor may move lines and
+  [`pyproject.toml`](pyproject.toml), set below the measured figure so a refactor may move lines and
   a new detector may not ship untested).
-- `tests/detectors/test_ml.py` compares every channel against the committed column
+- [`tests/detectors/test_ml.py`](tests/detectors/test_ml.py) compares every channel against the committed column
   order pin rather than only against a restored artifact, so the two channels
   whose boosters are not distributed are covered as well as the two that are.
 - The flow-context evaluation axis speaks the official corpus headers now: the
@@ -276,7 +274,7 @@ All notable changes to DiodeWatch are documented here.
   time (and `download_ml_corpora.py` also rewrote its SHA256), so a re-run made a
   file look freshly downloaded and moved the provenance clock. A skipped file keeps
   its original pin; a file the manifest never recorded is backfilled from its mtime.
-  `docs/datasets.md` now records that all 54 on-disk corpus files are pinned, and its
+  [`docs/datasets.md`](docs/datasets.md) now records that all 54 on-disk corpus files are pinned, and its
   row counts were corrected: CIC-IDS2017 is 8 files over 5 capture days, and
   CSE-CIC-IDS2018 is 16,233,002 rows with 7 capped day-files, not 17.28M with 8.
 - Two CSE-CIC-IDS2018 ML cells errored in the whole-corpus pass because the
@@ -298,16 +296,16 @@ CI run.
 
 ### Added
 - CI rebuilds the React wall on the pinned Node version and fails unless the
-  bundle shipped in `apps/mission_control/static/` is byte-identical to what
+  bundle shipped in [`apps/mission_control/static/`](apps/mission_control/static) is byte-identical to what
   the build writes, the only mechanical defence against a committed build
   output drifting from its source.
-- Dependency and release automation (`.github/dependabot.yml`,
-  `.github/release.yml`), and citation metadata (`CITATION.cff`).
-- `AUTHORS.md` and `.github/CODEOWNERS`: the team and the area each person
+- Dependency and release automation ([`.github/dependabot.yml`](.github/dependabot.yml),
+  [`.github/release.yml`](.github/release.yml)), and citation metadata ([`CITATION.cff`](CITATION.cff)).
+- [`AUTHORS.md`](AUTHORS.md) and [`.github/CODEOWNERS`](.github/CODEOWNERS): the team and the area each person
   owns.
 
 ### Changed
-- `docs/competition/readiness.md` re-verified against this tree, with the
+- [`docs/competition/readiness.md`](docs/competition/readiness.md) re-verified against this tree, with the
   status figures and the ledger dates brought forward to the current run.
 
 ### Removed
@@ -327,7 +325,7 @@ CI run.
   guardrail.
 
 ### Changed
-- `.gitignore` covers the Node install tree and editor scratch; the committed
+- [`.gitignore`](.gitignore) covers the Node install tree and editor scratch; the committed
   build output is still tracked on purpose, so the offline launch asks nothing
   of the host.
 
@@ -340,7 +338,7 @@ CI run.
   `server.py` already answers.
 - The built bundle and the shell that serves it, so `/` and `/status` are one
   `FileResponse` each and no Node is needed at run time.
-- `docs/pipeline.md`: the whole path from an empty folder to an analyst's
+- [`docs/pipeline.md`](docs/pipeline.md): the whole path from an empty folder to an analyst's
   alert, command by command.
 - A re-measured throughput ladder and dashboard screenshots.
 
@@ -355,13 +353,13 @@ CI run.
 ### Changed
 - `scikit-learn` pinned to the exact version the shipped model artifacts report
   about themselves, instead of a range that could install any newer one;
-  `tests/test_ml_provenance.py` derives the pin from the artifacts and fails
+  [`tests/test_ml_provenance.py`](tests/test_ml_provenance.py) derives the pin from the artifacts and fails
   when the declaration and the artifacts disagree.
 
 ### Fixed
 - A shebang script committed from a host without an exec bit landed
-  unexecutable and failed lint on Linux. `waf/waf_replay.py` now records mode
-  `100755`, and `tests/test_file_modes.py` reads `git ls-files -s` so the
+  unexecutable and failed lint on Linux. [`waf/waf_replay.py`](waf/waf_replay.py) now records mode
+  `100755`, and [`tests/test_file_modes.py`](tests/test_file_modes.py) reads `git ls-files -s` so the
   defect is visible from a host that has no exec bit of its own.
 
 ## [0.9.0] (2026-10-26)
@@ -370,7 +368,7 @@ CI run.
 - Cross-corpus evaluation snapshot: retrained and true zero-shot runs across
   CIC-IDS2017, CIC-DDoS2019 and CSE-CIC-IDS2018, with the shipped LightGBM
   artifacts and the metric JSON for every channel.
-- `docs/ml.md`: the channels, the retrain protocol, and the disclosures that
+- [`docs/ml.md`](docs/ml.md): the channels, the retrain protocol, and the disclosures that
   belong beside the numbers, the leave-one-day-out gap, the published PSI
   drift, and the cells that are correctly not evaluable on a corpus that
   carries no identity columns.
@@ -389,7 +387,7 @@ CI run.
 - Cross-corpus transfer write-up and feature spot-check tooling.
 
 ### Changed
-- `CONTRIBUTING.md` and `SECURITY.md`, with CI's lint scope stated verbatim.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md), with CI's lint scope stated verbatim.
 
 ## [0.7.0] (2026-10-11)
 
@@ -442,14 +440,14 @@ CI run.
 ## [0.3.0] (2026-09-13)
 
 ### Added
-- `src/detectors/ml/labels.py` as the single owner of label truth, with the
+- [`src/detectors/ml/labels.py`](src/detectors/ml/labels.py) as the single owner of label truth, with the
   artifact pins beside it.
 - A TLS/JA3 channel over the watchlist.
 - STIX 2.1 export, HTML incident reports and an analyst CLI, plus a live
   watcher that replays a capture into the store.
 - One-command setup for Windows and Linux, and the demo, rehearsal and wall
   launchers.
-- The rule, threshold and claim checks under `scripts/checks/`, and the
+- The rule, threshold and claim checks under [`scripts/checks/`](scripts/checks), and the
   reference docs for features, rules and alerts.
 
 ## [0.2.0] (2026-09-06)

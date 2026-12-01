@@ -1,20 +1,18 @@
 # WAF grading harness (DiodeWatch)
 
-A self-contained ModSecurity v3 ruleset plus a stdlib-only replay harness that
-measures it. No Core Rule Set dependency: the grader loads `modsecurity.conf`
-by itself.
+This folder has its own ModSecurity v3 rule set and a replay harness that measures it. The harness uses only the Python standard library. It does not need the Core Rule Set: the grader loads [`modsecurity.conf`](modsecurity.conf) by itself.
 
 ## Files
 
 | File | Role |
 | --- | --- |
 | `modsecurity.conf` | Standalone ruleset, 16 rules, IDs `100100`-`100270`. |
-| `cases.jsonl` | The 20-case grading corpus (12 attack / 8 benign). Canonical. |
-| `smoke.jsonl` | The same corpus as committed by `--generate-corpus`. Kept byte-identical to `cases.jsonl` by test. |
-| `waf_replay.py` | Replay harness: replays a corpus against nginx and reports accuracy / FP / FN. |
-| `selftest.json` | Committed `--self-test` output (12/12 metric assertions). Contains measured latencies, so it is a sample rather than a byte-comparable golden file. |
-| `container/` | nginx configs for the containerised engine, see "Running the containerised stack". |
-| `replay-armed.json` / `replay-baseline.json` | Measured live-engine results: ruleset armed vs `SecRuleEngine Off`. |
+| [`cases.jsonl`](cases.jsonl) | The 20-case grading corpus (12 attack / 8 benign). Canonical. |
+| [`smoke.jsonl`](smoke.jsonl) | The same corpus as committed by `--generate-corpus`. Kept byte-identical to `cases.jsonl` by test. |
+| [`waf_replay.py`](waf_replay.py) | Replay harness: replays a corpus against nginx and reports accuracy / FP / FN. |
+| [`selftest.json`](selftest.json) | Committed `--self-test` output (12/12 metric assertions). Contains measured latencies, so it is a sample rather than a byte-comparable golden file. |
+| [`container/`](container) | nginx configs for the containerised engine, see "Running the containerised stack". |
+| [`replay-armed.json`](replay-armed.json) / [`replay-baseline.json`](replay-baseline.json) | Measured live-engine results: ruleset armed vs `SecRuleEngine Off`. |
 
 ## Wiring into nginx
 
@@ -63,7 +61,7 @@ python waf/waf_replay.py --replay --corpus waf/cases.jsonl \
        --nginx-url http://127.0.0.1:8080 --summary waf/replay-armed.json
 ```
 
-Only `waf/modsecurity.conf` is loaded, no Core Rule Set and none of the
+Only [`waf/modsecurity.conf`](modsecurity.conf) is loaded, no Core Rule Set and none of the
 image's shipped config, so a block is attributable to the standalone ruleset.
 The image's entrypoint scripts are bypassed (`--entrypoint sh`) because they
 would otherwise render their own config over the mounted files; the inline

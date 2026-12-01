@@ -1,11 +1,8 @@
 # OCSF 1.10 Detection Finding export
 
-DiodeWatch already exports STIX 2.1 for threat-intelligence tooling and an HTML
-incident report for a human reader. This export adds the third contract a SOC
-can name: an OCSF Detection Finding stream that a SIEM, SOAR or data lake can
-ingest without a bespoke adapter.
+DiodeWatch exports STIX 2.1 for threat-intelligence tools and an HTML report for people. The third export is an OCSF Detection Finding that a SIEM, SOAR, or data lake can read without a custom adapter.
 
-The implementation is in `src/alerts/export_ocsf.py`. It uses only the Python
+The implementation is in [`src/alerts/export_ocsf.py`](../src/alerts/export_ocsf.py). It uses only the Python
 standard library, performs no network or model call, and has no OCSF package
 dependency. The schema version is pinned rather than imported so a build cannot
 change its output because a transitive package updated.
@@ -25,7 +22,7 @@ change its output because a transitive package updated.
 The upstream `main` branch is `1.11.0-dev` and is not a release. This exporter
 does not follow it. A version bump needs a review of the required fields and
 enums against the next tagged release, plus a regenerated expected event in
-`tests/alerts/test_export_ocsf.py`; it is not a one-line constant change.
+[`tests/alerts/test_export_ocsf.py`](../tests/alerts/test_export_ocsf.py); it is not a one-line constant change.
 
 ## What one alert becomes
 
@@ -77,7 +74,7 @@ probability of intrusion. The OCSF labels do not add calibration.
 
 * `uid` and `name` are the detector id, or `diodewatch.unknown` when absent;
 * `type_id` is **4** (Learning) for an id beginning `ml`, otherwise **1** (Rule);
-* `version` is the product version, pinned at `1.0.0` to match `pyproject.toml`.
+* `version` is the product version, pinned at `1.0.0` to match [`pyproject.toml`](../pyproject.toml).
 
 The ATT&CK fields come from the alert's existing tactic and technique, never
 from a lookup that could add a mapping the detector did not record. A dotted

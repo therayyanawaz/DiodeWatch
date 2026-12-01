@@ -2,9 +2,9 @@
 
 # DiodeWatch · Status
 
-**The evidence ledger for a one-way visibility system.**
+**What works, what does not, and how we checked.**
 
-<sub>Snapshot 2026-11-29 · v1.0.0 · branch <code>main</code> · maintainer <a href="https://github.com/therayyanawaz">Md Rayyan Nawaz</a></sub>
+<sub>Last checked 2026-11-29 · version 1.0.0 · branch <code>main</code> · maintained by <a href="https://github.com/therayyanawaz">Md Rayyan Nawaz</a></sub>
 
 [README](../README.md) · [Evaluation](evaluation/README.md) · [Benchmarks](benchmarks.md) · [Threat model](threat-model.md) · [Diode guard](diode.md)
 
@@ -13,37 +13,40 @@
 ---
 
 > [!IMPORTANT]
-> **Verdict: release candidate, verified within a named boundary.**
-> The ingest path, feature registry, rule layer, alert contract, SQLite store, evidence chain, STIX/OCSF exports, dashboards, and quality gates are implemented and reproducible on the recorded host. Four proofs remain deliberately open: rootless diode verification, live-interface rehearsal, wall browser authentication, and cold-start convergence of the two UIs. Nothing on this page is a claim of inline prevention, payload decryption, or cross-corpus ML generalization.
+> **Where it stands:** DiodeWatch is a release candidate: ready to demo, not a finished product. We tested it on the machine listed below. The core is built: reading traffic, measuring flows, rules, alerts, storage, exports, dashboards, and checks.
+>
+> Four things are not proven yet: the diode check without admin rights, a run on a real network port, a login for the wall, and the two screens showing the same thing after a fresh start. Nothing here claims that DiodeWatch blocks attacks, reads encrypted payloads, or works the same on every dataset.
+>
+> **Marks:** Green means we tested it here. Yellow means it works only in the case we name. Orange means it is partly built and the proof is missing. Blue means it is planned, not built.
 
-## Reading key
+## What the marks mean
 
-| Mark | Meaning | Test applied |
+| Mark | What it means | How we check |
 |---|---|---|
-| ✅ **Verified** | Reproduced from a committed artifact, a check, or a test on the recorded host. | The artifact exists; the command exits 0. |
-| 🟡 **Scoped** | True only for the named corpus, platform, threshold, or privilege level. | The qualifier is printed next to the number. |
-| 🟠 **Open** | Implemented in part, but the proof is missing or environment-blocked. | No completed artifact; no positive claim. |
-| 🔵 **Planned** | Sequenced work, not shipped. | Tracked by a stable `FU-NN` id. |
+| ✅ **Tested here** | We ran it on this machine and it passed. | The file exists and the command exits 0. |
+| 🟡 **Only in this case** | It works only for the dataset, machine, threshold, or permission level named beside it. | The limit is printed next to the number. |
+| 🟠 **Proof missing** | Some code exists, but we cannot prove it works yet. | There is no finished result, so we make no claim. |
+| 🔵 **Planned** | Not built. | It has a stable `FU-NN` id. |
 
-## At a glance
+## What works today
 
-| Dimension | State | Summary |
+| Area | State | In simple terms |
 |---|---|---|
-| **Identity** | ✅ | Passive, offline, receiver-side detection for one-way links. |
-| **Ingest** | ✅ | PCAP, CIC tables, Argus/nfdump/goflow2 exports, and canonical NDJSON normalize into a 47-field flow record. |
-| **Features** | ✅ | 79 frozen specs: 64 active numeric features in 9 families, 9 meta fields, 6 future placeholders. |
-| **Rule layer** | ✅ | DDoS, scan, slow-rate DoS, and exfiltration rules with corpus-scoped gates. |
-| **ML layer** | 🟡 | Four channels ship behind precision gates; out-of-corpus transfer is explicitly poor. |
-| **Evidence** | ✅ | Stable UUID5 alert IDs, SQLite WAL, hash chain, STIX 2.1, OCSF 1.10, HTML reports. |
-| **Interfaces** | 🟡 | Streamlit dashboard and React wall replay the same store; wall browser auth is not finished. |
-| **Diode guard** | 🟡 | Linux nftables enforcement and a monitor-only fallback; rootless proof is open. |
-| **Performance** | ✅ | 10,000 flows/s deployment rating with 4.2× headroom on the recorded host. |
-| **Quality** | ✅ | 671 collected tests; claim, link, calibration, drift, clock, and demo gates. |
-| **Readiness** | 🟠 | Demo-ready with named caveats; not a claim of production readiness. |
+| **Identity** | ✅ | Listens only, works offline, and sits on the receiving side of a one-way link. |
+| **Ingest** | ✅ | Turns PCAP files, CIC tables, Argus/nfdump/goflow2 exports, and standard NDJSON into one 47-field flow record. |
+| **Features** | ✅ | 79 fixed specs: 64 active number fields in 9 groups, 9 meta fields, and 6 placeholders for later. |
+| **Rule layer** | ✅ | DDoS, scan, slow-rate DoS, and data-theft rules, each with gates tied to a named dataset. |
+| **ML layer** | 🟡 | Four models ship behind quality gates. They do not work well on other datasets, and the docs say so. |
+| **Evidence** | ✅ | Each alert gets a stable ID, is stored in SQLite with a hash chain, and can be exported as STIX 2.1, OCSF 1.10, or an HTML report. |
+| **Interfaces** | 🟡 | The Streamlit dashboard and React wall replay the same store. Browser login for the wall is not finished. |
+| **Diode guard** | 🟡 | Linux firewall enforcement, with a watch-only fallback. The check without admin rights is still open. |
+| **Performance** | ✅ | Rated for 10,000 flows/s, with 4.2× spare room on the recorded machine. |
+| **Quality** | ✅ | 672 tests, plus checks for claims, links, calibration, drift, clocks, and the demo. |
+| **Readiness** | 🟠 | Ready for a demo with the listed caveats. This is not a claim of production readiness. |
 
 ---
 
-## Evidence ledger
+## What we measured
 
 ### 1. Rule layer on the full corpus register
 
@@ -61,7 +64,7 @@ The gate is DDoS F1 ≥ 0.95 and benign FPR ≤ 0.02. Both pass on both corpora.
 | CIC‑IDS2017 | 41 / 51 | 33 / 46 | 15 / 222 |
 | CIC‑DDoS2019 | 1,175 / 9,927 | 0 / 448 | not evaluated |
 
-A rule-layer pass is not a cross-corpus victory. The counts above are published together so a reader cannot quote volume recall while hiding incident recall.
+The volume pass and the incident counts belong together. Neither tells the whole story alone.
 
 ### 2. ML channels
 
@@ -72,7 +75,7 @@ A rule-layer pass is not a cross-corpus victory. The counts above are published 
 | **DGA / DNS tunnel** (`ml.dga`) | 🟡 gated | P **0.9708**, R **0.5955**, F1 **0.7382**, known-corpus P **0.9941**, ROC-AUC **0.9332**, umbrella FPR **0.01864**. | Recall and the 1.86% umbrella FPR are why this channel stays gated. |
 | **TLS / JA3** (`ml.tls`) | 🟡 watchlist-only | Synthetic plant F1 **1.0**; novelty-only F1 **0.0**; `novelty_available: false`; 97-hash watchlist. | No real TLS corpus, no usable novelty baseline. The channel says so. |
 
-These are channel-scoped results. They are not the system's F1, not a promise on a judge's capture, and not evidence of transfer learning.
+Each row is a channel result, not a system-wide F1. None of it predicts how the system will do on a new capture.
 
 ### 3. Throughput and latency
 
@@ -86,9 +89,9 @@ These are channel-scoped results. They are not the system's F1, not a promise on
 
 **Deployment rating: 10,000 flows/s.** Twice the problem statement's 5,000 flows/s target, with a 4.2× rule-layer margin at the rating. Per-flow amortized cost is 0.073 ms at the smallest window and 0.026 ms at the largest — under 0.08 ms across the ladder.
 
-The ingest-to-alert clock is separate and less flattering: p95 **11.81 s** at 5,000 flows/s and **12.68 s** at 10,000 flows/s, dominated by the mandatory 10 s window fill. At 50,000 flows/s the pipeline is in **overload**: the bounded queue saturates, achieved ingress falls to 23,880 flows/s, and p95 rises to 39.92 s. The queue drops nothing; it blocks the producer. See [the stream artifact](evaluation/runs/stream_backpressure.md).
+The ingest-to-alert clock is separate and slower: p95 **11.81 s** at 5,000 flows/s and **12.68 s** at 10,000 flows/s, mostly the mandatory 10 s window fill. At 50,000 flows/s the pipeline is in **overload**: the bounded queue saturates, achieved ingress falls to 23,880 flows/s, and p95 rises to 39.92 s. The queue drops nothing; it blocks the producer. See [the stream artifact](evaluation/runs/stream_backpressure.md).
 
-Evaluation headroom excludes queue wait and DataFrame construction. The benchmark page says this explicitly; this page repeats it rather than rounding it away.
+Headroom leaves out queue wait and frame building. The benchmark page says so too.
 
 ### 4. Evidence and interfaces
 
@@ -107,7 +110,7 @@ Evaluation headroom excludes queue wait and DataFrame construction. The benchmar
 | Wall API token | 🟡 | `x-diode-token` guard; browser session flow is open. |
 | External timestamp | 🔵 | RFC 3161 request and response verification exist; no TSA submission or trusted timestamp is shipped. |
 
-### 5. Scale of the evidence base
+### 5. How much data we scored
 
 | Fact | Value |
 |---|---:|
@@ -118,7 +121,7 @@ Evaluation headroom excludes queue wait and DataFrame construction. The benchmar
 | Active numeric features | **64** |
 | Active fields (numeric + meta) | **73** |
 | Frozen feature specs | **79** |
-| Collected tests | **671** |
+| Collected tests | **672** |
 
 The five families are CIC-IDS2017, CIC-DDoS2019, CIC-IDS2018, UNSW-NB15, and CTU-13. The largest single corpus is CIC-DDoS2019 at 70,427,637 flows. See [datasets](datasets.md) and [max-scale evaluation](evaluation/runs/max_scale.md).
 
@@ -142,7 +145,7 @@ The five families are CIC-IDS2017, CIC-DDoS2019, CIC-IDS2018, UNSW-NB15, and CTU
 
 ## Open gaps
 
-Open means the capability may exist in part, but the proof does not. These are not hidden in a footnote.
+Open means some code may exist, but the proof does not. These gaps are listed here, not buried in a footnote.
 
 ### P0 — blocks a clean external proof
 
@@ -174,7 +177,7 @@ Case management, RBAC/SSO, live-row retention, scheduled maintenance, OpenTeleme
 ## Future updates
 
 > [!NOTE]
-> This is a sequenced commitment list, not a release note. An item moves to **Verified** only when its done condition is reproduced and linked. IDs are stable so issues, pull requests, and this page can refer to the same work.
+> These are planned updates, not release notes. An item moves to **Verified** only when its done condition is reproduced and linked. The IDs stay stable so issues, pull requests, and this page can point to the same work.
 
 ```mermaid
 flowchart LR
@@ -224,7 +227,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 | ID | Update | Why next | Done when |
 |---|---|---|---|
 | **FU‑06** | Alert-store migrations, scheduled maintenance, live-row retention, and time partitioning. | Long-running stores need bounded queries and safe upgrades. | Schema migrates forward; maintenance is scheduled; retention never breaks the chain; recent/stats queries stay bounded. |
-| **FU‑07** | Model registry with signed manifests, dataset hashes, metrics, and promotion approval. | A model must not load on vibes. | Load refuses a manifest whose hash, metrics, or approval does not match. |
+| **FU‑07** | Model registry with signed manifests, dataset hashes, metrics, and promotion approval. | A model should not load on trust. | Load refuses a manifest whose hash, metrics, or approval does not match. |
 | **FU‑08** | Deployment-specific calibration compiler from a baseline capture. | Thresholds should follow the deployment, not the lab. | A baseline produces a policy with a documented precision target and an audit record. |
 | **FU‑09** | Drift-triggered review workflow. | A PSI alarm must open a review, not silently retrain. | An alarm creates a review artifact and blocks promotion until disposition. |
 | **FU‑10** | Incident-level recall metrics and a dashboard tile beside flow recall. | The current gap is visible; it should be impossible to miss. | Every corpus report publishes both recalls and the UI shows both. |
@@ -240,7 +243,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 | **FU‑15** | Cross-window and cross-host correlation graph. | Incidents are not isolated windows. | Correlated incidents are scored as incidents at a fixed alert budget. |
 | **FU‑16** | Detection-as-code DSL with simulation and diff. | Rule changes need a replayable review surface. | A rule change replays against a corpus before activation. |
 | **FU‑17** | Analyst feedback and active-learning loop. | Dispositions are evidence, not clicks. | Feedback is stored, exported, and used in a reviewed retrain. |
-| **FU‑18** | Case management with assignment, notes, and immutable history. | Alerts become investigations. | An alert can be assigned, annotated, and closed with an audit trail. |
+| **FU‑18** | Case management with assignment, notes, and immutable history. | Alerts turn into investigations. | An alert can be assigned, annotated, and closed with an audit trail. |
 
 ### Later — platform and assurance
 
@@ -261,7 +264,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 
 ---
 
-## Risk register
+## Risks
 
 | Risk | Likelihood | Impact | Control |
 |---|---|---|---|
@@ -273,7 +276,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 | A passing benchmark can obscure incident recall. | Medium | High | Publish flow and incident recall together. |
 | Evidence chain is mistaken for external notarization. | Low | Medium | Label it a local hash chain; request verification is not a trusted timestamp. |
 
-## Decision log
+## Decisions we made
 
 | Decision | Rationale |
 |---|---|
@@ -287,7 +290,7 @@ The table below is authoritative for all 30 updates; the graph shows the depende
 
 ---
 
-## Verification protocol
+## How we check
 
 Run from the repository root with the project environment:
 
@@ -309,11 +312,11 @@ Expected shape:
 | Calibration | policy floors satisfied |
 | Drift | no alarm above the recorded threshold |
 | Documentation links | every relative link resolves |
-| Pytest | 671 collected; skips are limited to corpora not present and platform-specific POSIX checks |
+| Pytest | 672 collected; skips are limited to corpora not present and platform-specific POSIX checks |
 
 The CI workflow additionally runs lint, the claim guard, calibration, drift, tests, clock checks under `Asia/Kolkata`, demo rehearsal, secret scan, dependency audit, SBOM, lock check, and frontend bundle checks. Corpus integration is a separate workflow because the public corpora are not committed.
 
-## Release gates
+## Release rules
 
 - [x] Ingest, features, rules, alerts, exports, and UIs implemented.
 - [x] Rule gates pass on CIC-IDS2017 and CIC-DDoS2019.
@@ -326,7 +329,7 @@ The CI workflow additionally runs lint, the claim guard, calibration, drift, tes
 - [ ] Cold-start dual-UI convergence (P0-4).
 - [ ] Maintainer verification before merge to `main`.
 
-## Evidence index
+## Where the proof lives
 
 | Artifact | What it proves |
 |---|---|

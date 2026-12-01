@@ -1,10 +1,6 @@
 # Calibration and Conformal Abstention
 
-Status: shipped. The policy artifact is
-[`evaluation/models/calibration.json`](evaluation/models/calibration.json);
-the measured record is
-[`evaluation/runs/calibration.json`](evaluation/runs/calibration.json); the
-guardrail is `python scripts/checks/check_calibration.py`.
+This policy is shipped. The policy file is [`evaluation/models/calibration.json`](evaluation/models/calibration.json); the measured record is [`evaluation/runs/calibration.json`](evaluation/runs/calibration.json); the checker is `python scripts/checks/check_calibration.py`.
 
 ## Two different numbers, deliberately kept apart
 
@@ -36,7 +32,7 @@ artifact stores the target and the floor, so a reader can see what was optimised
 ## Artifact
 
 `models/calibration.json`, schema 1, copied to
-`docs/evaluation/models/calibration.json` for clones and CI:
+[`docs/evaluation/models/calibration.json`](evaluation/models/calibration.json) for clones and CI:
 
 ```json
 {
@@ -74,7 +70,7 @@ Runtime loading:
   `conformal_p` evidence are skipped. `alert_id` is unchanged; severity is
   recomputed from the calibrated confidence.
 
-`tests/conftest.py` sets `DIODE_CALIBRATION=off`, so the committed artifact cannot
+[`tests/conftest.py`](../tests/conftest.py) sets `DIODE_CALIBRATION=off`, so the committed artifact cannot
 silently change unrelated deterministic tests. Calibration tests pass an explicit
 policy.
 

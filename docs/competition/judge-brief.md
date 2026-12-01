@@ -1,68 +1,66 @@
-# DiodeWatch, Passive Threat Intelligence for Diode-Protected Links
+# DiodeWatch: Finding Threats on a One-Way Link
 
 **Smart India Hackathon 2026** | Problem Statement: *AI-Based Detection of Cyber Threats in Unidirectional IP Traffic* | Sponsor: **NTRO**
 
 ---
 
-## The problem, in one sentence
+## The problem
 
-A classified network crosses a hardware **data diode**: monitoring data can leave, but **nothing can ever return**. DiodeWatch watches that one-way IP stream passively, detects hostile activity in real time, and raises evidence-rich analyst alerts, while remaining physically and logically incapable of sending anything back to the monitored side.
+A classified network sends monitoring data across a hardware **data diode**. Data can leave. Nothing can return. DiodeWatch reads that one-way stream, finds hostile activity, and writes alerts with the evidence attached. It never sends anything back to the monitored side.
 
-## Why detection, not prevention
+## Why we detect instead of block
 
-The diode makes return traffic **physically impossible**, and the problem statement explicitly excludes inline blocking, active probing and live source queries. The only defensible control is detection with auditable proof that the one-way boundary was never violated, so that boundary is audited continuously rather than merely asserted.
+The diode makes return traffic physically impossible. The problem statement also rules out inline blocking, active probing, and live queries to the source.
 
-## Architecture, five one-way layers behind the diode
+Detection is the control we can prove. We also prove the boundary held. That is why the project spends as much time on the outbound counter as on the detectors.
+
+## How it works
 
 ```
 PROTECTED NETWORK → DATA DIODE → [ INGEST → FEATURES → DETECTORS → ALERTS ] ENCLAVE → dashboards
 ```
 
-- **Ingest (read-only)**: pcap replay or mirrored port → canonical bidirectional flows; no probes, no decryption. A separate metadata pass reads only plaintext TLS handshake records and QUIC headers; QUIC Initial payloads stay encrypted.
-- **Features**: frozen 73-feature active registry, vectorised (flow rates, entropy, byte asymmetry, port-cardinality context, per-packet timing and size statistics). DNS and TLS/JA3 registry fields are populated only by the optional Zeek sidecar; active/idle families are declared-future. The TLS detector can also consume JA4/JA4S context from raw handshakes, outside that registry.
-- **Detectors**: instant auditable **rules** (DDoS, slow-DoS, scan, exfiltration) + gated **LightGBM ML** (C2 beaconing on CTU-13 leave-one-scenario-out, DGA/tunnel, TLS/JA3 watchlist with JA4 context, flow+window context). Any channel that fails its quality gate is excluded, **never junk-scored**
-- **Alerts**: ATT&CK-tagged envelope, observed-vs-threshold evidence + top-feature attribution (top-N model features with observed values), STIX 2.1 bundle, OCSF 1.10 Detection Finding + one-click HTML incident report
-- **Proof**: kernel-level egress denial where privileges allow; live **Diode Proof panel** with outbound bytes, violations and kernel drop counters, mode-aware (enforced / monitor-only), **never a faked zero**
+- **Ingest (read-only):** replay a pcap or read a mirrored port, then turn it into standard two-way flow records. No probes and no decryption. A separate pass reads plaintext TLS handshakes and QUIC headers; QUIC Initial payloads stay encrypted.
+- **Features:** 73 active features, computed in bulk: flow rates, entropy, byte balance, port-count context, and per-packet timing and size. DNS and TLS/JA3 fields come only from the optional Zeek sidecar. Active/idle fields are declared for later. The TLS detector can also use JA4/JA4S context from raw handshakes, outside that list.
+- **Detectors:** fast, readable **rules** for DDoS, slow DoS, scan, and data theft. Beside them are gated **LightGBM models** for C2 beaconing (CTU-13 leave-one-scenario-out), DGA and DNS tunnels, TLS/JA3 watchlist hits with JA4 context, and flow plus window context. A channel that fails its quality gate is left out, not given a made-up score.
+- **Alerts:** an ATT&CK-tagged record with observed-vs-threshold evidence and the top model features, plus a STIX 2.1 bundle, an OCSF 1.10 Detection Finding, and a one-click HTML incident report.
+- **Proof:** kernel-level blocking of outbound traffic where we have the rights. A live **Diode Proof panel** shows outbound bytes, violations, and kernel drop counters. It knows whether it is enforcing or only watching, and it never shows a zero it did not measure.
 
-## Five measured results
+## What we measured
 
-1. **10,000 flows/sec sustained** on 4 cores / 8 GB, 2× the problem-statement target.
-2. **Rule DDoS gates: all four pass, with a wider CIC-IDS2017 margin.** Pre-committed, fixed before the run: CIC-IDS2017 F1 0.989026 and benign FPR 0.00242971 pass; CIC-DDoS2019 F1 0.996426 and FPR 0.00044804 pass. The full pass scores 50 files and 109,643,423 flows. The CIC-IDS2017 F1 margin is 0.039, so this is a measured pass, not a universal F1 1.0 claim.
-3. **Alert-level scoring is published with the flow metrics.** On CIC-IDS2017, 96 alerts give exact precision 0.927083 (any-attack 0.947917) and 5 are benign-only; the two other non-exact alerts are slow-DoS claims on DDoS Hulk windows. DDoS incident recall is 41/51, slow-DoS 33/46, and canonical scan 15/222, of which 195 units are Patator/web attacks folded into scan and the port-sweep rule covers 15/27 PortScan units. On CIC-DDoS2019, 1,183 alerts give exact precision 0.993238 and any-attack precision 1.0, with no benign-only alert, but DDoS incident recall is 0.1184 (1,175/9,927) although flow recall is 0.99788; slow-DoS is 0/448. Volume recall hides both effects, so both are shown.
-4. **DDoS detected within its first 10-second window**; batch-amortized per-flow cost 0.03-0.07 ms at rated load. The full paced clock is published separately: p95 **flow-ingest-to-alert 11.81 s at 5,000 flows/s and 12.68 s at 10,000**, with the 50,000 target explicitly reported as overload (23,880 accepted flows/s, 39.92 s p95). It starts at the canonical flow record, not at the NIC.
-5. **0 outbound bytes on the enforced Linux path** across a 30-minute replay + idle run. Windows has no kernel enforcement path, so its wall must say monitor-only, never a fabricated zero.
+1. **10,000 flows/s sustained** on 4 cores and 8 GB. That is twice the problem statement's target.
+2. **The rule DDoS gates pass on both CIC datasets.** We fixed the gates before the run. CIC-IDS2017: F1 0.989026, benign FPR 0.00242971. CIC-DDoS2019: F1 0.996426, FPR 0.00044804. The full pass covers 50 files and 109,643,423 flows. The CIC-IDS2017 F1 margin is 0.039, so this is a measured pass, not a claim of 1.0 everywhere.
+3. **We publish alert precision next to the flow metrics.** On CIC-IDS2017, 96 alerts give exact precision 0.927083 (any-attack 0.947917); 5 are benign-only, and the two other non-exact alerts are slow-DoS claims on DDoS Hulk windows. DDoS incident recall is 41/51, slow-DoS 33/46, and canonical scan 15/222. Of those 222, 195 are Patator and web attacks folded into scan; the port-sweep rule covers 15/27 PortScan units. On CIC-DDoS2019, 1,183 alerts give exact precision 0.993238 and any-attack precision 1.0, with no benign-only alert. DDoS incident recall is 0.1184 (1,175/9,927) even though flow recall is 0.99788; slow-DoS is 0/448. Volume recall hides both effects, so we show both.
+4. **DDoS is detected in its first 10-second window.** Batch-amortized per-flow cost is 0.03-0.07 ms at rated load. The paced clock is separate: p95 **flow-ingest-to-alert is 11.81 s at 5,000 flows/s and 12.68 s at 10,000**. The 50,000 target is reported as overload: 23,880 accepted flows/s and 39.92 s p95. The clock starts at the standard flow record, not at the network card.
+5. **The enforced Linux path sent 0 outbound bytes** across a 30-minute replay plus idle run. Windows has no kernel enforcement path, so its wall says monitor-only. It never shows a made-up zero.
 
-## How we differ from what you may already know
+## What is different
 
-| Against a generic Suricata / Zeek / Grafana stack | Against the known public DiodeWatch baseline |
+| Compared with a generic Suricata / Zeek / Grafana stack | Compared with the public DiodeWatch baseline |
 |---|---|
-| Generic stacks audit threats, not themselves; none verifies its own unidirectionality, publishes per-class F1 on real corpora with in-sample cells labelled, or exports ATT&CK-tagged, evidence-rich STIX and OCSF findings. | The public baseline replays synthetic JSONL events at ~60 events/s with simulated egress control. Ours ingests real PCAP/flow corpora, sustains ~10,000 flows/s, and proves egress denial at the kernel layer on Linux, with monitor-only degradation where that path does not exist. |
+| Generic stacks watch the network, not their own one-way behavior. They do not publish per-class F1 on these datasets with in-sample cells labelled, or export ATT&CK-tagged STIX and OCSF findings. | The public baseline replays synthetic JSONL events at about 60 events/s with simulated outbound control. DiodeWatch reads real PCAP and flow datasets, sustains about 10,000 flows/s, and blocks outbound traffic at the kernel on Linux. Where that path does not exist, it says watch-only. |
 
-## Limits we state before questions
+## What this does not prove
 
-Primary validation is **five public corpora, 50 files and 109,643,423 flows**.
-Rules are evaluable only on the two CIC corpora that carry identity columns,
-CIC-IDS2017 and CIC-DDoS2019; IDS2018 and UNSW-NB15 have none, and CTU-13 is
-NetFlow with neither flow channel, so those cells are reported not evaluable rather than as zeros. The
-ML artifact is the shipped CIC-IDS2017 model: it is in-sample there and calls
-0 of 3.36M CIC-DDoS2019 attack flows DDoS, 0.34% of IDS2018 DDoS flows and
-0.13% of UNSW DoS flows. It fails closed under drift (PSI 1.0-14.4), which is
-defensible within its training scope but is not cross-corpus detection. After the LOIC label correction the
-IDS2018 flow-context FPR is 3.3e-05, not the archived 17%. Slow-DoS and scan
-rule recall are zero in the full pass. Encrypted malware is classified from
-metadata only, with no payload decryption. On Windows the kernel egress path
-does not exist, so the system shows monitor-only rather than a zero. **The
-narrow gate margins and the small-incident misses stay in the published record.**
+We validated on **five public datasets: 50 files and 109,643,423 flows**. That is the whole evidence base.
+
+Rules can be scored only on the two CIC datasets that carry identity columns, CIC-IDS2017 and CIC-DDoS2019. IDS2018 and UNSW-NB15 have none. CTU-13 is NetFlow and has neither flow channel. Those cells are reported as not evaluable, not as zeros.
+
+The shipped ML artifact is the CIC-IDS2017 model. It is in-sample there. On CIC-DDoS2019 it calls 0 of 3.36M attack flows DDoS. On IDS2018 it finds 0.34% of DDoS flows, and on UNSW it finds 0.13% of DoS flows. It fails closed under drift (PSI 1.0-14.4). That is defensible inside its training scope; it is not cross-dataset detection.
+
+After the LOIC label correction, the IDS2018 flow-context FPR is 3.3e-05, not the archived 17%. Slow-DoS and scan rule recall are zero in the full pass. Encrypted malware is classified from metadata only, with no payload decryption. On Windows the kernel outbound path does not exist, so the system shows monitor-only instead of a zero.
+
+The narrow gate margins and the small-incident misses stay in the published record.
 
 ## Live demo (4 minutes)
 
 | Time | What the panel sees |
 |---|---|
-| 0:00‑0:30 | The diode constraint, enforcement-mode badge, live outbound counter, and why one-way networks exist; zero is shown only when enforcement is active |
-| 0:30‑2:00 | Live replay of six scenarios (volumetric DDoS → C2 beacon → DNS tunnel/DGA → bulk exfil + scan → slow-rate DoS → ratio exfil); alerts fire in real time |
-| 2:00‑3:00 | Evidence drill-down, which feature crossed which threshold, ATT&CK tag, one-click STIX / OCSF 1.10 export / incident report |
-| 3:00‑4:00 | Metrics tab (throughput, F1, FPR, alert precision, incident recall, latency) + Diode Proof panel; enforced hosts show zero egress, monitor-only hosts say so |
+| 0:00-0:30 | The diode constraint, the enforcement-mode badge, the live outbound counter, and why one-way networks exist. Zero is shown only when enforcement is active. |
+| 0:30-2:00 | Live replay of six scenarios: volumetric DDoS, C2 beacon, DNS tunnel/DGA, bulk exfil plus scan, slow-rate DoS, and ratio exfil. Alerts fire in real time. |
+| 2:00-3:00 | Evidence drill-down: which feature crossed which threshold, the ATT&CK tag, and one-click STIX, OCSF 1.10, or incident report. |
+| 3:00-4:00 | Metrics tab (throughput, F1, FPR, alert precision, incident recall, latency) and the Diode Proof panel. Enforced hosts show zero outbound traffic; monitor-only hosts say so. |
 
 ---
 
-*Provenance: every number traces to `docs/benchmarks.md`, `docs/evaluation/runs/*.json`, or `docs/diode.md`. `results/` is runtime output and is not a citation target. Full detail: `README.md` · `docs/demo_script.md`.*
+Every number here comes from [`docs/benchmarks.md`](../benchmarks.md), [`docs/evaluation/runs/`](../evaluation/runs/), or [`docs/diode.md`](../diode.md). `results/` is runtime output and is not a citation target. Full detail: [`README.md`](../../README.md) and [`docs/demo_script.md`](../demo_script.md).

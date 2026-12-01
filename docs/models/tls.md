@@ -1,9 +1,6 @@
 # Model card, `tls_novelty.joblib`
 
-TLS/JA3 channel: an abuse.ch SSLBL watchlist plus an IsolationForest novelty
-model over five aggregate connection features. The watchlist is a lookup, not a
-statistical estimate; the novelty model is the part that can generalize to a
-fingerprint the list does not contain.
+This channel uses two things: the abuse.ch SSLBL watchlist and an IsolationForest model over five connection totals. The watchlist is a lookup, not a statistical guess. The novelty model is the part that can spot a fingerprint the list does not contain.
 
 ## What it reads
 
@@ -43,8 +40,8 @@ boundary. A real Zeek `ssl.log` baseline is what makes that branch usable.
 
 Fit on 5,004 generated benign-shaped clients from the pinned synthetic
 workload, with the SSLBL watchlist loaded from
-`docs/evaluation/tls/ja3_fingerprints.csv`. The measured plant check is in
-`docs/evaluation/runs/tls_metrics.json`.
+[`docs/evaluation/tls/ja3_fingerprints.csv`](../evaluation/tls/ja3_fingerprints.csv). The measured plant check is in
+[`docs/evaluation/runs/tls_metrics.json`](../evaluation/runs/tls_metrics.json).
 
 * **The synthetic plant is not real-data performance.** It proves the
   watchlist path fires and the novelty path was evaluated separately; it does
@@ -63,11 +60,11 @@ workload, with the SSLBL watchlist loaded from
 
 | | |
 |---|---|
-| File | `docs/evaluation/models/tls_novelty.joblib` |
+| File | [`docs/evaluation/models/tls_novelty.joblib`](../evaluation/models/tls_novelty.joblib) |
 | Bytes | 97,163 |
 | sha256 | `1ce23b359e446d16d6bfaaedffe2416dd54942d2269c2be78364df67a3598828` |
 | Restored to | `models/tls_novelty.joblib` |
-| Loader | `src/detectors/ml/tls_ja3.py` |
+| Loader | [`src/detectors/ml/tls_ja3.py`](../../src/detectors/ml/tls_ja3.py) |
 
 If the file is absent the loader keeps the static watchlist path and reports
 the novelty model unavailable.

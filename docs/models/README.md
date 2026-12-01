@@ -1,11 +1,9 @@
 # Model artifacts
 
-Four model artifacts ship in `docs/evaluation/models/` and are copied into
-`models/` by whoever evaluates the system (CI does it, the launch scripts do it).
-The runtime `models/` directory itself stays git-ignored.
+Four model files ship in [`docs/evaluation/models/`](../evaluation/models). CI and the launch scripts copy them into `models/` when someone evaluates the system. The runtime `models/` folder is not stored in git.
 
-This page is the register: what each artifact is, what it reads, what it decides,
-and the digest of the exact bytes in the tree. `tests/test_model_cards.py` fails
+The table below is the register. It says what each artifact is, what it reads,
+what it decides, and the digest of the exact bytes in the tree. [`tests/test_model_cards.py`](../../tests/test_model_cards.py) fails
 if a shipped file stops matching its card, so a rebuilt model cannot leave a card
 describing the previous one.
 
@@ -22,7 +20,7 @@ from bytes that most checkouts do not have. Both were rebuilt on the declared
 scikit-learn 1.9.0, so restoring them raises no version warning. Their column
 order is pinned and tested in the same way as every other channel.
 
-The full-corpus pass in `docs/evaluation/transfer.md` loads the pinned
+The full-corpus pass in [`docs/evaluation/transfer.md`](../evaluation/transfer.md) loads the pinned
 flow-context artifact: 2,326,265 bytes, sha256 `01c72bbe06ed...`, 2,264,599
 training rows, trained on the eight CIC-IDS2017 days. It is the CIC-IDS2017
 model, so that corpus is in-sample and every other corpus is unseen by it. A
@@ -38,17 +36,17 @@ its module agree only if the order is identical. Reordering, renaming, inserting
 or dropping one entry shifts every column, and the model then scores the wrong
 feature under the right name with no crash, no NaN and no failing accuracy check.
 
-`tests/detectors/test_ml.py` compares the modules against this file for all four
+[`tests/detectors/test_ml.py`](../../tests/detectors/test_ml.py) compares the modules against this file for all four
 channels, and additionally compares any restored artifact's own record
 (`medians`, which is an ordered mapping for this reason) against both.
 
 ## What is deliberately not here
 
 * **No accuracy numbers.** They live in the run records under
-  `docs/evaluation/runs/` with the corpus, the split and the rule baseline beside
-  them, and `scripts/checks/check_claims.py` reconciles every figure the
+  [`docs/evaluation/runs/`](../evaluation/runs) with the corpus, the split and the rule baseline beside
+  them, and [`scripts/checks/check_claims.py`](../../scripts/checks/check_claims.py) reconciles every figure the
   documentation publishes against those files. Restating them in a card is how a
   number goes stale in two places at once.
 * **No download of the corpora.** The artifacts are bytes; the evidence they were
   trained on is described in [`docs/datasets.md`](../datasets.md) and fetched by
-  the scripts in `scripts/fetch/`.
+  the scripts in [`scripts/fetch/`](../../scripts/fetch).

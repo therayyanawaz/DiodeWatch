@@ -1,12 +1,8 @@
 # Alert Schema, Evidence Store & Exports
 
-Make alerts **SOC-ready**: one stable, self-describing envelope from every
-detector (rules and ML), persisted to an indexed SQLite evidence store, and
-exportable as STIX 2.1 bundles, OCSF 1.10 Detection Findings and
-human-readable incident reports, fully offline, stdlib-only, no runtime network
-calls.
+Every detector, rule or ML, sends one stable alert record. The record is saved in an indexed SQLite evidence store. It can be exported as a STIX 2.1 bundle, an OCSF 1.10 Detection Finding, or a human-readable incident report. All of this works offline, uses only the Python standard library, and makes no network calls at runtime.
 
-## The alert schema (`src/alerts/schema.py`)
+## The alert schema ([`src/alerts/schema.py`](../src/alerts/schema.py))
 
 One `Alert` dataclass (plain, zero-dependency) is the contract every detector
 emits (`detectors.base`, `detectors.ml.*`, `ml_engine`) and every sink
@@ -17,7 +13,7 @@ consumes. `to_dict()` produces JSON-safe plain types:
 | `alert_id` | stable `uuid5` over the detection payload → re-ingesting the same detection is idempotent |
 | `timestamp` | ISO-8601 UTC (detection time / window end) |
 | `flow_id`, `src_ip`, `dst_ip`, `src_port`, `dst_port`, `proto` | flow 5-tuple; best-effort, flow-level detectors (rules, ML on features) fill it, aggregate/window alerts may leave parts unset |
-| `threat_class` | `ddos` · `scan` · `exfil` · `slowdos`-family · `bot` · `beacon` · `dga` · `dns_tunnel` · `tls_anomaly` · `bruteforce` · `webattack` · `infiltration`, of these, `dns_tunnel` is a severity/ATT&CK mapping kept for a channel no detector ships yet; `slowdos` is a live rule class (`src/detectors/slowdos.py`), while the pinned ML classifier still folds it into `ddos` until its artifacts are retrained |
+| `threat_class` | `ddos` · `scan` · `exfil` · `slowdos`-family · `bot` · `beacon` · `dga` · `dns_tunnel` · `tls_anomaly` · `bruteforce` · `webattack` · `infiltration`, of these, `dns_tunnel` is a severity/ATT&CK mapping kept for a channel no detector ships yet; `slowdos` is a live rule class ([`src/detectors/slowdos.py`](../src/detectors/slowdos.py)), while the pinned ML classifier still folds it into `ddos` until its artifacts are retrained |
 | `severity` | **derived, never hand-set**: base from `SEVERITY_BY_CLASS` (exfil/webattack `critical`, most C2/DoS `high`, scan `medium`); a high-confidence alert (conf ≥ 0.9) escalates one notch; unknown classes stay `medium` without escalation |
 | `confidence` | 0..1 (rules: fired-conditions fraction, coverage not probability; ML: raw score until the calibration policy is applied, then the calibrated probability, see [calibration.md](calibration.md)) |
 | `evidence[]` | `{condition, operator, observed, threshold, description, unit}`, observed **vs** threshold, human-auditable |
@@ -44,7 +40,7 @@ base: exfil/webattack → critical     ddos/bot/beacon/dga/dns_tunnel/
 escalate (conf >= 0.9): medium → high · high → critical     unknown class → medium (no escalation)
 ```
 
-## Evidence store (`src/alerts/store.py`)
+## Evidence store ([`src/alerts/store.py`](../src/alerts/store.py))
 
 `AlertStore(db_path)`, SQLite (stdlib `sqlite3`, WAL journal, `synchronous=NORMAL`):
 
@@ -64,7 +60,7 @@ JSONL is the shared serialization contract with the detectors (one
 `to_dict()` object per line): `write_jsonl()` / `iter_jsonl()` /
 `ingest_jsonl()`. `iter_jsonl` also tolerates a single top-level JSON array.
 
-## STIX 2.1 export (`src/alerts/export_stix.py`)
+## STIX 2.1 export ([`src/alerts/export_stix.py`](../src/alerts/export_stix.py))
 
 Offline hand-built bundle (the `stix2` library is deliberately **not** a
 dependency, nodal centres are air-gapped and the requirements stay small).
@@ -105,7 +101,7 @@ than the 2.0 `objects` map, observables are value-only objects with no SDO
 properties, and every reference resolves. The reason it is that strict: a bundle
 of bare UUIDs is JSON, but no TAXII server, SIEM or `stix2` parser will take it.
 
-## OCSF 1.10 Detection Finding export (`src/alerts/export_ocsf.py`)
+## OCSF 1.10 Detection Finding export ([`src/alerts/export_ocsf.py`](../src/alerts/export_ocsf.py))
 
 The SOC-facing counterpart to STIX. One alert becomes one OCSF 1.10.0
 Detection Finding Create event: `class_uid=2004`, `category_uid=2`,
@@ -148,7 +144,7 @@ OCSF meta-schema validator; `write_ocsf` refuses to write if any event fails,
 so a partial or invalid stream never reaches the alert directory. The pinned
 release, exact field map and limits are in [ocsf.md](ocsf.md).
 
-## Incident report (`src/alerts/report.py`)
+## Incident report ([`src/alerts/report.py`](../src/alerts/report.py))
 
 `write_report(alerts, path, title=)` renders a **self-contained HTML** file
 (zero external assets; print-to-PDF from the browser if a hard copy is
@@ -192,7 +188,7 @@ python -m src.alerts.cli stix   --alerts f.ndjson --out bundle.json
 python -m src.alerts.cli ocsf   --alerts f.ndjson --out findings.jsonl
 ```
 
-## Acceptance (`scripts/checks/check_alerts.py`, exit 0 = pass)
+## Acceptance ([`scripts/checks/check_alerts.py`](../scripts/checks/check_alerts.py), exit 0 = pass)
 
 The store, STIX and report paths were verified 2026-09-05 on the ml_engine
 full-day corpus. The OCSF leg was verified separately on 2026-11-28 against the

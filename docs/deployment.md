@@ -1,9 +1,6 @@
-# Deploying the wall
+# Putting the Wall on a Server
 
-The wall is one process and one SQLite session. The shipped deployment puts
-that process on loopback behind an nginx listener that terminates TLS, so a
-browser reaches one HTTPS origin and the application never owns a public
-socket or a certificate.
+The wall is one process and one SQLite session. The shipped deployment puts that process on loopback behind an nginx listener that ends TLS. A browser sees one HTTPS address. The application never owns a public socket or a certificate.
 
 ```text
 browser -- 443/TCP TLS --> nginx -- 127.0.0.1:8530 HTTP --> wall (1 worker)
@@ -13,7 +10,7 @@ browser -- 443/TCP TLS --> nginx -- 127.0.0.1:8530 HTTP --> wall (1 worker)
                                                               +-- /opt/diodewatch/data/alerts/ (exports)
 ```
 
-This page covers the transport and process boundary. It does **not** add
+What follows covers the transport and process boundary. It does **not** add
 authentication. The wall's optional bearer token is for API clients and the
 shipped browser does not send it, so a token-protected wall is not a
 browser-facing deployment. Keep the HTTPS listener on a management network
@@ -27,8 +24,8 @@ the file still sees it.
 |---|---|---|
 | [`deploy/systemd/diodewatch-wall.service`](../deploy/systemd/diodewatch-wall.service) | `/etc/systemd/system/diodewatch-wall.service` | Runs the wall as `diodewatch`, binds loopback, pins `--workers 1`, keeps state under `/var/lib/diodewatch`, and applies a systemd sandbox |
 | [`deploy/nginx/diodewatch.conf`](../deploy/nginx/diodewatch.conf) | `/etc/nginx/conf.d/diodewatch.conf` | Redirects port 80 to HTTPS, terminates TLS 1.2/1.3, proxies one upstream, forwards the WebSocket upgrade, and writes a query-free access log |
-| `scripts/checks/check_deployment.py` | run from the checkout | Re-checks the invariants below without starting either daemon |
-| `tests/deploy/test_deploy_configs.py` | run by pytest | Unit tests for the same invariants and for the worker argument |
+| [`scripts/checks/check_deployment.py`](../scripts/checks/check_deployment.py) | run from the checkout | Re-checks the invariants below without starting either daemon |
+| [`tests/deploy/test_deploy_configs.py`](../tests/deploy/test_deploy_configs.py) | run by pytest | Unit tests for the same invariants and for the worker argument |
 
 ## Prerequisites
 
@@ -36,7 +33,7 @@ the file still sees it.
   name users will type. The service unit was written for a Debian/Ubuntu
   layout; the paths are explicit rather than distro-discovered.
 * An offline wheelhouse or an index reachable at install time for
-  `requirements.txt`. Runtime itself makes no outbound calls.
+  [`requirements.txt`](../requirements.txt). Runtime itself makes no outbound calls.
 * A DNS name or `/etc/hosts` entry for the certificate. `server_name _;`
   accepts any Host header; replace it with the exact name before exposing the
   listener. The wall also rejects a Host it was not configured for, so the
@@ -149,7 +146,7 @@ That is the only launch form that satisfies the server's package-relative
 imports; invoking the file path directly fails before it binds. The shipped
 launchers use the same form.
 
-## Verify
+## Check that it works
 
 ```bash
 systemctl status diodewatch-wall.service
@@ -158,12 +155,7 @@ ss -ltnp 'sport = :8530'
 pgrep -af 'apps.mission_control.server'
 ```
 
-The listener must be `127.0.0.1:8530`, never `0.0.0.0:8530` or a public
-address.
-Exactly one server process should match. A second matching PID means a
-second worker or a second unit, and the two would each own a private
-`SessionStore`, so two browsers could see different sessions on the same
-URL.
+The listener must be `127.0.0.1:8530`, never `0.0.0.0:8530` or a public address. Exactly one server process should match. A second process means a second worker or a second service, and each would have its own `SessionStore`; two browsers could then see different sessions at the same URL.
 
 Test the public path from another host:
 
@@ -204,21 +196,15 @@ Open the wall in a browser and confirm the live feed advances. That is the
 WebSocket check: nginx forwards `Upgrade` and `Connection`, and
 `proxy_read_timeout` is 3600 s so an idle socket is not cut every minute.
 
-## Why one worker
+## Why only one worker
 
-`SessionStore`, its replay task and the WebSocket subscriber set are
-process-local. `--workers 2` would give each worker its own session and
-its own socket set: the load balancer would send one browser's API calls
-to a different session than its socket, and a reset would affect half the
-view. The server therefore rejects any `--workers` value other than 1 with
-argparse, and the unit passes `--workers 1` explicitly. This is a
-correctness constraint, not a tuning default.
+`SessionStore`, its replay task, and the set of WebSocket listeners live inside one process. With `--workers 2`, each worker would have its own session and its own sockets. A browser's API calls could land on a different session than its live feed, and a reset would affect only half the view. The server therefore rejects any `--workers` value other than 1, and the service file passes `--workers 1`. This is about correctness, not tuning.
 
 The single process still handles concurrent requests: FastAPI runs handlers
 asynchronously and replay work is bounded by the store's own locks. The
 commitment is one event loop and one session, not one request at a time.
 
-## Operations
+## Day-to-day running
 
 * **Logs**: `/var/lib/diodewatch/logs/mission_control.log` and
   `access.log`, JSON lines, rotated at 5 MB with five backups by default.
@@ -229,6 +215,7 @@ commitment is one event loop and one session, not one request at a time.
   disk.
 * **Restart**: `sudo systemctl restart diodewatch-wall.service`. The SQLite
   db and ledger are on disk, so the chain resumes when the process restarts.
+  Starting a new replay from the wall archives that pair and opens a fresh chain.
 * **Upgrade**: copy the new tree, run `pip install -r requirements.txt`, then
   restart. Do not delete `/var/lib/diodewatch`; that is the evidence, not
   cache.
@@ -259,15 +246,12 @@ commitment is one event loop and one session, not one request at a time.
   pair rather than silently truncating; do not remove the state directory
   unless that archive is no longer wanted.
 
-## Limits
+## What this setup does not do
 
 * TLS terminates at nginx. The application still speaks plain HTTP on
   loopback; the remaining trust boundaries are listed in
-  `docs/threat-model.md`.
-* The proxy does not authenticate. HTTP Basic was not added here because
-  the browser WebSocket handshake does not reliably carry cached Basic
-  credentials, and a live feed that fails after login is worse than an
-  explicit network boundary.
+  [`docs/threat-model.md`](threat-model.md).
+* The proxy does not log anyone in. HTTP Basic was not added because the browser's WebSocket handshake does not reliably carry cached Basic credentials. A live feed that breaks after login is worse than a clear network boundary.
 * **Host allowlist**: `DIODE_ALLOWED_HOSTS` defaults to `127.0.0.1`,
   `localhost` and `[::1]`; anything else is 400 before a route runs. nginx
   passes the browser's Host, so add the public name as above. A wildcard
@@ -288,7 +272,7 @@ commitment is one event loop and one session, not one request at a time.
 * No browser authentication for the wall, no RBAC or multi-tenancy. The host,
   size and rate checks are transport controls, not identity. This is one
   analyst, one host, one wall. The Streamlit dashboard's shared password
-  (`docs/dashboard.md`) is a separate credential and does not authenticate a
+  ([`docs/dashboard.md`](dashboard.md)) is a separate credential and does not authenticate a
   request to `:8530`.
 * No high availability. One systemd unit, one SQLite writer, one process.
   A restart is a short interruption, not a failover.
@@ -317,7 +301,7 @@ paths. No systemd unit was started, and proxy-to-app, certificate rotation
 and reboot behavior remain host checks.
 
 That transport run predates the application host, size and rate checks. They
-are exercised by `tests/ui/test_wall_limits.py`; on a host, the two loopback
+are exercised by [`tests/ui/test_wall_limits.py`](../tests/ui/test_wall_limits.py); on a host, the two loopback
 commands above are the remaining live proof, and a browser load against the
 public name proves the drop-in Host. The 429 path is deterministic once the
 window is full but is intentionally not fired against a live wall here

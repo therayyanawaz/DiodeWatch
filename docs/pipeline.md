@@ -1,12 +1,9 @@
 # How DiodeWatch works, from an empty folder to an analyst's alert
 
-This is the whole machine explained in order, in plain words, with the file that
-implements each step named beside it. It assumes no networking background. Every
-jargon word is defined the first time it appears, and the glossary at the end
-collects them all.
+A capture starts as packets on a one-way link. DiodeWatch turns them into conversations, measures each one, applies rules and models, and writes an alert with its evidence attached. The sections follow that path from the first file to the screen and name the code that does each step. You do not need a networking background; the glossary at the end collects the terms.
 
-Read it top to bottom once. After that it works as a map: each stage stands on
-its own, so you can jump to the one you are touching.
+Read it once from top to bottom. After that, each stage stands on its own, so
+you can jump to the one you are changing.
 
 **Related docs:** [diode.md](diode.md) · [features.md](features.md) ·
 [ml.md](ml.md) · [rules.md](rules.md) · [alerts.md](alerts.md) ·
@@ -15,7 +12,7 @@ its own, so you can jump to the one you are touching.
 
 ---
 
-## At a glance
+## The short path
 
 Something crosses a network link that only goes one way. DiodeWatch reads a copy
 of that traffic, groups the individual packets into conversations (called
@@ -28,19 +25,16 @@ question about them:
 2. **Models** ask learned questions. A model was shown millions of labelled
    conversations first, so it answers with a probability instead of a yes/no.
 
-When either one says something looks like an attack, DiodeWatch writes an
-**alert**. An alert is not merely a notification. It is a sealed piece of evidence:
-what fired, the observed value, the threshold, the time window, the attacker and
-victim addresses, and a MITRE ATT&CK label. Alerts go into a SQLite database
-that is chained with hashes so a changed record is detectable, and they show up
-on two live screens. One button turns any alert into a STIX 2.1 bundle or an
-OCSF 1.10 Detection Finding, formats another agency's security system can
-ingest.
+When either one finds something, DiodeWatch writes an **alert**: what fired,
+the value it saw, the threshold, the time window, the two addresses, and a MITRE
+ATT&CK label. Alerts go into a SQLite database chained with hashes, so a changed
+record is visible. Both live screens show them. One button exports an alert as a
+STIX 2.1 bundle or an OCSF 1.10 Detection Finding, formats another agency's
+security system can read.
 
-Running beside all of this, a small component proves that DiodeWatch itself has
-sent **zero packets back** into the network it watches. That proof is on the
-screen too, and if the machine cannot observe it, the screen says so instead of
-showing a fabricated zero.
+A separate component watches DiodeWatch's own outbound traffic and shows whether
+it sent anything back. If the host cannot observe that, the screen says so
+instead of showing a zero.
 
 ---
 
@@ -112,7 +106,7 @@ Follow them in order and you have watched one packet become an incident report.
 
 **In:** a fresh machine. **Out:** an environment that can run everything, offline.
 
-`setup\setup.bat` (Windows) or `bash setup/setup.sh` (Linux/macOS) creates a
+[`setup\setup.bat`](../setup/setup.bat) (Windows) or `bash setup/setup.sh` (Linux/macOS) creates a
 private Python environment in `.venv/` and installs the pinned dependencies. For
 an air-gapped room, `setup\setup.bat --offline` installs from `setup\wheels\`
 instead of the internet, and `setup.sh` falls back to that wheelhouse by itself
@@ -126,7 +120,7 @@ knowing because it explains a behaviour you will otherwise see on screen:
 2. It regenerates the demo captures offline if they are absent
    ([scripts/generators/make_demo_pack.py](../scripts/generators/make_demo_pack.py)),
    in seconds, from a fixed recipe. No datasets are needed to run the demo.
-3. It restores missing pinned artifacts from `docs/evaluation/models/`
+3. It restores missing pinned artifacts from [`docs/evaluation/models/`](evaluation/models)
    (`*.joblib` plus the calibration and drift JSON), which is what enables the
    C2-beacon and DGA channels. If there is nothing to copy, it **warns** and the
    ML channels stay silent while the rules still fire.
@@ -138,7 +132,7 @@ Two facts about this stage that matter later:
 
 * The wheelhouse is built for exactly CPython 3.11, so an air-gapped install
   wants 3.11.
-* `requirements.txt` pins scikit-learn to one exact version because the model
+* [`requirements.txt`](../requirements.txt) pins scikit-learn to one exact version because the model
   files in `models/` are pickles written by that version, and a pickle from one
   scikit-learn is not guaranteed to load in another.
   [tests/test_ml_provenance.py](../tests/test_ml_provenance.py)
@@ -162,7 +156,7 @@ one at a time and three decisions happen per packet:
    report exactly `packets=… ip=… skipped=…`.
 2. **Which conversation does it belong to?** The flow key is built by sorting the
    two endpoints
-   ([`_endpoint_key`](../src/ingest/pcap_reader.py#L68)).
+   (`_endpoint_key`).
    Sorting means direction does not matter, so a request and its reply fold into
    the same record instead of appearing as two separate conversations. This is
    what makes "how much came back" measurable at all, and asymmetry is the signal
@@ -187,7 +181,7 @@ The consequence worth remembering: this stage keeps **no payload bytes at all**.
 Only sizes, counts, timings, ports, protocol numbers and TCP flag counts survive.
 That is not a shortcut, it is the design. If a threat is encrypted, DiodeWatch
 never needs the key, because it was never planning to read the body. The separate
-TLS/QUIC metadata pass in `src/ingest/tls_metadata.py` reads only plaintext
+TLS/QUIC metadata pass in [`src/ingest/tls_metadata.py`](../src/ingest/tls_metadata.py) reads only plaintext
 handshake records and QUIC headers; it never writes application payload bytes.
 
 ---
@@ -291,7 +285,7 @@ first thing a retrain picks up.
 Three behaviours here are worth understanding because they prevent whole classes
 of wrong answers:
 
-**Divide-by-zero becomes NaN, never infinity.** [`_safe_divide()`](../src/features/engine.py#L31)
+**Divide-by-zero becomes NaN, never infinity.** `_safe_divide()`
 returns NaN when the divisor is zero. A flow with zero duration has an *undefined*
 rate, not an infinitely large one. This matters because an infinity in a rate
 column would max out every threshold and manufacture an attack summary out of a
@@ -302,7 +296,7 @@ guard downstream.
 destination ports did this source contact" is not a property of one flow, so it
 needs to see its neighbours. The engine does it with vectorized `groupby`
 transformations, including a Shannon entropy of each source's destination-port
-distribution ([`_group_value_entropy()`](../src/features/engine.py#L47)).
+distribution (`_group_value_entropy()`).
 
 **Entropy** appears twice in this project and means the same thing both times: how
 spread-out a set of choices is. A load balancer touching ports 80, 443 and 8080
@@ -398,7 +392,7 @@ CIC-IDS2017 Wednesday corpus, `server_share <= 0.2` alone removes 65 of the 66
 high-cardinality benign windows. That is why it is the decisive gate and not the
 byte-size one.
 
-**Confidence is not a probability.** [`Rule.make_alert()`](../src/detectors/base.py#L49)
+**Confidence is not a probability.** `Rule.make_alert()`
 sets it to the unweighted fraction of that rule's conditions that fired. If 3 of
 4 conditions hold, confidence is 0.75, and the evidence list visibly names the one
 that did not. A reader can therefore never mistake a rule score for a calibrated
@@ -412,7 +406,7 @@ one destination), and it explicitly retracts an earlier claim that did not
 reproduce. Read the docstrings, or [rules.md](rules.md); the rules are not as clean
 as a threshold table makes them look, and the project says so in the code.
 
-`scripts/checks/check_thresholds.py` re-measures every one of those figures against
+[`scripts/checks/check_thresholds.py`](../scripts/checks/check_thresholds.py) re-measures every one of those figures against
 the pinned corpus and exits non-zero if a number drifts.
 
 ---
@@ -434,7 +428,7 @@ The main supervised model. It scores each flow on **59 numbers**: the 38 flow
 features from Stage 3, plus the 12 per-destination and 9 per-source window
 aggregates from Stage 4, merged onto every flow as context columns prefixed `wdst_`
 and `wsrc_`
-([`add_window_context()`](../src/detectors/ml/supervised_windows.py#L78)).
+(`add_window_context()`).
 
 Why context is merged at all: per-flow features alone cannot separate benign from
 attack traffic well. A single 40-packet HTTP flow is identical whether or not the
@@ -543,7 +537,7 @@ Two detection channels, kept clearly separate in the output:
 1. **Watchlist lookup.** Exact JA3 hash match against the pinned abuse.ch malicious
    JA3 list. This is deterministic and auditable, and the code labels it as a
    lookup rather than pretending it is ML. The list is committed at
-   `docs/evaluation/tls/ja3_fingerprints.csv` instead of being fetched, because
+   [`docs/evaluation/tls/ja3_fingerprints.csv`](evaluation/tls/ja3_fingerprints.csv) instead of being fetched, because
    `data/` is gitignored and a watchlist that exists only there is silently empty on
    a fresh clone. No JA4 watchlist is pinned, so JA4/JA4S are **not** used as a
    second lookup and no detection claim is attached to them.
@@ -615,7 +609,7 @@ them inconsistently:
    T1573. ATT&CK is the shared vocabulary of security operations centres, so an
    alert carrying these codes drops into another organisation's matrix view without
    translation.
-2. **Severity** comes from [`severity_for()`](../src/alerts/schema.py#L126):
+2. **Severity** comes from `severity_for()`:
    a fixed base per class (`exfil` and `webattack` start at critical, `ddos` and the
    C2 classes at high, `scan` at medium), escalated one notch when confidence is at
    least 0.9. Detectors never hand-set severity, so two runs of the same detection
@@ -625,7 +619,7 @@ them inconsistently:
    produces the same id, which is what makes re-ingestion idempotent in Stage 8 and
    makes an identity change mean the detection genuinely differs.
 4. **Display names** come from one table shared by both screens
-   ([`display_class()`](../src/alerts/schema.py#L114)).
+   (`display_class()`).
    An unlisted class keeps its own name upper-cased rather than being given an
    invented friendly label, and the worst severity across a session becomes the
    posture headline CALM / GUARDED / ELEVATED / CRITICAL.
@@ -667,7 +661,7 @@ breaks every link after it, and the verifier names the first break.
 A documented limitation is stated in the code rather than left to the reader: the database
 alone is only tamper-evident against someone who cannot write it. With write access,
 a forged history can be re-hashed link by link. So each new head is also appended to
-a second file beside the database ([`ledger_path()`](../src/alerts/store.py#L141)).
+a second file beside the database (`ledger_path()`).
 Truncating or rewriting the chain now has to happen in two places, and verification
 fails when they disagree. It is an **anchor, not a seal**, and [alerts.md](alerts.md)
 says so.
@@ -678,12 +672,14 @@ re-triage update its verdict without rewriting history.
 
 The live path wraps all this in
 [`LiveEvidenceStore`](../src/alerts/live_store.py):
-one database per session, batched inserts per closed window (a 10,000 flows/s replay
+one database per replay session, batched inserts per closed window (a 10,000 flows/s replay
 must not stall on per-alert fsync), and **every failure degrades to the in-memory
 ring buffer with an explicit reason**. The wall never crashes and never fakes a
-chain. The chain also *continues* across restarts rather than being deleted on
-launch, which is why a replayed capture collapses into "N re-detections collapsed"
-instead of showing an old finding as a new one.
+chain. A process restart *continues* the current chain; starting a new replay
+archives the previous db and ledger as a pair and opens a clean chain, so the
+next demo run fires its own alerts instead of collapsing all of them into the
+previous session. Re-ingesting the same alert inside one session still collapses
+into "N re-detections collapsed" rather than showing an old finding as new.
 
 `python -m src.alerts.cli` exposes the store directly: `store`, `recent`, `report`,
 `stix`, `ocsf`, `stats`, `verify-chain`.
@@ -752,11 +748,11 @@ recall, F1 and the live counters), **Diode Proof** (the guard's live status).
 
 **Mission control wall**
 ([apps/mission_control/server.py](../apps/mission_control/server.py),
-port 8530) is a FastAPI backend plus the analyst wall it serves: `/` is the home
+port 8530) is a FastAPI backend plus the analyst wall it serves. `/` is the home
 page and the wall in one and `/status` is its service board, both built in
 [frontend/](../frontend)
 with Vite, React and TypeScript and shipped as that build's committed bundle
-inside `apps/mission_control/static/`, the directory the server already mounts
+inside [`apps/mission_control/static/`](../apps/mission_control/static), the directory the server already mounts
 at `/`, so the offline launch still needs no Node, no registry and
 no CDN, while the stylesheet and the formatter module the bundle imports are
 hand-written and served beside it. One shared replay session is driven by a
@@ -1009,7 +1005,7 @@ before the alert existed.
 This is a functional subsystem, not a statement of intent, and it is the reason the numbers in
 [benchmarks.md](benchmarks.md) can be quoted at all.
 
-`scripts/checks/check_claims.py` fails CI if a judge-facing document over-claims. It
+[`scripts/checks/check_claims.py`](../scripts/checks/check_claims.py) fails CI if a judge-facing document over-claims. It
 scans README, `docs/**/*.md`, the web UI and the Streamlit UI against six contracts:
 
 1. **Banned phrasings.** Wording that must never reach a judge. Absolute
@@ -1102,7 +1098,7 @@ opinion.
 
 ## 8. The separate track in this repo: the WAF harness
 
-`waf/` is **not** part of the diode pipeline and it would be wrong to imply it is. It
+[`waf/`](../waf) is **not** part of the diode pipeline and it would be wrong to imply it is. It
 is a self-contained ModSecurity v3 ruleset plus a stdlib-only replay harness that
 measures it: 16 rules with IDs 100100-100270, no Core Rule Set dependency, a 20-case
 corpus (12 attack, 8 benign), and committed armed-versus-disabled replay results. It

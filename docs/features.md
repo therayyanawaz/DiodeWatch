@@ -1,9 +1,6 @@
 # Feature schema
 
-The frozen feature schema is declared in **`src/features/specs.py`**, the single
-source of truth for the detectors. Every feature names its family, dtype,
-semantics and (for future entries) the data stage that will fill it.
-`python -m src.features.pipeline --describe` prints the registry.
+The fixed feature list lives in **[`src/features/specs.py`](../src/features/specs.py)**, the one source of truth for the detectors. Each feature names its group, data type, meaning, and (for future entries) the stage that will fill it. Run `python -m src.features.pipeline --describe` to print the list.
 
 ## Pipeline
 
@@ -76,7 +73,7 @@ stand behind, declared in the registry so the schema grows without churn:
 
 ## Parity verification
 
-`scripts/experiments/spotcheck_features.py` compares every feature row against the original
+[`scripts/experiments/spotcheck_features.py`](../scripts/experiments/spotcheck_features.py) compares every feature row against the original
 CIC slice (positionally aligned, unify preserves source row order, asserted via
 flow ids):
 

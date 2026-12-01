@@ -1,8 +1,6 @@
 # ML Detectors
 
-The ML layer sits beside the rule layer and emits the same
-`src.alerts.schema.Alert` envelope (`timestamp`, `flow_id`, `threat_class`,
-`confidence`, evidence with observed-vs-threshold items). Unified entry point:
+The ML layer sits beside the rule layer. It sends the same alert record as the rules: `timestamp`, `flow_id`, `threat_class`, `confidence`, and evidence that compares what was seen with the threshold. One command runs every channel:
 
 ```bash
 python -m src.detectors.ml_engine \
@@ -12,10 +10,10 @@ python -m src.detectors.ml_engine \
 
 The engine loads trained artifacts from `models/` (missing artifacts degrade
 gracefully: rule-mode DGA, watchlist-only TLS, no flow+context alerts). Two of
-those artifacts are distributed under `docs/evaluation/models/` and carry a model
+those artifacts are distributed under [`docs/evaluation/models/`](evaluation/models) and carry a model
 card each, with the digest of the exact bytes and the training column order that
 every scorer depends on: see [`docs/models/`](models/README.md). The end-to-end
-train + gate + engine check runs via `scripts/checks/check_ml.py`:
+train + gate + engine check runs via [`scripts/checks/check_ml.py`](../scripts/checks/check_ml.py):
 
 ```bash
 python scripts/checks/check_ml.py train-windows train-beacon train-dga train-tls gates engine
@@ -33,9 +31,9 @@ numbers `73` and `38` refer to different quantities:
 
 | | count | source of truth | what it is |
 |---|---|---|---|
-| **Declared registry** | **79** | `src/features/specs.py` (`FEATURES`) | every column the schema declares for a flow record: 73 marked `active` plus 6 marked `future` (declared but not yet emitted, so the schema can grow without churn). |
-| **Active registry** | **73** | same list, `status == "active"` | what `features.engine.build_features` actually emits; this is the number `docs/features.md` documents. |
-| **Model matrix** | **38** | `src/detectors/ml/features.py` (`MODEL_FEATURES`) | the numeric subset a classifier consumes. |
+| **Declared registry** | **79** | [`src/features/specs.py`](../src/features/specs.py) (`FEATURES`) | every column the schema declares for a flow record: 73 marked `active` plus 6 marked `future` (declared but not yet emitted, so the schema can grow without churn). |
+| **Active registry** | **73** | same list, `status == "active"` | what `features.engine.build_features` actually emits; this is the number [`docs/features.md`](features.md) documents. |
+| **Model matrix** | **38** | [`src/detectors/ml/features.py`](../src/detectors/ml/features.py) (`MODEL_FEATURES`) | the numeric subset a classifier consumes. |
 
 **38 of the 73 active columns are model inputs.** The other 35 are the nine
 `meta` columns the model never sees, `flow_id`, `src_ip`, `src_port`, `dst_ip`,
@@ -64,7 +62,7 @@ print('declared', len(FEATURES), '| active', len(a), '| model', len(MODEL_FEATUR
 
 ## What trains on what
 
-| Module | Corpora (see `docs/datasets.md` + SHA256 manifest) | Evaluation |
+| Module | Corpora (see [`docs/datasets.md`](datasets.md) + SHA256 manifest) | Evaluation |
 |---|---|---|
 | `ml.supervised_windows` (flow + window context) | CIC‑IDS2017, all 8 days: 2,264,599 training rows and 566,144 held-out rows. The pinned artifact is this model, rebuilt 2026-11-27 on scikit-learn 1.9.0 | Protocol A: stratified per-day flow split 80/20; Protocol B: leave-one-day-out for ddos. LOSO disclosure: the two held-out folds measure AUC 0.9205 and 0.9971, while the fixed training threshold yields recall 0.0 on both; the pooled in-sample result is never quoted as cross-day generalization |
 | `ml.supervised` (reference, flow-level only) | same CIC‑IDS2017 days, five one-vs-rest classes | Training diagnostic only. No artifact is pinned and no cross-corpus metric is published; the old retrained table was withdrawn with its unpinned bytes |
@@ -177,7 +175,7 @@ thresholds and limitations: [drift.md](drift.md) and
   (precision 0.999996, 440,030/440,031 benign silent). That figure is
   per-flow ML-engine precision only; the rule layer's own benign-window
   count on the same corpus is 0 of 57 alerts, and 5 of 96 benign-only on the
-  full CIC-IDS2017 register, see `docs/rules.md`.
+  full CIC-IDS2017 register, see [`docs/rules.md`](rules.md).
   Deployment must preserve the training aggregation horizon (full replay of
   the captured window), and per-deployment threshold calibration is advised
   (see LOSO finding in `window_metrics.json`).

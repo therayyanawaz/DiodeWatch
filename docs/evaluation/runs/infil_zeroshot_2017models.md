@@ -1,6 +1,8 @@
 # Transfer evaluation, zero-shot cross-corpus summary
 
-Zero-shot protocol: models loaded from `models/`; target labels used **only** for scoring. Rules = window-layer alone; ML = gated ensemble (fail-closed).
+This was a zero-shot test: the models came from `models/`, and the target labels were used **only** to score the result. Rules ran on the window layer alone; ML ran as a gated ensemble that fails closed.
+
+Source: [`infil_zeroshot_2017models.json`](infil_zeroshot_2017models.json).
 
 ## cic-ids2018-nf-v2-infil, 331,100 flows
 - feature families not computed (declared future, reported, never faked): `iat_*, pkt_len_*, active_idle_*, dns_domain_length, dns_domain_entropy, dns_nxdomain_rate, tls_ja3, tls_ja3s`

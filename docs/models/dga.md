@@ -1,8 +1,6 @@
 # Model card, `dga_lgbm.joblib`
 
-Domain-name classifier for algorithmically generated names and DNS tunnels. It
-scores one queried name, not a host and not a session: the evidence is the shape
-of the string, so every name stands on its own.
+This model looks for algorithmically generated domain names and DNS tunnels. It scores one queried name at a time, not a host or a session. The evidence is the shape of the string, so each name stands on its own.
 
 ## What it reads
 
@@ -52,7 +50,7 @@ threshold.
 
 Trained on the DGA families and the benign name population described in
 [`docs/datasets.md`](../datasets.md); the measured behaviour, including the
-false-positive families, is in `docs/evaluation/runs/dga_metrics.json`.
+false-positive families, is in [`docs/evaluation/runs/dga_metrics.json`](../evaluation/runs/dga_metrics.json).
 
 The limits worth repeating next to an alert:
 
@@ -74,11 +72,11 @@ The limits worth repeating next to an alert:
 
 | | |
 |---|---|
-| File | `docs/evaluation/models/dga_lgbm.joblib` |
+| File | [`docs/evaluation/models/dga_lgbm.joblib`](../evaluation/models/dga_lgbm.joblib) |
 | Bytes | 2,108,576 |
 | sha256 | `e73713e26a46594592b8c45c24fba693873513466e81c5c1fe3deeb372e03616` |
 | Restored to | `models/dga_lgbm.joblib` |
-| Loader | `src/detectors/ml/dga.py` |
+| Loader | [`src/detectors/ml/dga.py`](../../src/detectors/ml/dga.py) |
 
 As with the beacon channel, an absent file means the channel reports itself
 unavailable and the pipeline continues on its rule path.

@@ -1,9 +1,6 @@
 # Rule-Based Detectors
 
-Immediate, interpretable detection ahead of the ML layer. One module per
-threat signature family; every alert is a `src.alerts.schema.Alert` with
-`timestamp`, `flow_id`, `threat_class`, `confidence`, and evidence items that
-state **observed value vs threshold** (with units and a human-readable line).
+The rule layer runs first, before the ML models. Rules are easy to read and give the same answer every time. There is one module for each kind of attack: [`ddos.py`](../src/detectors/ddos.py), [`slowdos.py`](../src/detectors/slowdos.py), [`scan.py`](../src/detectors/scan.py), and [`exfil.py`](../src/detectors/exfil.py). Every alert is a `src.alerts.schema.Alert` with a `timestamp`, `flow_id`, `threat_class`, `confidence`, and evidence that shows the **value we saw next to the threshold** (with units and a plain sentence).
 
 ## Pipeline
 
@@ -227,5 +224,5 @@ run_rules(flows, rules=make_rules({"ddos": {"flows_per_sec": 100.0}}))
   must stay silent. The rule now emits `slowdos`; the pinned ML classifier
   still folds the class into `ddos` because its artifacts were not retrained,
   so rule-only cells carry the slow-DoS claim.
-* The cross-corpus transfer numbers in `docs/evaluation/transfer.md` are the
+* The cross-corpus transfer numbers in [`docs/evaluation/transfer.md`](evaluation/transfer.md) are the
   source of truth for generalisation; this table is a calibration record.

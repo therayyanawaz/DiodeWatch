@@ -44,7 +44,7 @@ def _app_version() -> str:
 
 from src.alerts.export_ocsf import write_ocsf
 from src.alerts.export_stix import write_stix
-from src.alerts.live_store import LiveEvidenceStore
+from src.alerts.live_store import LiveEvidenceStore, db_path
 from src.alerts.pack import MlChannelReplay, ensure_pack
 from src.alerts.report import render_report_page, triage_line, write_report
 from src.alerts.schema import CLASS_NAMES, THREAT_LEVELS, Alert, display_class
@@ -148,8 +148,6 @@ class ReplaySession:
         async with self.lock:
             await self._stop_task()
             self._apply_params(params)
-            self.store.close()
-            self.store = LiveEvidenceStore()
             self.window_gen = None
             self.ml_replay = None
             self.span = None
@@ -161,6 +159,14 @@ class ReplaySession:
                                    "message": "Loading capture…"})
             ok = await asyncio.to_thread(self._start_replay_sync)
             if not ok or self._epoch != epoch:
+                return
+            try:
+                self._open_new_session_store()
+            except OSError as e:
+                self.state = "error"
+                self.error = f"could not archive the previous session: {e}"
+                await self._broadcast({"type": "state", "state": "error",
+                                       "message": self.error})
                 return
             self.state = "running"
             _LOG.info("replay started", extra={
@@ -183,6 +189,26 @@ class ReplaySession:
                                                       or 1000)))
         except (TypeError, ValueError):
             self.params["tick_ms"] = 1000
+
+    def _open_new_session_store(self) -> None:
+        """Archive the previous replay's chain and open a fresh one.
+
+        One db describes one replay session. Reusing it made the next launch suppress
+        every detection as a re-detection of the prior run, so the wall showed zero
+        alerts while its headline still read CRITICAL. The old db and ledger are kept
+        as a pair by LiveEvidenceStore.archive(); only a process restart resumes them.
+        """
+        same_path = self.store.path.resolve() == db_path().resolve()
+        links = 0
+        if same_path:
+            try:
+                links = int(self.store.chain().get("links", 0))
+            except Exception:  # noqa: BLE001, a broken chain must not block a new run
+                links = 1
+        self.store.close()
+        if same_path and links:
+            self.store.archive()
+        self.store = LiveEvidenceStore()
 
     def _start_replay_sync(self) -> bool:
         """Resolve the capture + build the window generator (blocking OK)."""
@@ -312,13 +338,15 @@ class ReplaySession:
         async with self.lock:
             await self._stop_task()
             self.state = "idle"
-            self.store.close()
-            self.store = LiveEvidenceStore()
+            self.error = None
+            try:
+                self._open_new_session_store()
+            except OSError as e:
+                self.error = f"could not archive this session: {e}"
             self.window_gen = None
             self.ml_replay = None
             self.span = None
             self.last_capture_end = None
-            self.error = None
         _LOG.info("replay reset")
         await self._broadcast({"type": "state", "state": "idle"})
 

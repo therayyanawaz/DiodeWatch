@@ -1,16 +1,12 @@
 # Laya System-1 triage channel
 
-**Detection decides *that* something is suspicious; triage decides *what to
-do about it*.** The Laya channel adds a calibrated first-pass analyst to the
-alert pipeline: it reads the same observed-vs-threshold evidence a human
-would, and answers three typed questions about every alert in one ONNX
-forward pass, fully offline, on the enclave side of the diode.
+**Detection decides *that* something is suspicious. Triage helps decide *what to do about it*.** Laya adds a first-pass helper to the alert pipeline. It reads the same evidence a person would read and answers three fixed questions about each alert in one ONNX pass. It runs fully offline on the protected side of the diode.
 
 Laya is the open-source, Jev-compatible System-1 decision model (Convai
 Innovations; Apache-2.0 weights, MIT runtime), a ModernBERT encoder plus a
 from-scratch decision head, exported to one ONNX graph. It generates no text.
-DiodeWatch integrates it via `src/triage/` (this doc) and the pinned bundle
-fetcher `scripts/fetch/fetch_laya.py`; the reference ports it follows are
+DiodeWatch integrates it via [`src/triage/`](../src/triage) (this doc) and the pinned bundle
+fetcher [`scripts/fetch/fetch_laya.py`](../scripts/fetch/fetch_laya.py); the reference ports it follows are
 `rl_common.py`/`rl_agent_api.py` in the checkpoint and the TS port
 [`receptron/laya`](https://github.com/receptron/laya).
 
@@ -129,7 +125,7 @@ reproduce it.
 Dashboard: the Evidence tab shows the verdict banner when `triage` is
 present on the selected alert.
 
-## Background worker (`src/triage/worker.py`)
+## Background worker ([`src/triage/worker.py`](../src/triage/worker.py))
 
 `TriageWorker` is a daemon thread that moves triage fully off the replay
 hot path. Callers `submit(alert)` (or `submit_many`); the worker scores

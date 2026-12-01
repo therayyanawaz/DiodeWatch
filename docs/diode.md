@@ -1,8 +1,6 @@
 # Diode Guard, Enforce and Prove "No Outbound Traffic"
 
-The unidirectional constraint is a **firewall property**, not a code
-convention: the analytics identity physically cannot send anything outside
-loopback, and a live panel shows the kernel's own counters as proof.
+The one-way rule is enforced by a **firewall**, not by a coding habit. The analytics user cannot send anything outside the local machine, and a live panel shows the operating system's own counters as proof.
 
 ```
  protected uid (analytics pipeline, UI, monitor)
@@ -21,7 +19,7 @@ loopback, and a live panel shows the kernel's own counters as proof.
 
 ## What enforces
 
-`src/diode/enforcer.py` installs one `inet` table `diode` with an OUTPUT
+[`src/diode/enforcer.py`](../src/diode/enforcer.py) installs one `inet` table `diode` with an OUTPUT
 chain (nftables primary, `iptables -m owner` fallback):
 
 ```
@@ -41,7 +39,7 @@ meta skuid <uid> counter drop         # everything else: refused by the kernel
 
 ## What proves
 
-`src/diode/monitor.py` polls every 2 s (stdlib reads, no privileges):
+[`src/diode/monitor.py`](../src/diode/monitor.py) polls every 2 s (stdlib reads, no privileges):
 
 | Signal | Source | Meaning |
 |---|---|---|
@@ -77,7 +75,7 @@ python -m src.diode.cli remove                     # take the profile down (idem
 DIODE_DASHBOARD_ALLOW_ANONYMOUS=1 streamlit run apps/dashboard/diode_panel.py  # local panel (polls status JSON)
 ```
 
-Acceptance (both paths, `scripts/checks/check_diode.py`, exit 0 = pass):
+Acceptance (both paths, [`scripts/checks/check_diode.py`](../scripts/checks/check_diode.py), exit 0 = pass):
 
 ```bash
 python scripts/checks/check_diode.py      # auto-selects enforced vs monitor-only

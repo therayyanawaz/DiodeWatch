@@ -1,9 +1,6 @@
 # Model card, `flowctx_lgbm.joblib`
 
-One-vs-rest LightGBM ensemble for flow plus 10-second window context. Each
-threat class has its own binary booster, decision threshold and imputation
-medians. The ensemble scores one flow at a time, but the window aggregates on
-that flow describe the traffic around it.
+This is a LightGBM model that looks at one flow plus the 10-second window around it. Each threat class has its own small model, cutoff, and fill-in values. It scores one flow at a time, but the window numbers describe the traffic around that flow.
 
 ## What it reads
 
@@ -99,7 +96,7 @@ with the weights so a loader cannot silently re-tune them.
 
 Trained on the eight CIC-IDS2017 day files: 2,264,599 protocol-A training rows
 and 566,144 held-out rows, 10-second windows. The run record with the measured
-behaviour is `docs/evaluation/runs/window_metrics.json`; this card records the
+behaviour is [`docs/evaluation/runs/window_metrics.json`](../evaluation/runs/window_metrics.json); this card records the
 artifact identity and the decision contract, not a second copy of the metrics.
 
 * **Protocol A shares window context across neighbouring flows.** The
@@ -121,11 +118,11 @@ a valid training or evaluation split.
 
 | | |
 |---|---|
-| File | `docs/evaluation/models/flowctx_lgbm.joblib` |
+| File | [`docs/evaluation/models/flowctx_lgbm.joblib`](../evaluation/models/flowctx_lgbm.joblib) |
 | Bytes | 2,326,265 |
 | sha256 | `01c72bbe06ed42ae5650147248333f0073dcff208a82db5a7d2ca935d2670a75` |
 | Restored to | `models/flowctx_lgbm.joblib` |
-| Loader | `src/detectors/ml/supervised_windows.py` |
+| Loader | [`src/detectors/ml/supervised_windows.py`](../../src/detectors/ml/supervised_windows.py) |
 
 If the file is absent the loader reports the channel unavailable and the
 pipeline continues on its rule path; nothing silently scores.

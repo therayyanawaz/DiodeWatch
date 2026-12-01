@@ -117,13 +117,27 @@ class LiveEvidenceStore:
         """Move a previous session's db and ledger aside, as a pair.
 
         They must move together: a ledger left behind next to a fresh db would read as a truncated chain.
+        A second archive in the same second gets a "-1" tag, the same tag on every half
+        of the pair, so repeated launches cannot collide or split the pair.
         """
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        for p in (self.path, ledger_path(self.path)):
-            for suffix in ("", "-wal", "-shm"):
-                f = Path(str(p) + suffix)
-                if f.exists():
-                    f.rename(f.with_name(f"{f.stem}.{stamp}{f.suffix}"))
+        files = [f for p in (self.path, ledger_path(self.path))
+                 for suffix in ("", "-wal", "-shm")
+                 for f in (Path(str(p) + suffix),) if f.exists()]
+        n = 0
+        while True:
+            tag = stamp if n == 0 else f"{stamp}-{n}"
+            pairs = [(f, f.with_name(f"{f.stem}.{tag}{f.suffix}"))
+                     for f in files]
+            if all(not target.exists() for _source, target in pairs):
+                break
+            n += 1
+        for source, target in pairs:
+            source.rename(target)
+
+    def archive(self) -> None:
+        """Move this session's db and ledger aside; close the store first."""
+        self._archive()
 
     def absorb(self, w: WindowResult) -> list[Alert]:
         """One closed window: feed the ring buffer, persist its alerts.

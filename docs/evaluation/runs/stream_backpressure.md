@@ -1,7 +1,8 @@
 # Stream intake: bounded queue and ingest-to-alert
 
-Measured 2026-11-28 13:14 IST on one Windows development workstation. The
-machine is not a deployment target; these are the timings this host produced.
+We measured this on 2026-11-28 at 13:14 IST on one Windows development machine. That machine is not a deployment target; these are the timings it produced.
+
+Source: [`stream_backpressure.json`](stream_backpressure.json), produced by [`bench_stream.py`](../../../scripts/benchmarks/bench_stream.py).
 
 ```bash
 python scripts/benchmarks/bench_stream.py --rates 5000,10000,50000 --windows 6

@@ -1,11 +1,6 @@
-# Analyst UIs, Mission-Control Wall · Streamlit Dashboard
+# The Two Screens: Mission-Control Wall and Streamlit Dashboard
 
-Two judge-facing surfaces over the same detection pipeline, both fully offline:
-the mission-control wall (`apps/mission_control/`, `:8530`) and
-a four-tab Streamlit dashboard (`apps/dashboard/`, `:8501`) that replays a
-capture, watches alerts fire in real time, drills into any alert's evidence,
-shows the measured evaluation numbers, and proves zero egress. The wall is
-documented first, then the Streamlit tabs.
+The wall lives in [`apps/mission_control/`](../apps/mission_control) and listens on port `:8530`. The four-tab Streamlit dashboard lives in [`apps/dashboard/`](../apps/dashboard) and listens on `:8501`. Both replay a capture, show alerts as they fire, let you open the evidence behind any alert, show the measured results, and prove that DiodeWatch sent nothing back out. The wall comes first, then the Streamlit tabs.
 
 ```bash
 python run.py web --ui wall                          # wall on :8530
@@ -16,17 +11,11 @@ python run.py web                                    # dashboard on :8501
 
 ## The mission-control wall, `apps/mission_control/` (:8530)
 
-FastAPI serves `apps/mission_control/static` and pushes the replay over a
-WebSocket; no page makes a font or CDN request. `/` is the home page and the
-analyst wall in one, `/status` its service board, both built from `frontend/`
-(Vite + React + TypeScript) and shipped as that build's committed bundle, so the
-offline launch asks nothing of the host: no Node, no registry, no CDN. The
-stylesheet and the formatter module the bundle is built against are hand-written
-and sit beside it.
+FastAPI serves the built files in [`apps/mission_control/static`](../apps/mission_control/static) and pushes updates over a WebSocket. No page asks for a font or a CDN. `/` is the home page and the wall in one; `/status` is the service board. Both come from [`frontend/`](../frontend) (Vite + React + TypeScript) and ship as a committed build, so an offline launch needs no Node, no package registry, and no CDN. The stylesheet and formatter are hand-written and sit beside the build.
 
 | Route | Answers |
 |---|---|
-| `/`, `/status` | the wall and the service board, the build's two pages, each a `FileResponse` off `apps/mission_control/static/`, so neither needs a mount invented for it |
+| `/`, `/status` | the wall and the service board, the build's two pages, each a `FileResponse` off [`apps/mission_control/static/`](../apps/mission_control/static), so neither needs a mount invented for it |
 | `/ws/live` | snapshot on connect: state, params, source, progress, metrics, timeline, `class_stats`, `class_names`, `threat_levels`, evidence, and the last `FEED_CAP` alerts |
 | `/api/session` | GET = the same snapshot; POST starts a replay (`source`, `window_s`, `tick_ms`); `/api/session/pause`, `/resume`, `/reset` |
 | `/api/sources` | the demo capture, every pack scenario whose pcap exists, plus loose files in `data/pcaps/` |
@@ -36,10 +25,10 @@ and sit beside it.
 | `/api/diode` | the status file **plus the server's verdict**: heartbeat freshness, counter monotonicity, whether byte accounting actually ran |
 | `/api/chain` | `LiveEvidenceStore.chain()`: the live session's link count and head hash, and whether an append-only ledger beside the db anchors it |
 | `/api/chain/verify` | re-hashes every alert payload and re-walks the chain against the ledger; asked for by the board's RE-VERIFY button, never polled, because it reads the whole session |
-| `/api/demo_script` | `docs/demo_script.md`, rendered by the wall's own help button |
+| `/api/demo_script` | [`docs/demo_script.md`](demo_script.md), rendered by the wall's own help button |
 | `/api/health` | liveness only |
 
-Each number on screen has one owner, which keeps every reload consistent:
+Each number on screen has one owner, so every reload shows the same value:
 
 | Panel | Owner |
 |---|---|
@@ -55,13 +44,13 @@ N of M" and never allowed to redefine the counters above it.
 
 ### The wall's client, `frontend/`
 
-`frontend/src` is Vite + React + TypeScript, and its build output is committed
+[`frontend/src`](../frontend/src) is Vite + React + TypeScript, and its build output is committed
 into `apps/mission_control/static/`, the directory the server already mounts at
 `/`; `/` and `/status` serve those two pages and their chunks resolve as
 `/assets/…`. Committing the output is what keeps the offline launch reproducible, and
 it is also the one way a shipped artifact could drift away from the source that
 made it, so CI rebuilds `frontend/` on Node 22 and fails unless that directory
-is byte-identical to what that build writes (`.github/workflows/ci.yml`). The
+is byte-identical to what that build writes ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)). The
 bundle's chunks are content-hashed, so only the two page shells and the
 hand-written assets are revalidated per request.
 
@@ -80,6 +69,9 @@ table, the alert feed with its severity and class filters, the custody pill,
 the Diode Proof panel, the evidence drawer with its STIX, OCSF and report
 exports,
 the custom source picker, the seventeen help tooltips and the status board.
+Launching a replay (or pressing Reset) archives the previous replay's db and
+ledger as a pair and opens a fresh chain, so a repeated demo is a new session
+with its own feed rather than a run whose every alert is suppressed.
 The board is the build's second page rather than a hash route inside the SPA,
 so the existing `StaticFiles` mount and the `FileResponse` routes are the only
 components serving either page.
@@ -87,7 +79,7 @@ components serving either page.
 The wall takes its words from the server, `class_names` and `threat_levels`
 ride the snapshot, so the client owns no spelling, and renders
 `/api/diode`'s verdict instead of deriving one from a status file the monitored
-host wrote itself. It owns no clock either: `frontend/src/format.ts` re-exports
+host wrote itself. It owns no clock either: [`frontend/src/format.ts`](../frontend/src/format.ts) re-exports
 `fmt`, `fmtTime` and `fmtLocal` from `static/js/dom.js`, so the naive-UTC rule
 that `check_timefmt.mjs` proves on a +5:30 CI host is one implementation, not a
 verified file beside an unverified one. The feed is rendered newest-first on both
@@ -95,11 +87,11 @@ of its paths, because a prepending live push and a reversed rebuild disagree,
 and the counters and canvases animate on one rule, the deadband-and-rate
 interpolation in `useEased.ts`, with the inline `<symbol>` sprite carried
 identically by both page entries, so one diff settles both.
-`tests/ui/test_mission_control.py` pins the diode read-set, the route
+[`tests/ui/test_mission_control.py`](../tests/ui/test_mission_control.py) pins the diode read-set, the route
 references, the shared formatter, that feed order, all seventeen help
 tooltips' wording, every panel class contract, the ten status rows and every
 `#i-*` glyph the tree reaches for. `/` and `/status` are both in the asset walk,
-which then follows the `href`/`src` the served HTML actually carries, so a missing
+which then follows the `href`/[`src`](../src) the served HTML actually carries, so a missing
 or stale build output fails CI rather than a browser tab.
 
 `/status` reports ten services in two groups, Platform: Web/API server, Live
@@ -115,7 +107,7 @@ link it stopped at.
 
 Optional, in another terminal, the wall, the Diode Proof tab and the
 standalone panel all read the egress proof through one `ProofReader`
-(`src/diode/monitor.py`), so the status file, the verdict's staleness window
+([`src/diode/monitor.py`](../src/diode/monitor.py)), so the status file, the verdict's staleness window
 (`DIODE_PROOF_MAX_AGE_S`, default 90 s) and the heartbeat counter are shared
 and a monitor cannot be STALE on one surface while it reads ENFORCED on
 another. The file is `data/diode_status.json` by default, `DIODE_STATUS_FILE`
@@ -127,12 +119,9 @@ python -m src.diode.cli monitor          # monitor-only (no root needed)
 python -m src.diode.cli monitor --enforce   # enforced (root, Linux/nftables)
 ```
 
-### Who may drive the wall (`apps/mission_control/security.py`)
+### Who may drive the wall ([`apps/mission_control/security.py`](../apps/mission_control/security.py))
 
-The wall binds `127.0.0.1` by default, and loopback is not a boundary: any page
-the browser loads can reach it, and the POST routes start, pause and reset a
-replay that writes to the evidence store. Four protections apply, and they are
-independent:
+The wall listens on `127.0.0.1` by default. That is not a security boundary: any page the browser loads can reach it, and the POST routes start, pause, and reset a replay that writes to the evidence store. Four separate protections apply:
 
 * **Headers on every response**, including the 400, 401, 413 and 429:
   `frame-ancestors 'none'`, `script-src 'self'`, `object-src 'none'`,
@@ -153,7 +142,7 @@ independent:
 * **API rate limits.** 600 `/api` requests and 12 unsafe requests per 60 s
   window, then 429 with `Retry-After`. The buckets are global to the process,
   not per client: with one analyst and nginx in front, every request arrives
-  from 127.0.0.1 anyway. The point is to stop a scripted start/reset loop, not
+  from 127.0.0.1 anyway. The aim is to stop a scripted start/reset loop, not
   to meter a team.
 
 ```bash
@@ -183,19 +172,14 @@ that is genuinely intended. The browser client does not send a token, on purpose
 a token pasted into a page is a token in a page. A token-protected wall is driven
 through the API (the launchers, the CLI, `curl -H`), and the read-only pages stay
 readable so there is somewhere to put the token at all. For a network-facing
-deployment, `deployment.md` ships TLS termination, the single-worker systemd
+deployment, [`deployment.md`](deployment.md) ships TLS termination, the single-worker systemd
 unit and a Host drop-in; it does not add authentication, so the trusted-network
 restriction still applies. nginx forwards the browser's Host, so add the public
 name to `DIODE_ALLOWED_HOSTS` or the wall answers 400.
 
-## Who may open the Streamlit surfaces (`apps/dashboard/auth.py`)
+## Who may open the Streamlit surfaces ([`apps/dashboard/auth.py`](../apps/dashboard/auth.py))
 
-The dashboard and the standalone Diode Proof panel are locked by default. The
-gate runs before either script creates a session store, reads a capture or
-opens the status file, so an unauthenticated request renders a setup page and
-nothing else. Streamlit's own default binds every interface; the repository
-`.streamlit/config.toml` sets `server.address = "127.0.0.1"` so the default
-launch is local as well.
+The dashboard and the standalone Diode Proof panel are locked by default. The check runs before either script creates a session store, reads a capture, or opens the status file. A request without the password gets a setup page and nothing else. Streamlit normally listens on every interface; the repository's [`.streamlit/config.toml`](../.streamlit/config.toml) sets `server.address = "127.0.0.1"`, so the default launch stays on the local machine.
 
 One shared secret guards both surfaces:
 
@@ -261,9 +245,9 @@ boundary; it does not carry the dashboard password.
 
 * **Source**: three radio modes. *Demo pcap (synthetic threats)* replays
   `data/pcaps/demo_threats.pcap` (auto-generated on first run by
-  `scripts/generators/make_demo_pcap.py`); *Demo pack (scenario)* offers all
-  **six** scenarios registered in `src/alerts/pack.py` and generated by
-  `scripts/generators/make_demo_pack.py`, `01 · DDoS flood`, `02 · C2
+  [`scripts/generators/make_demo_pcap.py`](../scripts/generators/make_demo_pcap.py)); *Demo pack (scenario)* offers all
+  **six** scenarios registered in [`src/alerts/pack.py`](../src/alerts/pack.py) and generated by
+  [`scripts/generators/make_demo_pack.py`](../scripts/generators/make_demo_pack.py), `01 · DDoS flood`, `02 · C2
   beaconing (ML)`, `03 · DNS tunnel / DGA (ML)`, `04 · Exfil + port scan`,
   `05 · Slow-rate DoS`, `06 · Ratio exfiltration`, each showing its scenario
   caption and the detector expected to fire; *My pcap* lists every capture in
@@ -277,7 +261,7 @@ boundary; it does not carry the dashboard password.
 * **Replay**: flows are aggregated from the capture (CICFlowMeter idle
   semantics) and streamed through tumbling windows (default 10 s, 5-60 s); each
   window is evaluated by the rule detectors as it closes
-  (`src/alerts/watch.py`). `Windows per tick` (1-10) sets how far auto-refresh
+  ([`src/alerts/watch.py`](../src/alerts/watch.py)). `Windows per tick` (1-10) sets how far auto-refresh
   advances per tick, on a 1/2/3/5 s interval.
 * **Key metrics**: a session threat-level line (CALM/GUARDED/ELEVATED/CRITICAL
   from `store.metrics()["max_severity"]` through the same `THREAT_LEVELS` table
@@ -307,10 +291,7 @@ boundary; it does not carry the dashboard password.
 
 ### Tab 2, 🔎 Evidence
 
-The selected alert's full envelope: threat class, confidence, derived
-severity, ATT&CK technique + tactic, the flow 5-tuple, and an
-**observed-vs-threshold** table of every evidence item (the same objects an
-analyst would audit). Export buttons build, validate, and download:
+This tab shows the full record for the selected alert: threat class, confidence, severity, ATT&CK technique and tactic, the flow's five identifying values, and a table that compares each observed value with its threshold. The export buttons build, check, and download:
 
 * a **STIX 2.1 bundle** for the alert (`src.alerts.export_stix`,
   structurally validated before download);
@@ -342,9 +323,7 @@ analyst would audit). Export buttons build, validate, and download:
 
 ### Tab 4, 🔒 Diode Proof
 
-Prominent enforcement banner: **ENFORCED** (green indicator; kernel rules
-verified live) versus **MONITOR-ONLY** (amber indicator; explicit reason,
-enforcement is never silently assumed). Then the proof numbers from the diode monitor's status
+A large banner says **ENFORCED** (green; the kernel rules were checked live) or **MONITOR-ONLY** (amber; the reason is shown, and the page never pretends enforcement is on). Below it are the proof numbers from the diode monitor's status
 JSON (polled every 2 s via a Streamlit fragment, through the same
 `ProofReader` and verdict the wall serves at `/api/diode`; the tab body is the shared `apps/dashboard/diode_view.render_diode_proof()`, the same function the standalone `diode_panel.py` page runs, so one status file cannot be described two ways):
 
@@ -362,14 +341,14 @@ counters so "zero egress" is measured, not asserted.
 
 ## Architecture notes
 
-* `apps/dashboard/app.py` is thin: replay/state lives in `src/alerts/watch.py`
+* [`apps/dashboard/app.py`](../apps/dashboard/app.py) is thin: replay/state lives in `src/alerts/watch.py`
   (`replay_flows`, `WindowResult`, `ReplayStats`, `SessionStore`), headless
-  and unit-tested (`tests/ui/test_dashboard.py`); exports reuse
+  and unit-tested ([`tests/ui/test_dashboard.py`](../tests/ui/test_dashboard.py)); exports reuse
   `src.alerts.export_stix` / `src.alerts.export_ocsf` / `src.alerts.report`;
   the diode card polls
   `src.diode.monitor.read_status`. Auto-refresh uses `st.fragment` and only
   advances the replay, scrolling/selection elsewhere is untouched.
-* `apps/mission_control/server.py` reuses the same `SessionStore` and replay
+* [`apps/mission_control/server.py`](../apps/mission_control/server.py) reuses the same `SessionStore` and replay
   generator (the wall is a transport, not a second pipeline) and its API,
   snapshot shape and per-class aggregates are covered by
   `tests/ui/test_mission_control.py`, including a replay of the pinned models
@@ -389,7 +368,7 @@ counters so "zero egress" is measured, not asserted.
 
 Regenerate: `python scripts/generators/make_demo_pcap.py [--out PATH]`.
 
-## Acceptance (`scripts/checks/check_dashboard.py`, exit 0 = pass)
+## Acceptance ([`scripts/checks/check_dashboard.py`](../scripts/checks/check_dashboard.py), exit 0 = pass)
 
 Headless verification of everything the UI does: demo capture present →
 replay fires **all four signatures on the right windows with zero benign
@@ -398,7 +377,7 @@ validate, report renders) → diode status path verified → `apps/dashboard/app
 parses and declares the four tabs, and both Streamlit surfaces import the auth
 gate and invoke it before session state or a status file is read. The
 interactive checks (start offline, replay, click-through, Diode Proof at zero)
-are the same calls with a UI on top; `tests/ui/test_dashboard_auth.py` drives the
+are the same calls with a UI on top; [`tests/ui/test_dashboard_auth.py`](../tests/ui/test_dashboard_auth.py) drives the
 locked, password, lockout and local-demo paths.
 
 The wall's own JavaScript is gated too: `node --check` on every file it ships,

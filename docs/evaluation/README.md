@@ -1,22 +1,20 @@
 # Evaluation evidence, committed snapshot
 
-Snapshot committed 2026-10-24; the model pin was re-established 2026-11-27 and the paced stream run was added 2026-11-28.
-Metric values were copied from generated outputs; machine-specific path
-metadata was normalized; **no metric was hand-edited.**
+This snapshot was committed on 2026-10-24. The model pin was re-established on 2026-11-27, and the paced stream run was added on 2026-11-28. The metric values were copied from generated output, and machine-specific paths were normalized. **No metric was edited by hand.**
 
 | File | Origin |
 |---|---|
-| `transfer.md` | `results/transfer/summary.md` (consolidated cross-corpus summary) |
+| [`transfer.md`](transfer.md) | `results/transfer/summary.md` (consolidated cross-corpus summary) |
 | `runs/<corpus>_zeroshot_2017models.md` / `.json` | per-run `summary.md` / `transfer_results.json` from `scripts/benchmarks/bench_transfer.py --out results/transfer/<dir>` |
-| `runs/label_maps.json` | `results/transfer/label_maps.json` |
-| `runs/window_metrics.json` | the metrics embedded in the pinned `flowctx_lgbm.joblib` at training time (CIC‑IDS2017, rebuilt 2026-11-27) |
-| `runs/tls_metrics.json` | the metrics written by `scripts/checks/check_ml.py train-tls` beside the pinned TLS artifact |
+| [`runs/label_maps.json`](runs/label_maps.json) | `results/transfer/label_maps.json` |
+| [`runs/window_metrics.json`](runs/window_metrics.json) | the metrics embedded in the pinned `flowctx_lgbm.joblib` at training time (CIC‑IDS2017, rebuilt 2026-11-27) |
+| [`runs/tls_metrics.json`](runs/tls_metrics.json) | the metrics written by `scripts/checks/check_ml.py train-tls` beside the pinned TLS artifact |
 | `models/beacon_lgbm.joblib` | `models/beacon_lgbm.joblib`, pinned copy used by CI so the sidecar tests exercise the real trained model, not a fallback |
 | `models/dga_lgbm.joblib` | `models/dga_lgbm.joblib`, same for the DGA channel |
 | `models/flowctx_lgbm.joblib` | the CIC‑IDS2017 flow-context ensemble, pinned so the full-corpus ML cells can be re-scored |
 | `models/tls_novelty.joblib` | the watchlist plus novelty artifact, pinned so the TLS channel is deterministic |
-| `runs/max_scale.md` / `.json` | `results/transfer/max/summary.md` / `max_results.json` from `scripts/benchmarks/bench_corpora.py --out results/transfer/max`, regenerated and committed 2026-11-27 |
-| `runs/stream_backpressure.md` / `.json` | `scripts/benchmarks/bench_stream.py --rates 5000,10000,50000 --windows 6 --out docs/evaluation/runs/stream_backpressure.json`, run and committed 2026-11-28 |
+| [`runs/max_scale.md`](runs/max_scale.md) / `.json` | `results/transfer/max/summary.md` / `max_results.json` from `scripts/benchmarks/bench_corpora.py --out results/transfer/max`, regenerated and committed 2026-11-27 |
+| [`runs/stream_backpressure.md`](runs/stream_backpressure.md) / `.json` | `scripts/benchmarks/bench_stream.py --rates 5000,10000,50000 --windows 6 --out docs/evaluation/runs/stream_backpressure.json`, run and committed 2026-11-28 |
 
 Corpora naming: `ddos2019` = CIC-DDoS2019 Syn day · `hoic` / `bot` /
 `bruteforce` / `infil` = the four CSE-CIC-IDS2018 attack days.
