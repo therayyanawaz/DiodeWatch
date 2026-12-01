@@ -24,7 +24,7 @@ streamlit>=1.35
 
 # Storage
 # sqlite3, stdlib, no install needed
-pyarrow>=15.0
+pyarrow>=25.0.1
 
 # Testing & quality
 pytest>=8.0
