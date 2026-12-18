@@ -228,8 +228,8 @@ The pack is made up, repeatable, and generated locally. It is a demo, not a benc
 | **Exports** | `python -m src.alerts.cli stix …` / `ocsf …` / `report …` | Share alerts without a vendor toolkit. |
 | **Diode guard** | `python -m src.diode.cli status` / `verify` / `monitor --enforce` | Prove what the observer can send out — or say it is watch-only. |
 
-> [!TIP]
-> If you make the wall reachable beyond this machine, set `DIODE_WALL_TOKEN` and send `x-diode-token` on API and WebSocket requests. The browser login flow is not complete yet; read [the open gap](docs/status.md#open-gaps) before putting it on a network.
+> [!IMPORTANT]
+> Run both dashboards on localhost. Do not forward their ports or publish them as shared demos. Mission Control can check a shared `DIODE_WALL_TOKEN` on API requests and new WebSocket connections, but it has no browser login or token expiry. See [open gaps](docs/status.md#open-gaps) for the work still needed before a hosted demo.
 
 ## How the pieces fit
 
