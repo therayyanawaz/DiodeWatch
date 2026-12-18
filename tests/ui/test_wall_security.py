@@ -82,20 +82,28 @@ def test_the_live_socket_is_refused_without_the_token(tmp_path, monkeypatch):
     assert exc.value.code == 1008
 
 
-def test_the_live_socket_accepts_the_token_in_the_query_string(tmp_path, monkeypatch):
-    """A browser cannot set a header on a handshake, so the query string is the only way a page can present it."""
-    from fastapi.testclient import TestClient
+def test_the_live_socket_checks_the_current_token_on_new_connections(tmp_path, monkeypatch):
+    from starlette.websockets import WebSocketDisconnect
 
-    import apps.mission_control.server as srv
-    monkeypatch.setenv("DIODE_WALL_TOKEN", "s3cret-token")
-    monkeypatch.setenv("DIODE_LIVE_DB", str(tmp_path / "ws2.db"))
-    client = TestClient(srv.app, base_url="http://127.0.0.1:8530")
+    original = "local-test-token"
+    replacement = "replacement-test-token"
+    monkeypatch.setenv("DIODE_WALL_TOKEN", original)
+    client = _client(tmp_path, monkeypatch)
+    host = {"host": "127.0.0.1"}
+
+    # Keep coverage for browser clients, which cannot send custom headers.
+    with client.websocket_connect(f"/ws/live?token={original}", headers=host) as ws:
+        assert ws.receive_json()["type"] == "snapshot"
+
+    monkeypatch.setenv("DIODE_WALL_TOKEN", replacement)
+    with (pytest.raises(WebSocketDisconnect) as exc,
+          client.websocket_connect("/ws/live", headers={**host, "X-Diode-Token": original})):
+        pass
+    assert exc.value.code == 1008
 
     with client.websocket_connect(
-            "/ws/live?token=s3cret-token",
-            headers={"host": "127.0.0.1"}) as ws:
-        hello = ws.receive_json()
-        assert hello["type"] == "snapshot"
+            "/ws/live", headers={**host, "X-Diode-Token": replacement}) as ws:
+        assert ws.receive_json()["type"] == "snapshot"
 
 
 def test_the_policy_does_not_allow_arbitrary_websocket_origins():
