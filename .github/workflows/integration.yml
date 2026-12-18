@@ -55,6 +55,11 @@ jobs:
           cp docs/evaluation/models/*.joblib models/
           cp docs/evaluation/models/calibration.json models/
 
+      - name: Generate deterministic offline demo fixtures
+        run: |
+          python scripts/generators/make_demo_pack.py
+          python scripts/generators/make_demo_pcap.py
+
       - name: Full suite with the corpora present
         # Without pipefail a failing suite exits 0 through tee.
         run: |
