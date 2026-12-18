@@ -46,6 +46,15 @@ jobs:
       - name: Fetch the baseline slice (CIC-IDS2017 Wednesday)
         run: python scripts/fetch/download_baseline_slice.py --rows 200000
 
+      - name: Normalize the baseline slice to canonical NDJSON
+        run: |
+          output=data/slices/flows.ndjson
+          temp=$(mktemp "${output}.XXXXXX")
+          trap 'rm -f "$temp"' EXIT
+          python -m src.ingest.unify --input data/slices/baseline_slice.parquet --out "$temp"
+          test -s "$temp"
+          mv -f "$temp" "$output"
+
       - name: Fetch the CTU-13 corpora (bidirectional labeled NetFlows)
         run: python scripts/fetch/download_ml_corpora.py
 
